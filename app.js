@@ -617,7 +617,7 @@ function render(){
   $('nav').innerHTML=navItems(T_).map(([k,l,ic])=>k==='home'?`<button type="button" data-v="home" class="navhome" aria-label="${l}" title="${l}">${ic}</button>`:`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ic}${l}</button>`).join('');
   $('nav').hidden=view==='home'||view==='parent';
   ({home:renderHome,map:renderMap,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
-    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent}[view]||renderTeacher)();
+    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay}[view]||renderTeacher)();
 }
 
 /* ---------- map ---------- */
@@ -1681,7 +1681,7 @@ function ertFig(){
 function navItems(T_){
   if(view==='home')return [];
   const it=mode==='aldar'?[['amap',T_.navAmap,ICONS.amap],['tasks',T_.navTasks,ICONS.ald]]
-    :[['map',T_.navMap,ICONS.map],['tumar',T_.navTumar,ICONS.tumar],['tasks',T_.navTasks,ICONS.trial],['legends',T_.navLeg,ICONS.leg],['teacher',T_.navTeach,ICONS.teach]];
+    :[['map',T_.navMap,ICONS.map],['tumar',T_.navTumar,ICONS.tumar],['tasks',T_.navTasks,ICONS.trial],['play',T_.navPlay,ICONS.play],['legends',T_.navLeg,ICONS.leg],['teacher',T_.navTeach,ICONS.teach]];
   it.push(['home',T_.navHome,ICONS.home]);
   return it;
 }
@@ -2889,7 +2889,7 @@ function renderParent(){
    <p class="note">${T_.parNote}</p></div>`;
   $('parGo').onclick=()=>{go();render();window.scrollTo({top:0});};
 }
-{const h1=(location.hash||'').slice(1);if(h1==='parent'||h1==='tasks')view=h1;}
+{const h1=(location.hash||'').slice(1);if(h1==='parent'||h1==='tasks'||h1==='play')view=h1;}
 
 /* ================= Главные герои: дети (прототипы) ================= */
 /* child(o): ноги в y=0, рост ~150. o: {girl, top, trim, under, bottom, style:'chapan'|'kamzol'|'dress'|'hoodie'|'tee',
@@ -3031,6 +3031,113 @@ function setLang(l){L=l;try{localStorage.setItem('tb-lang',l);}catch(e){}
   if(view==='lesson'&&G_&&LESSONS[cur].kind!=='story'){const keep={pos:G_.pos,stars:G_.stars,over:G_.over,foes:G_.foes,enemyOn:G_.enemyOn,blocked:G_.blocked,promoted:G_.promoted,qok:G_.qok,promoKind:G_.promoKind,promoting:G_.promoting};render();Object.assign(G_,keep);redrawBoard();fillPage();if(G_.promoting&&!G_.promoted&&G_.over)showPromo();}
   
   else render();}
+/* ================= Игра 1 на 1 на одном устройстве (#play), правила — chess.js из vendor/ ================= */
+Object.assign(T.ru,{navPlay:'Игра',plT:'Игра',plLead:'Партия вдвоём на одном устройстве. Ходят по очереди, первыми белые.',
+  plTurnW:'Ходят белые',plTurnB:'Ходят чёрные',plCheck:'Шах!',plMateW:'Мат! Победили белые',plMateB:'Мат! Победили чёрные',
+  plStale:'Пат — ничья',plDraw:'Ничья',plNew:'Новая партия',plUndo:'Отменить ход',plFlip:'Развернуть доску',
+  plEndT:'Партия окончена',plWhoW:'Белые',plWhoB:'Чёрные',plSteps:'Каждому +1 шаг на Пути батыра',plLoad:'Загрузка…',plClose:'Закрыть',
+  plHelp:'Нажми на фигуру, потом на клетку, куда она идёт.'});
+Object.assign(T.kz,{navPlay:'Ойын',plT:'Ойын',plLead:'Бір құрылғыда екі адам ойнайды. Кезекпен жүреді, алдымен ақтар.',
+  plTurnW:'Ақтар жүреді',plTurnB:'Қаралар жүреді',plCheck:'Шах!',plMateW:'Мат! Ақтар жеңді',plMateB:'Мат! Қаралар жеңді',
+  plStale:'Пат — тең ойын',plDraw:'Тең ойын',plNew:'Жаңа партия',plUndo:'Жүрісті қайтару',plFlip:'Тақтаны аудару',
+  plEndT:'Партия аяқталды',plWhoW:'Ақтар',plWhoB:'Қаралар',plSteps:'Әрқайсысына Батыр жолында +1 қадам',plLoad:'Жүктелуде…',plClose:'Жабу',
+  plHelp:'Фигураны бас, сосын ол баратын шаршыны бас.'});
+ICONS.play=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h8 M9 20c0-3 1-4 1-6-2-1-3-3-3-5a5 5 0 0 1 10 0c0 2-1 4-3 5 0 2 1 3 1 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+let PL=null;
+function plNewGame(){PL={g:new window.Chess(),sel:null,flip:PL?PL.flip:false,counted:false,promo:null,last:null,over:false};}
+function plPos(c,r){return PL.flip?[7-c,7-r]:[c,r];}
+function renderPlay(){
+  const T_=t();
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
+   <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
+  $('scene').querySelector('svg').addEventListener('click',plClick);
+  if(!window.Chess){
+    $('tpage').innerHTML=`<h1>${T_.plT}</h1><p class="lead">${T_.plLoad}</p>`;
+    window.addEventListener('chess-ready',()=>{if(view==='play')renderPlay();},{once:true});
+    return;
+  }
+  if(!PL)plNewGame();
+  plFill();plDraw();
+}
+function plStatus(){
+  const T_=t(),g=PL.g;
+  if(g.isCheckmate())return {txt:g.turn()==='w'?T_.plMateB:T_.plMateW,end:'mate'};
+  if(g.isStalemate())return {txt:T_.plStale,end:'draw'};
+  if(g.isDraw())return {txt:T_.plDraw,end:'draw'};
+  const turn=g.turn()==='w'?T_.plTurnW:T_.plTurnB;
+  return {txt:g.inCheck()?`${T_.plCheck} ${turn}`:turn,end:null};
+}
+function plFill(){
+  const T_=t(),st=plStatus();
+  $('tpage').innerHTML=`<div class="head"><div class="meta">${T_.plLead}</div></div><h1>${T_.plT}</h1>
+   <div class="msg" id="msg" style="font-size:1.3rem">${PL.promo?T_.promoQ:st.txt}</div>
+   ${PL.promo?`<div class="opts" id="plPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm" data-pk="${k}">${n[L]}</button>`).join('')}</div>`:`<p class="note" style="margin:0">${T_.plHelp}</p>`}
+   <div class="row"><button type="button" class="btn btn-red btn-sm" id="plNew">${T_.plNew}</button>
+    <button type="button" class="btn btn-sm" id="plUndo" ${PL.g.history().length&&!PL.promo?'':'disabled'}>↶ ${T_.plUndo}</button>
+    <button type="button" class="btn btn-sm" id="plFlip">⇅ ${T_.plFlip}</button></div>
+   <button type="button" class="toggle" id="plHint" aria-pressed="${hints}"><i></i>${T_.hints}</button>`;
+  $('plNew').onclick=()=>{plNewGame();plFill();plDraw();};
+  $('plUndo').onclick=()=>{if(PL.promo)return;PL.g.undo();PL.sel=null;PL.over=false;const h=PL.g.history({verbose:true});PL.last=h.length?h[h.length-1]:null;plFill();plDraw();};
+  $('plFlip').onclick=()=>{PL.flip=!PL.flip;plDraw();};
+  $('plHint').onclick=()=>{hints=!hints;try{localStorage.setItem('tb-hints',hints?'1':'0');}catch(e){}$('plHint').setAttribute('aria-pressed',hints);plDraw();};
+  if($('plPromo'))$('plPromo').onclick=e=>{
+    const b=e.target.closest('[data-pk]');if(!b||!PL.promo)return;
+    const pk={queen:'q',rook:'r',bishop:'b',knight:'n'}[b.dataset.pk],p=PL.promo;PL.promo=null;
+    plMove({from:p.from,to:p.to,promotion:pk});
+  };
+}
+function plDraw(){
+  const c=TB.s/8,g=PL.g;let h='';
+  const rect=(cc,rr,style)=>{const [x,y]=plPos(cc,rr);return `<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" ${style}/>`;};
+  if(PL.last)[PL.last.from,PL.last.to].forEach(s=>{const [cc,rr]=sq(s);h+=rect(cc,rr,`fill="${C.goldL}" fill-opacity=".45"`);});
+  if(g.inCheck()){const k=g.board().flat().find(p=>p&&p.type==='k'&&p.color===g.turn());if(k){const [cc,rr]=sq(k.square);h+=rect(cc,rr,`fill="#E0584A" fill-opacity=".55" stroke="${C.red}" stroke-width="3"`);}}
+  if(PL.sel){
+    const [cc,rr]=sq(PL.sel);h+=rect(cc,rr,`fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3"`);
+    if(hints)g.moves({square:PL.sel,verbose:true}).forEach(m=>{
+      const [mc,mr]=sq(m.to),[x,y]=plPos(mc,mr),cap=!!m.captured;
+      h+=cap?`<circle cx="${TB.x+x*c+c/2}" cy="${TB.y+y*c+c/2}" r="${c*.42}" fill="none" stroke="${C.red}" stroke-width="4" stroke-opacity=".8"/>`
+            :`<circle cx="${TB.x+x*c+c/2}" cy="${TB.y+y*c+c/2}" r="${c*.14}" fill="${C.teal}" fill-opacity=".75"/>`;
+    });
+  }
+  $('hl').innerHTML=h;
+  const pcs=[];
+  g.board().forEach((row,r)=>row.forEach((p,cc)=>{if(p){const [x,y]=plPos(cc,r);pcs.push({t:p.type.toUpperCase(),w:p.color==='w',c:x,r:y});}}));
+  $('pcs').innerHTML=pcs.sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
+}
+function plClick(e){
+  if(!window.Chess||!PL||PL.promo)return;
+  const cell=e.target.closest('.gc');if(!cell)return;
+  const g=PL.g;if(g.isGameOver())return;
+  const [cc,rr]=plPos(+cell.dataset.c,+cell.dataset.r),s='abcdefgh'[cc]+(8-rr);
+  const at=g.get(s);
+  if(PL.sel){
+    const m=g.moves({square:PL.sel,verbose:true}).filter(x=>x.to===s);
+    if(m.length){
+      if(m[0].promotion){PL.promo={from:PL.sel,to:s};PL.sel=null;plFill();plDraw();return;}
+      plMove({from:PL.sel,to:s});return;
+    }
+  }
+  PL.sel=at&&at.color===g.turn()?s:null;plDraw();
+}
+function plMove(m){
+  const mv=PL.g.move(m);PL.last=mv;PL.sel=null;plFill();plDraw();
+  if(PL.g.isGameOver()&&!PL.over){PL.over=true;setTimeout(plEnd,RM?50:600);}
+}
+function plEnd(){
+  if(view!=='play'||!PL||!PL.over)return;
+  const T_=t(),g=PL.g,st=plStatus(),ov=$('ov');
+  const winW=g.isCheckmate()&&g.turn()==='b',winB=g.isCheckmate()&&g.turn()==='w';
+  if(!PL.counted){PL.counted=true;step();step();}
+  ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="plh"><svg viewBox="0 0 104 86" style="width:110px" aria-hidden="true">${mini}</svg>
+   <h2 id="plh" style="font-size:2rem">${st.txt}</h2><p><b>${T_.plSteps}</b></p>
+   <b>${T_.plWhoW}</b>${feelHTML(winB?'lose':'done')}<b>${T_.plWhoB}</b>${feelHTML(winW?'lose':'done')}
+   <div class="row" style="justify-content:center"><button type="button" class="btn btn-red" id="plAgain">${T_.plNew}</button><button type="button" class="btn" id="plClose">${T_.plClose}</button></div></div>`;
+  ov.hidden=false;
+  $('plAgain').onclick=()=>{ov.hidden=true;ov.innerHTML='';plNewGame();plFill();plDraw();};
+  $('plClose').onclick=()=>{ov.hidden=true;ov.innerHTML='';};
+  $('plClose').focus();
+}
+
 /* ================= музыка: по умолчанию выключена, ключ tb-sound ================= */
 const TRACKS={chess:'audio/atlas.mp3',aldar:'audio/steppe.mp3'};
 const ICON_ON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
