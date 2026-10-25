@@ -373,7 +373,6 @@ const TEACH=[
  {real:{ru:'Пешка',kz:'Пешка'},goal:{ru:'Пешка идёт только вперёд, первый ход на две клетки, на краю доски превращается.',kz:'Пешка тек алға жүреді, алғашқы жүрісі екі шаршы, тақта шетінде басқа фигураға айналады.'},phys:{ru:'Сарбазы маршируют строем только вперёд.',kz:'Сарбаздар сапқа тұрып тек алға жүреді.'}},
  {real:{ru:'Король под ударом',kz:'Патша соққы астында'},goal:{ru:'Король не может вставать на атакованную клетку. Подготовка к понятию «шах».',kz:'Патша шабуыл астындағы шаршыға тұра алмайды. «Шах» ұғымына дайындық.'},phys:{ru:'Игра «Хан, прячься!»: ведущий-башня смотрит по линии, хан прячется.',kz:'«Хан, тығыл!» ойыны: жүргізуші-мұнара сызық бойымен қарайды, хан тығылады.'}}
 ];
-const GROUP=[100,93,86,79,71,null,null,null];
 
 /* ================= story (lesson 1, built in) ================= */
 let timers=[];
@@ -528,13 +527,10 @@ const T={
   miss:'Попробуй ещё раз',blocked:'Туда нельзя: там смотрит чёрная башня. Попробуй ещё раз',here:'Выбери другую клетку',
   hooray:'Ура!',gotT:n=>`Тұмар «${n}» теперь твой`,toMapBtn:'На карту',nextBtn:'Следующий урок',
   tumTitle:'Мои тұмары',tumLead:'Тұмар — треугольный оберег. Раньше его зашивали детям в одежду и давали с собой в дальнюю дорогу. Здесь тұмар дают за каждый пройденный урок.',locked:'ещё впереди',got:'получен',
-  tTitle:'Кабинет воспитателя',tTabs:['Программа','Отчёт группы','Пилот'],
+  tTitle:'Кабинет воспитателя',tTabs:['Программа','Пилот'],
   progLead:'9 занятий по 15 минут. Каждое занятие строится одинаково, дети быстро привыкают к ритму. Фигуры названы героями сказки, рядом указано шахматное название.',
   flow:[['3','мин','Қобыланды рассказывает о новом герое'],['3','мин','Физминутка: двигаемся как фигура'],['7','мин','Задание на доске, дети выходят по очереди'],['2','мин','Вопрос Тайбурыла и «рахмет»']],
   goalL:'Цель:',physL:'Физминутка:',
-  repLead:'Так будет выглядеть отчёт после пилота. Прогресс считается по группе, без имён детей.',sample:'Пример данных',
-  kp:[['5 из 8','занятий проведено'],['14','детей в группе «Балапан»'],['86%','в среднем проходят урок до конца']],
-  chartT:'Доля группы, прошедшая урок до конца',lgFill:'прошли урок',lgGoal:'цель пилота — 70%',notYet:'—',
   pilT:'Пилот: 2 недели бесплатно',pilLead:'Берём 3 садика или центра. Работает в браузере на смарт-доске или ноутбуке с проектором, установка не нужна.',
   pilBoxes:[
    ['Что вы получаете',['9 занятий по 15 минут, 4 раза в неделю','Готовые планы и физминутки к каждому уроку','Сказку и уроки на казахском и русском','Отчёт по группе в конце пилота']],
@@ -551,13 +547,10 @@ const T={
   miss:'Тағы бір рет байқап көр',blocked:'Ол жаққа болмайды: қара мұнара қарап тұр. Тағы бір рет байқап көр',here:'Басқа шаршыны таңда',
   hooray:'Алақай!',gotT:n=>`Сен «${n}» тұмарын алдың`,toMapBtn:'Картаға',nextBtn:'Келесі сабақ',
   tumTitle:'Менің тұмарларым',tumLead:'Тұмар — үшбұрышты бойтұмар. Бұрын оны балалардың киіміне тігіп, алыс жолға шыққанға берген. Мұнда әр өткен сабақ үшін тұмар беріледі.',locked:'алда',got:'алынды',
-  tTitle:'Тәрбиеші кабинеті',tTabs:['Бағдарлама','Топ есебі','Пилот'],
+  tTitle:'Тәрбиеші кабинеті',tTabs:['Бағдарлама','Пилот'],
   progLead:'15 минуттық 9 сабақ. Әр сабақ бірдей құрылады, балалар ырғаққа тез үйренеді. Фигуралар ертегі кейіпкерлерімен аталған, қасында шахматтағы атауы бар.',
   flow:[['3','мин','Қобыланды жаңа кейіпкер туралы айтады'],['3','мин','Сергіту сәті: фигура сияқты қозғаламыз'],['7','мин','Тақтадағы тапсырма, балалар кезекпен шығады'],['2','мин','Тайбурылдың сұрағы және «рахмет»']],
   goalL:'Мақсаты:',physL:'Сергіту сәті:',
-  repLead:'Пилоттан кейінгі есеп осылай көрінеді. Прогресс топ бойынша есептеледі, балалардың аты жазылмайды.',sample:'Деректер үлгісі',
-  kp:[['8-ден 5','сабақ өтті'],['14','бала «Балапан» тобында'],['86%','орташа есеппен сабақты соңына дейін өтеді']],
-  chartT:'Сабақты соңына дейін өткен топ үлесі',lgFill:'сабақты өтті',lgGoal:'пилот мақсаты — 70%',notYet:'—',
   pilT:'Пилот: 2 апта тегін',pilLead:'3 балабақша немесе орталық аламыз. Смарт-тақтада немесе проекторлы ноутбукта браузер арқылы жұмыс істейді, орнатудың қажеті жоқ.',
   pilBoxes:[
    ['Сіз не аласыз',['Аптасына 4 рет, 15 минуттан 9 сабақ','Әр сабаққа дайын жоспар мен сергіту сәті','Ертегі мен сабақтар қазақ және орыс тілінде','Пилот соңында топ бойынша есеп']],
@@ -619,12 +612,12 @@ function render(){
   $('tagline').textContent=T_.tag;
   $('foot').textContent=T_.foot;
   $('lkz').setAttribute('aria-pressed',L==='kz');$('lru').setAttribute('aria-pressed',L==='ru');
-  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['home','korkyt','ktale','tasks','parent','heroes'].includes(view))setMode('chess');
+  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['home','korkyt','ktale','tasks','parent'].includes(view))setMode('chess');
   const sel={lesson:'map',legend:'legends',alesson:'amap',trials:'tasks',aldar:'tasks'}[view]||view;
   $('nav').innerHTML=navItems(T_).map(([k,l,ic])=>k==='home'?`<button type="button" data-v="home" class="navhome" aria-label="${l}" title="${l}">${ic}</button>`:`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ic}${l}</button>`).join('');
   $('nav').hidden=view==='home'||view==='parent';
   ({home:renderHome,map:renderMap,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
-    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent,heroes:renderHeroes}[view]||renderTeacher)();
+    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent}[view]||renderTeacher)();
 }
 
 /* ---------- map ---------- */
@@ -678,8 +671,6 @@ function renderMap(){
      <p class="tale" style="margin:0">${T_.mapLead}</p>
      <div class="prog"><div class="bar"><span style="width:${d/n*100}%"></span></div><b style="font-variant-numeric:tabular-nums">${d}/${n}</b></div>
      <button type="button" class="pathlink" id="pathLink">${T_.pathMini(RANKS[rankIdx(path)][1],path)}</button>
-     <button type="button" class="pathlink" id="korLink">${T_.korLink}</button>
-     <div class="tinfo">${tumarSVG(1,true)}<div><b>${T_.tumQ}</b><p>${T_.tumA}</p></div></div>
      <ol class="lessons">${LESSONS.map((l,i)=>{const dn=isDone(i),now=i===nx;
        return `<li><button type="button" data-i="${i}" class="${dn?'done':now?'now':''}"><span class="n">${i+1}</span>${nm(i)}<span class="st">${dn?T_.done:now?T_.now:''}</span></button></li>`;}).join('')}</ol>
      <div class="row" style="margin-top:auto"><button type="button" class="btn btn-red" id="goNext">${nx==null?T_.again:T_.go} →</button></div>
@@ -690,7 +681,6 @@ function renderMap(){
   app.querySelector('.lessons').onclick=open;
   $('goNext').onclick=()=>openLesson(nx==null?0:nx);
   $('pathLink').onclick=()=>{view='tumar';render();};
-  $('korLink').onclick=()=>{view='korkyt';render();};
 }
 function openLesson(i){view='lesson';cur=i;lstep=0;spage=0;lph=0;render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
 
@@ -1016,13 +1006,6 @@ function renderTeacher(){
        return `<div class="pcard"><svg viewBox="-40 -60 80 80" aria-hidden="true">${art(k,0,14,k==='story'?.5:k==='knight'?.55:k==='queen'?.33:.42)}</svg>
        <div><h3>${i+1}. ${nm(i)}</h3><div class="real">${TEACH[i].real[L]}</div>
        <p><em>${T_.goalL}</em> ${TEACH[i].goal[L]}</p><p><em>${T_.physL}</em> ${TEACH[i].phys[L]}</p></div></div>`;}).join('')}</div>`;
-  } else if(tTab===1){
-    body=`<div class="row" style="justify-content:space-between"><p class="lead" style="flex:1 1 300px">${T_.repLead}</p><span class="chip">${T_.sample}</span></div>
-     <div class="kpis">${T_.kp.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
-     <div class="chart"><h3>${T_.chartT}</h3>
-       <div class="legend"><span><i></i>${T_.lgFill}</span><span><i class="g"></i>${T_.lgGoal}</span></div>
-       ${GROUP.map((v,i)=>`<div class="crow"><span class="lbl">${i+1}. ${nm(i)}</span><div class="track">${v!=null?`<div class="fill ${v<70?'low':''}" style="width:${v}%"></div>`:''}<div class="goal"></div></div><span class="v ${v==null?'na':''}">${v==null?T_.notYet:v+'%'}</span></div>`).join('')}
-     </div>`;
   } else {
     body=`<div class="cols"><div class="box hi"><span class="big">3</span><h3 style="margin-top:4px">${T_.places}</h3></div>
        <div class="box" style="grid-column:span 2;min-width:0"><h2>${T_.pilT}</h2><p class="lead" style="margin-top:8px">${T_.pilLead}</p></div></div>
@@ -1589,7 +1572,6 @@ PHYS.check={ru:'Игра «Шах!»: ведущий-башня показыва
 TEACH.push({real:{ru:'Шах и мат',kz:'Шах пен мат'},
   goal:{ru:'Шах — нападение на короля. Три защиты: уйти, закрыться, взять нападающего. Мат — шах, от которого нет защиты: партия окончена. Пат — королю не напали, но ходить некуда: ничья.',kz:'Шах — патшаға шабуыл. Үш қорғаныс: кету, жабылу, шабуыл жасағанды алу. Мат — қорғанысы жоқ шах: партия бітті. Пат — патшаға шабуыл жоқ, бірақ жүретін жер жоқ: тең ойын.'},
   phys:{ru:'Игра «Шах!»: ведущий говорит «Шах!» и показывает на хана, хан отступает на шаг.',kz:'«Шах!» ойыны: жүргізуші «Шах!» деп ханды көрсетеді, хан бір қадам шегінеді.'}});
-GROUP.push(null);
 STOPS.push([236,236]);
 /* почему это мат — объяснение после каждой задачи */
 const WHY=[
@@ -1952,7 +1934,6 @@ function renderAmap(){
     <p class="tale" style="margin:0">${T_.amapLead}</p>
     <div class="prog"><div class="bar"><span style="width:${d/n*100}%"></span></div><b style="font-variant-numeric:tabular-nums">${d}/${n}</b></div>
     <p class="note" style="margin:0">${T_.pathMini(RANKS[rankIdx(path)][1],path)}</p>
-    <button type="button" class="pathlink" id="korLink">${T_.korLink}</button>
     <ol class="lessons">${ALES.map((l,i)=>{const dn=aprog.has(l.id),now=i===nx;
       return `<li><button type="button" data-a="${i}" class="${dn?'done':now?'now':''}"><span class="n">${i+1}</span>${l.name[L]}<span class="st">${dn?T_.done:now?T_.now:''}</span></button></li>`;}).join('')}</ol>
     <div class="row" style="margin-top:auto"><button type="button" class="btn btn-red" id="aGo">${nx==null?T_.again:T_.go} →</button><button type="button" class="btn" id="aTrain">${T_.navTrain}</button></div>
@@ -1960,7 +1941,6 @@ function renderAmap(){
   app.querySelector('.lessons').onclick=e=>{const b=e.target.closest('[data-a]');if(b)openAles(+b.dataset.a);};
   $('aGo').onclick=()=>openAles(nx==null?0:nx);
   $('aTrain').onclick=()=>{view='aldar';render();};
-  $('korLink').onclick=()=>{view='korkyt';render();};
 }
 function openAles(i){view='alesson';alc=i;alStep=0;alPage=0;alTask=0;alS={ok:false,msg:'',hint:false};render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
 function alScene(v,ok,ert){
@@ -2040,13 +2020,13 @@ function aComplete(i){
 Object.assign(T.ru,{
   kBanT:'Начни со сказок Қорқыт ата',kBanD:'Старый сказитель расскажет, откуда взялись шахматы и кто такие Қобыланды, Құртқа, Алдар Көсе, Ер Төстік и Кенжекей.',kBanGo:'Слушать',
   korT:'Сказки Қорқыт ата',korLead:'Қорқыт ата играет на кобызе и знает все старые сказки. С него и начнём.',
-  korWho:'Рассказывает Қорқыт ата',korPage:(i,n)=>`Страница ${i} из ${n}`,korBack:'✕ К сказкам',korToHome:'← К тропам',korLink:'Сказки Қорқыт ата →',
+  korWho:'Рассказывает Қорқыт ата',korPage:(i,n)=>`Страница ${i} из ${n}`,korBack:'✕ К сказкам',korToHome:'← К тропам',
   korPages:n=>`${n} ${ruPl(n,'страница','страницы','страниц')}`
 });
 Object.assign(T.kz,{
   kBanT:'Қорқыт ата ертегілерінен баста',kBanD:'Қарт жырау шахматтың қайдан шыққанын және Қобыланды, Құртқа, Алдар Көсе, Ер Төстік пен Кенжекейдің кім екенін айтып береді.',kBanGo:'Тыңдау',
   korT:'Қорқыт ата ертегілері',korLead:'Қорқыт ата қобыз тартады, барлық көне ертегіні біледі. Содан бастайық.',
-  korWho:'Қорқыт ата айтады',korPage:(i,n)=>`Бет ${i}/${n}`,korBack:'✕ Ертегілерге',korToHome:'← Соқпақтарға',korLink:'Қорқыт ата ертегілері →',
+  korWho:'Қорқыт ата айтады',korPage:(i,n)=>`Бет ${i}/${n}`,korBack:'✕ Ертегілерге',korToHome:'← Соқпақтарға',
   korPages:n=>`${n} бет`
 });
 
@@ -3017,40 +2997,6 @@ const HERO_NAMES={g:{ru:'Аружан',kz:'Аружан'},b:{ru:'Ерасыл',k
 const ARU_BASE={girl:true,style:'dress',top:'#1F8A8A',trim:C.gold,under:'#FFFDF6',hair:'braids2',hat:'takiya',hatC:C.red,acc:['tumar','sholpy'],pose:'wave',expr:'grin'};
 const ERA_BASE={style:'chapan',top:'#C0392B',trim:C.goldL,under:'#FFFDF6',bottom:'#3A2E4A',hair:'tuft',acc:['pouch','asyk'],pose:'stand',expr:'wink'};
 const ARU=o=>child(Object.assign({},ARU_BASE,o||{})),ERA=o=>child(Object.assign({},ERA_BASE,o||{}));
-/* пять вариантов пары */
-const KIDS=[
- {t:{ru:'1. Классика: степные внуки',kz:'1. Классика: дала немерелері'},d:{ru:'Традиционная одежда, тақия с үкі, шолпы на косах. Тұмар и асыки.',kz:'Дәстүрлі киім, үкілі тақия, шашта шолпы. Тұмар мен асықтар.'},
-  g:{girl:true,style:'dress',top:'#1F8A8A',trim:C.gold,under:'#FFFDF6',hair:'braids2',hat:'takiya',hatC:C.red,acc:['tumar','sholpy'],pose:'wave',expr:'grin'},
-  b:{style:'chapan',top:'#C0392B',trim:C.goldL,under:'#FFFDF6',bottom:'#3A2E4A',hair:'tuft',acc:['pouch','asyk'],pose:'stand',expr:'wink'}},
- {t:{ru:'2. Путешественники',kz:'2. Саяхатшылар'},d:{ru:'Камзол и бөрік, у девочки карта-свиток, у мальчика шахматная доска. Готовы в дорогу.',kz:'Камзол мен бөрік, қызда шиыршық-карта, ұлда шахмат тақтасы. Жолға дайын.'},
-  g:{girl:true,style:'kamzol',top:'#7A2E5A',trim:C.goldL,under:'#FFFDF6',bottom:'#2C6E8E',hair:'braid1',hat:'band',hatC:C.gold,acc:['scroll','tumar'],pose:'hold',expr:'smile'},
-  b:{style:'kamzol',top:'#2C6E8E',trim:C.goldL,under:'#FFFDF6',bottom:'#5A3A22',hair:'short',hat:'borik',hatC:C.red,acc:['board'],pose:'hold',expr:'grin'}},
- {t:{ru:'3. Современные дети',kz:'3. Қазіргі балалар'},d:{ru:'Обычные дети из Алматы: худи и футболка с казахским орнаментом, кроссовки. Попадают в сказку из сегодняшнего дня.',kz:'Алматыдан келген қарапайым балалар: оюлы худи мен футболка, кроссовка. Ертегіге бүгінгі күннен түседі.'},
-  g:{girl:true,style:'hoodie',top:'#E07A5F',trim:'#FFFDF6',bottom:'#3A4A7A',hair:'bob',hat:'none',acc:['backpack','tumar'],pose:'point',expr:'wow',boots:'sneak'},
-  b:{style:'tee',top:'#1F8A8A',trim:C.goldL,bottom:'#3A3448',hair:'curly',hairC:'#3A2418',hat:'cap',hatC:C.red,acc:['backpack'],pose:'hip',expr:'grin',boots:'sneak'}},
- {t:{ru:'4. Маленькие батыры',kz:'4. Кішкентай батырлар'},d:{ru:'Девочка-мерген с луком, мальчик в калпаке с асыком-талисманом. Больше приключений.',kz:'Садағы бар мерген қыз, асық-тұмары бар қалпақты ұл. Көбірек шытырман оқиға.'},
-  g:{girl:true,style:'chapan',top:'#3F7A4A',trim:C.goldL,under:'#FFFDF6',bottom:'#5A3A22',hair:'braid1',hat:'takiya',hatC:'#2C6E8E',acc:['bow','tumar'],pose:'hip',expr:'smile'},
-  b:{style:'chapan',top:'#B0652F',trim:C.cream,under:'#FFFDF6',bottom:'#3A2E4A',hair:'short',hat:'kalpak',hatC:'#F4F0E6',acc:['pouch','asyk'],pose:'wave',expr:'grin'}},
- {t:{ru:'5. Внуки сказителя',kz:'5. Жыршының немерелері'},d:{ru:'Мягкие цвета, девочка с маленькой домброй, мальчик с доской. Тёплый, «семейный» образ.',kz:'Жұмсақ түстер, қызда кішкентай домбыра, ұлда тақта. Жылы, «отбасылық» бейне.'},
-  g:{girl:true,style:'dress',top:'#5B3F7A',trim:C.goldL,under:'#F7E4D0',hair:'braids2',hairC:'#3A2418',hat:'band',hatC:C.red,acc:['dombra'],pose:'stand',expr:'smile'},
-  b:{style:'kamzol',top:'#D9A53A',trim:C.red,under:'#FFFDF6',bottom:'#2C6E8E',hair:'tuft',hairC:'#3A2418',hat:'none',acc:['board','tumar'],pose:'hold',expr:'think'}}
-];
-function kidsCard(k){
-  return `<svg viewBox="0 0 440 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${k.t[L]}">${DEFS}
-   <rect width="440" height="300" fill="url(#skday)"/><path d="M0,230 C120,214 300,240 440,224 L440,300 L0,300 Z" fill="#D3B266"/><path d="M0,262 C140,250 300,272 440,258 L440,300 L0,300 Z" fill="#C29C4E"/>
-   ${shadow(150,284,46)}${shadow(300,284,46)}
-   ${G(150,284,1.62,child(k.g))}${G(300,284,1.62,child(k.b))}
-   ${TX(150,26,HERO_NAMES.g[L],20,C.redD)}${TX(300,26,HERO_NAMES.b[L],20,C.redD)}</svg>`;
-}
-function renderHeroes(){
-  app.innerHTML=`<div class="sheet paper"><h1>${LL('Главные герои: 5 вариантов','Басты кейіпкерлер: 5 нұсқа')}</h1>
-   <div class="kidsgrid">${KIDS.map(k=>`<figure class="kidcard">${kidsCard(k)}<figcaption><b>${k.t[L]}</b><span>${k.d[L]}</span></figcaption></figure>`).join('')}
-   <figure class="kidcard"><svg viewBox="0 0 440 300" xmlns="http://www.w3.org/2000/svg">${DEFS}<rect width="440" height="300" fill="${C.cream}"/>
-    ${['smile','grin','wow','think','wink'].map((e,i)=>G(48+i*86,250,1.05,child(Object.assign({},KIDS[0].g,{expr:e,pose:'stand'})))).join('')}
-    ${['smile','grin','wow','think','wink'].map((e,i)=>TX(48+i*86,286,LL(['улыбка','радость','удивление','думает','подмигивает'][i],['күлкі','қуаныш','таңдану','ойлану','көз қысу'][i]),14)).join('')}</svg>
-    <figcaption><b>${LL('Эмоции (на примере варианта 1)','Эмоциялар (1-нұсқа мысалында)')}</b><span>${LL('Главные герои должны уметь удивляться, радоваться и думать.','Басты кейіпкерлер таңдана, қуана және ойлана білуі керек.')}</span></figcaption></figure></div></div>`;
-}
-{if((location.hash||'')==='#heroes')view='heroes';}
 
 /* ================= wiring ================= */
 $('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render();};
