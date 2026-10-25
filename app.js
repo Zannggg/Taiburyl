@@ -1,0 +1,3083 @@
+(function(){
+'use strict';
+const C={ink:'#2A1E1A',red:'#B23A2E',redD:'#8C2A22',gold:'#D9A53A',goldL:'#F0C766',teal:'#1F8A8A',cream:'#FBF3E0',
+  skin:'#EBBE95',skinS:'#C98A66',wood:'#7A4A22',steel:'#B7BECC',indigo:'#27315C',leaf:'#4E7A30'};
+const WHITE={robe:'#F8F2E4',trim:C.red}, BLACK={robe:'#2F2A3C',trim:C.gold,dark:true};
+const TAI={body:'#A9A5BA',mane:'#4A4462',cloth:C.red,spots:'#CAC6D8'};
+const WH={body:'#F4EEE0',mane:'#C9B48E'};
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G=(x,y,s,inner,flip,rot)=>`<g transform="translate(${x},${y})${rot?` rotate(${rot})`:''} scale(${flip?-s:s},${s})">${inner}</g>`;
+const SW=w=>`stroke="${C.ink}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const as=(a,b)=>Object.assign({},a,b);
+let L='kz';
+
+/* ================= drawing kit ================= */
+const DEFS=`<defs>
+<linearGradient id="skday" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FA7A6"/><stop offset=".62" stop-color="#B9E0D0"/><stop offset="1" stop-color="#F3E5BD"/></linearGradient>
+<linearGradient id="skeve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9473A"/><stop offset=".55" stop-color="#EB9256"/><stop offset="1" stop-color="#F8D78F"/></linearGradient>
+<linearGradient id="sknight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121842"/><stop offset=".7" stop-color="#2B3775"/><stop offset="1" stop-color="#46508E"/></linearGradient>
+<linearGradient id="steppe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6B86C"/><stop offset="1" stop-color="#B38A41"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#FFF4C8" stop-opacity=".95"/><stop offset="1" stop-color="#FFF4C8" stop-opacity="0"/></radialGradient>
+<pattern id="kerL" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#FBF5E6"/><path d="M0,0 L9,9 M9,0 L0,9" stroke="#D6C29A" stroke-width="1.2"/></pattern>
+<pattern id="kerD" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#3A3448"/><path d="M0,0 L9,9 M9,0 L0,9" stroke="#57516E" stroke-width="1.2"/></pattern>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .16  0 0 0 0 .08  0 0 0 .16 0"/></filter>
+</defs>`;
+const horn=(x,y,s,col,rot)=>`<path transform="translate(${x},${y}) rotate(${rot||0}) scale(${s})" d="M0,6 C0,-4 -8,-8 -10,-3 C-12,2 -6,4 -5,0 M0,6 C0,-4 8,-8 10,-3 C12,2 6,4 5,0" fill="none" stroke="${col}" stroke-width="${2/s}" stroke-linecap="round"/>`;
+const FRAME=(()=>{
+  let s=`<path d="M0,0 H800 V450 H0 Z M16,16 V434 H784 V16 Z" fill="${C.redD}" fill-rule="evenodd"/>`;
+  const dia=(x,y)=>`<path d="M${x},${y-4.5} L${x+4.5},${y} L${x},${y+4.5} L${x-4.5},${y} Z" fill="${C.gold}"/>`;
+  for(let x=44;x<=756;x+=24){s+=dia(x,8)+dia(x,442);}
+  for(let y=44;y<=406;y+=24){s+=dia(8,y)+dia(792,y);}
+  s+=`<rect x="16" y="16" width="768" height="418" fill="none" stroke="${C.gold}" stroke-width="2.5"/><rect x="1" y="1" width="798" height="448" fill="none" stroke="${C.ink}" stroke-width="2"/>`;
+  [[16,16],[784,16],[16,434],[784,434]].forEach(p=>{
+    s+=`<g transform="translate(${p[0]},${p[1]})"><rect x="-16" y="-16" width="32" height="32" fill="${C.indigo}" stroke="${C.gold}" stroke-width="2"/>${[0,90,180,270].map(r=>horn(0,0,.9,C.gold,r)).join('')}<circle r="2.2" fill="${C.gold}"/></g>`;
+  });
+  return `<g pointer-events="none">${s}</g>`;
+})();
+const GRAIN=`<rect width="800" height="450" filter="url(#grain)" pointer-events="none"/>`;
+const svg=(inner,label)=>`<svg class="fade" viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label||''}">${DEFS}${inner}${GRAIN}${FRAME}</svg>`;
+
+function horse(c,extra){
+  const S=SW(2.2);
+  const sp=c.spots?[[34,44,3.2],[43,51,2.6],[51,40,2.8],[28,51,2.2],[67,47,2.4],[60,39,1.8]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${c.spots}"/>`).join(''):'';
+  return `<g transform="translate(-55,-82)">
+  <path d="M23,42 C9,41 2,54 5,74 C9,68 11,63 15,61 C14,68 16,73 22,76 C18,64 19,54 26,48 Z" fill="${c.mane}" ${S}/>
+  <path d="M9,60 C11,56 13,54 16,52" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M33,54 C31,62 34,66 33,71 L33,77 L39,77 L39,71 C40,65 39,59 41,55 Z" fill="${c.body}" ${S}/>
+  <path d="M64,54 L64,77 L70,77 L71,54 Z" fill="${c.body}" ${S}/>
+  <path d="M33,54 C31,62 34,66 33,71 L33,77 L39,77 L39,71 C40,65 39,59 41,55 Z M64,54 L64,77 L70,77 L71,54 Z" fill="#000" opacity=".14"/>
+  <path d="M25,52 C22,61 26,66 25,72 L25,78 L32,78 L32,71 C33,65 32,58 34,54 Z" fill="${c.body}" ${S}/>
+  <path d="M57,54 L56,78 L63,78 L64,54 Z" fill="${c.body}" ${S}/>
+  ${[[24.5,76],[32.5,75],[55.5,76],[63.5,75]].map(([x,y])=>`<rect x="${x}" y="${y}" width="8" height="6" rx="1.8" fill="${C.ink}"/>`).join('')}
+  <path d="M20,46 C20,36 30,32 44,33 L60,32 C70,31 78,37 78,45 C78,55 71,59.5 62,59.5 L32,59.5 C24,59.5 20,54 20,46 Z" fill="${c.body}" ${S}/>
+  <path d="M24,53 C32,59 58,60 74,53 C72,57.5 67,59.5 62,59.5 L32,59.5 C27,59.5 24,57 24,53 Z" fill="#000" opacity=".1"/>
+  <path d="M29,37.5 C39,34.5 51,34.5 61,35" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2" stroke-linecap="round"/>
+  <path d="M59,40 C61,30 65,20 71,12 L84,16 C80,24 78,34 78,45 Z" fill="${c.body}" ${S}/>
+  <path d="M78,6 L82,-2 L85,6 Z" fill="${c.body}" ${S}/>
+  <path d="M71,11 C72,4 81,2 86,6 L97,18 C100,23 98,29 92,29 C87,29 82,26 78,23 Z" fill="${c.body}" ${S}/>
+  <path d="M90,19 L97,18 C100,23 98,29 92,29 C90,27 89,23 90,19 Z" fill="#000" opacity=".13"/>
+  <path d="M74,8 L76,-1 L80,7 Z" fill="${c.body}" ${S}/>
+  <path d="M71,8 C63,12 66,17 61,21 C66,23 59,27 60,32 C63,34 58,38 58,42 L63,42 C65,31 69,21 75,12 Z" fill="${c.mane}" ${S}/>
+  <path d="M77,4 C72,5 70,10 73,13" fill="${c.mane}" ${SW(1.6)}/>
+  ${sp}
+  <ellipse cx="84" cy="12.6" rx="2.2" ry="2.7" fill="${C.ink}"/><circle cx="84.8" cy="11.6" r=".85" fill="#fff"/>
+  <path d="M81.2,10 q2.3,-2.2 5.4,-1" fill="none" stroke="${C.ink}" stroke-width="1.1" stroke-linecap="round"/>
+  <circle cx="95" cy="23.6" r="1.2" fill="${C.ink}"/>
+  <path d="M90.5,27 q2.6,1.2 5.2,-.8" fill="none" stroke="${C.ink}" stroke-width="1.2" stroke-linecap="round"/>
+  <circle cx="88" cy="20" r="2.4" fill="#E0846F" opacity=".35"/>
+  <path d="M77,9 L80,24 L93,28 M80,24 L76,30" fill="none" stroke="${C.gold}" stroke-width="1.8" stroke-linecap="round"/>
+  ${c.cloth?`<path d="M36,33 L59,33 L61,52 L34,52 Z" fill="${c.cloth}" ${S}/>
+    <path d="M35,47 L60,47" stroke="${C.gold}" stroke-width="2.4"/>
+    ${[38,43,48,53,58].map(x=>`<path d="M${x},52 l0,3.4" stroke="${C.gold}" stroke-width="1.8" stroke-linecap="round"/>`).join('')}
+    ${horn(47.5,40,.42,C.gold,0)}
+    <path d="M37,34 Q38,27 43,30 L53,30 Q58,26 60,33 Z" fill="${C.wood}" ${SW(1.8)}/>
+    <path d="M49,40 L49,57" stroke="${C.ink}" stroke-width="1.4"/><rect x="45.5" y="56" width="7" height="3" rx="1" fill="${C.gold}" ${SW(1)}/>`:''}
+  ${extra||''}
+  </g>`;
+}
+function spear(flag){
+  return `<path d="M-31,4 L-31,-160" stroke="${C.wood}" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M-31,-180 L-25,-161 L-37,-161 Z" fill="${C.steel}" ${SW(2)}/>
+  ${flag?`<path d="M-30,-157 C-20,-160 -12,-150 -3,-152 C-10,-146 -18,-140 -30,-140 Z" fill="${C.red}" ${SW(2)}/>`:''}`;
+}
+function person(o){
+  const r=o.robe,t=o.trim,k=o.kind,dk=!!o.dark,S=SW(2.5),S2=SW(2),S15=SW(1.5);
+  const inner=dk?'#4A4360':'#FFFDF6', orn=dk?C.goldL:C.cream;
+  const arm=sx=>{const d=`M${17*sx},-80 C${25*sx},-74 ${29.5*sx},-61 ${31*sx},-46`;
+    return `<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${r}" stroke-width="9.5" stroke-linecap="round"/>
+    <path d="M${29.6*sx},-50.5 L${31.2*sx},-44.5" stroke="${t}" stroke-width="10.5"/>
+    <ellipse cx="${31.4*sx}" cy="-38.6" rx="5.8" ry="6" fill="${C.skin}" ${S2}/>`;};
+  let s='';
+  /* за спиной: копьё, посох, колчан */
+  if(k==='kob') s+=spear(true);
+  else if(k==='sarbaz') s+=`<path d="M-31,2 L-31,-106" stroke="${C.wood}" stroke-width="3.5" stroke-linecap="round"/><path d="M-31,-121 L-26.5,-105 L-35.5,-105 Z" fill="${C.steel}" ${SW(2)}/>`;
+  if(o.staff) s+=`<path d="M-31,2 L-31,-120 Q-31,-134 -19,-131" fill="none" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/><path d="M-31,2 L-31,-120 Q-31,-134 -19,-131" fill="none" stroke="${C.wood}" stroke-width="3.6" stroke-linecap="round"/>`;
+  if(k==='archer') s+=`<g transform="rotate(-20 -14 -84)"><path d="M-20,-119 l-2,-9 M-15,-119 l0,-11 M-10,-119 l2,-9" stroke="${C.wood}" stroke-width="1.6"/>
+    <path d="M-24,-128 l-2,-5 l4,1 Z M-16,-131 l-1,-6 l3,2 Z M-8,-128 l1,-6 l2,4 Z" fill="${t}" ${SW(1)}/>
+    <rect x="-21" y="-121" width="13" height="40" rx="3.5" fill="${C.wood}" ${S2}/><path d="M-21,-112 h13" stroke="${C.gold}" stroke-width="2.4"/></g>`;
+  /* сапоги-кебіс с загнутым носком */
+  if(o.boots!==false) s+=`<path d="M-17,-12 L-4,-12 L-4,0 L-21,0 Q-26,-1 -25,-6 Q-22,-3 -18,-5 Z" fill="${C.ink}"/><path d="M17,-12 L4,-12 L4,0 L21,0 Q26,-1 25,-6 Q22,-3 18,-5 Z" fill="${C.ink}"/>`;
+  if(k==='archer'||k==='kob') s+=`<path d="M-19,-108 L-21,-81 L21,-81 L19,-108 Z" fill="#8E96A8" ${S2}/>${[-14,-7,0,7,14].map(x=>`<path d="M${x-3},-88 q3,4 6,0" fill="none" stroke="#6C7488" stroke-width="1.2"/>`).join('')}`;
+  /* чапан */
+  const body='M-17,-84 C-25,-83 -28,-77 -28.5,-70 L-35,-9 Q-35,-4 -29,-4 L29,-4 Q35,-4 35,-9 L28.5,-70 C28,-77 25,-83 17,-84 Z';
+  s+=`<path d="${body}" fill="${r}" ${S}/>
+  <path d="M10,-84 L17,-84 C25,-83 28,-77 28.5,-70 L35,-9 Q35,-4 29,-4 L14,-4 Z" fill="#000" opacity=".1"/>
+  <path d="M-22,-73 L-28,-24" stroke="#fff" stroke-width="3" opacity="${dk?.1:.55}" stroke-linecap="round"/>
+  <path d="M-8,-83 L8,-83 L10.5,-5 L-10.5,-5 Z" fill="${inner}" ${S15}/>
+  <path d="M-8.4,-83 L-10.8,-5 M8.4,-83 L10.8,-5" stroke="${t}" stroke-width="4.2"/>
+  ${[-72,-38,-30].map(y=>`<circle cx="${-9-(y+83)/40}" cy="${y}" r="1.3" fill="${orn}"/><circle cx="${9+(y+83)/40}" cy="${y}" r="1.3" fill="${orn}"/>`).join('')}
+  <path d="M-33.4,-21 L33.4,-21 L35,-9 Q35,-4 29,-4 L-29,-4 Q-35,-4 -35,-9 Z" fill="${t}" ${S2}/>
+  ${[-19,0,19].map(x=>horn(x,-13.5,.72,orn,0)).join('')}`;
+  if(k==='khansha') s+=`<path d="M-17,-84 C-22,-82 -24,-78 -24,-72 L-21,-48 L-10,-48 L-8.4,-83 Z M17,-84 C22,-82 24,-78 24,-72 L21,-48 L10,-48 L8.4,-83 Z" fill="${t}" ${S2}/>
+    ${[-66,-58].map(y=>`<path d="M-17,${y} l2.5,2.5 l-2.5,2.5 l-2.5,-2.5 Z M17,${y} l2.5,2.5 l-2.5,2.5 l-2.5,-2.5 Z" fill="${C.goldL}"/>`).join('')}`;
+  s+=`<path d="M-12.5,-84 Q0,-73 12.5,-84" fill="none" stroke="${t}" stroke-width="4.5" stroke-linecap="round"/>
+  <rect x="-25" y="-53" width="50" height="7" rx="3" fill="${t}" ${S2}/><rect x="-4.5" y="-55" width="9" height="11" rx="2" fill="${C.goldL}" ${S15}/><circle cx="0" cy="-49.5" r="1.6" fill="${C.red}"/>`;
+  if(k==='khan') s+=`<path d="M-21,-85 Q-16,-77 -10,-83 Q-6,-76 -1.5,-81 Q0,-78 1.5,-81 Q6,-76 10,-83 Q16,-77 21,-85 Q12,-92 0,-90 Q-12,-92 -21,-85 Z" fill="#8A5A34" ${S2}/>
+    <path d="M-14,-86 q2,-2 4,0 M-4,-87 q2,-2 4,0 M6,-87 q2,-2 4,0" stroke="#B07D4F" stroke-width="1.3" fill="none"/>`;
+  if(o.armL!==false) s+=arm(-1);
+  if(o.heart) s+=`<path d="M17,-80 Q18,-60 3,-62" fill="none" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><path d="M17,-80 Q18,-60 3,-62" fill="none" stroke="${r}" stroke-width="9.5" stroke-linecap="round"/><ellipse cx="1" cy="-63" rx="5.8" ry="6" fill="${C.skin}" ${S2}/>`;
+  else if(o.armR!==false) s+=arm(1);
+  /* голова: чуть крупнее, глаза с бликом, румянец, нос */
+  s+=`<circle cx="-16.2" cy="-98" r="3.8" fill="${C.skin}" ${S2}/><circle cx="16.2" cy="-98" r="3.8" fill="${C.skin}" ${S2}/>
+  <ellipse cx="0" cy="-99" rx="16.4" ry="16" fill="${C.skin}" ${S}/>
+  <path d="M10,-111 C15,-106 16,-98 13,-90" fill="none" stroke="${C.skinS}" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+  <ellipse cx="-5.8" cy="-100" rx="2.3" ry="2.9" fill="${C.ink}"/><ellipse cx="5.8" cy="-100" rx="2.3" ry="2.9" fill="${C.ink}"/>
+  <circle cx="-5" cy="-101.2" r=".95" fill="#fff"/><circle cx="6.6" cy="-101.2" r=".95" fill="#fff"/>
+  <path d="M-.6,-97.5 q2.6,2.6 .2,4.6" stroke="${C.skinS}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <ellipse cx="-10" cy="-93.6" rx="3.4" ry="2.4" fill="#E0846F" opacity=".5"/><ellipse cx="10" cy="-93.6" rx="3.4" ry="2.4" fill="#E0846F" opacity=".5"/>`;
+  if(o.elder){
+    s+=`<path d="M-10,-106 q4,-3.2 8,0 M2,-106 q4,-3.2 8,0" stroke="#FFFFFF" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M-13.5,-93 Q-16,-71 0,-58 Q16,-71 13.5,-93 Q6,-88 0,-89 Q-6,-88 -13.5,-93 Z" fill="#F7F3EA" ${S2}/>
+    <path d="M-5,-80 q1,6 0,10 M0,-82 q1,9 0,15 M5,-80 q-1,6 0,10" stroke="#D8D1C2" stroke-width="1.2" fill="none"/>
+    <path d="M-10.5,-91 Q-5,-96.5 0,-91.5 Q5,-96.5 10.5,-91" fill="none" stroke="${C.ink}" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M-10.5,-91 Q-5,-96.5 0,-91.5 Q5,-96.5 10.5,-91" fill="none" stroke="#F7F3EA" stroke-width="3" stroke-linecap="round"/>`;
+  } else {
+    if(k==='kob'||k==='archer') s+=`<path d="M-10,-105.5 l7,1.6 M10,-105.5 l-7,1.6" stroke="${C.ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M-8.5,-92.5 Q-4,-96.8 0,-92.5 Q4,-96.8 8.5,-92.5" fill="none" stroke="${C.ink}" stroke-width="2.6" stroke-linecap="round"/><path d="M-4,-88.4 Q0,-85.4 4,-88.4" fill="none" stroke="${C.ink}" stroke-width="1.6" stroke-linecap="round"/>`;
+    else {
+      s+=k==='ert'?`<path d="M-10,-106 l7,1.8 M10,-106 l-7,1.8" stroke="${C.ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`:`<path d="M-9.5,-105.5 q3.8,-2.8 7.6,0 M1.9,-105.5 q3.8,-2.8 7.6,0" stroke="${C.ink}" stroke-width="1.9" fill="none" stroke-linecap="round"/>`;
+      if(k==='aldar'){}
+      else if(o.young) s+=`<path d="M-4.6,-88.6 Q0,-84.4 4.6,-88.6" fill="none" stroke="${C.ink}" stroke-width="1.8" stroke-linecap="round"/>`;
+      else s+=`<path d="M-5,-89.2 Q0,-83.4 5,-89.2 Q0,-87.9 -5,-89.2 Z" fill="#C2523F" stroke="${C.ink}" stroke-width="1.4" stroke-linejoin="round"/><path d="M-2.4,-86.2 Q0,-84.6 2.4,-86.2" fill="none" stroke="#F09A86" stroke-width="1.4" stroke-linecap="round"/>`;
+    }
+  }
+  if(k==='khan'){
+    s+=`<rect x="-18.5" y="-117" width="37" height="10" rx="4.5" fill="#7B4A26" ${S2}/>
+    ${[-12,-6,0,6,12].map(x=>`<path d="M${x},-115 l1.5,4.4" stroke="#5A341A" stroke-width="1.2"/>`).join('')}
+    <path d="M-14,-117 L-14,-133 L-7,-125 L0,-140 L7,-125 L14,-133 L14,-117 Z" fill="${C.gold}" ${S2}/>
+    <path d="M-10,-120 L-10,-126 M10,-120 L10,-126" stroke="#fff" stroke-width="1.6" opacity=".5" stroke-linecap="round"/>
+    <circle cx="0" cy="-124" r="2.9" fill="${C.red}" ${SW(1)}/><circle cx="-14" cy="-134" r="2" fill="${C.goldL}" ${SW(1)}/><circle cx="14" cy="-134" r="2" fill="${C.goldL}" ${SW(1)}/><circle cx="0" cy="-141" r="2" fill="${C.goldL}" ${SW(1)}/>`;
+  } else if(k==='khansha'){
+    s+=`<path d="M-15,-108 L-17,-80 M15,-108 L17,-80 M-11,-108 L-12,-86 M11,-108 L12,-86" stroke="${C.gold}" stroke-width="1.8"/>
+    <circle cx="-17" cy="-78" r="2.6" fill="${C.gold}"/><circle cx="17" cy="-78" r="2.6" fill="${C.gold}"/><circle cx="-12" cy="-84" r="2" fill="${C.red}"/><circle cx="12" cy="-84" r="2" fill="${C.red}"/>
+    <path d="M-14,-108 L-4,-176 L4,-176 L14,-108 Z" fill="${r}" ${S2}/>
+    <path d="M2,-176 L4,-176 L14,-108 L7,-108 Z" fill="#000" opacity=".08"/>
+    <path d="M-11,-126 L11,-126 M-8.6,-142 L8.6,-142 M-6,-158 L6,-158" stroke="${t}" stroke-width="3"/>
+    ${[-134,-150,-166].map(y=>`<path d="M0,${y-3} l3,3 l-3,3 l-3,-3 Z" fill="${C.gold}"/>`).join('')}
+    <rect x="-17" y="-115" width="34" height="9" rx="3" fill="${C.gold}" ${S2}/>
+    ${[-10,0,10].map(x=>`<circle cx="${x}" cy="-110.5" r="1.6" fill="${C.red}"/>`).join('')}
+    <path d="M-5,-176 L5,-176 L3,-183 L-3,-183 Z" fill="${C.gold}" ${S15}/>
+    <path d="M0,-183 C-9,-196 0,-205 3,-191 C7,-202 15,-191 0,-183 Z" fill="#F2ECDD" ${S15}/>`;
+  } else if(k==='archer'||k==='kob'){
+    s+=`<path d="M-16,-104 Q-17,-128 0,-138 Q17,-128 16,-104 Z" fill="${C.steel}" ${S2}/>
+    <path d="M-6,-130 Q-4,-120 -5,-108" stroke="#fff" stroke-width="2.4" opacity=".55" fill="none" stroke-linecap="round"/>
+    <path d="M-17,-106 L17,-106" stroke="${C.gold}" stroke-width="4"/>
+    <path d="M0,-138 L0,-150" stroke="${C.ink}" stroke-width="2.5"/>
+    <path d="M0,-150 C-12,-160 -20,-152 -24,-140 C-14,-147 -6,-145 0,-150 Z" fill="${k==='kob'?C.red:t}" ${S2}/>`;
+    if(k==='archer') s+=`<path d="M34,-100 Q66,-49 34,2" fill="none" stroke="${C.ink}" stroke-width="6.5" stroke-linecap="round"/><path d="M34,-100 Q66,-49 34,2" fill="none" stroke="${C.wood}" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M34,-100 L34,2" stroke="${C.ink}" stroke-width="1.2"/><path d="M45,-56 l4,-4 M45,-44 l4,4" stroke="${C.gold}" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if(k==='ert'){
+    s+=`<path d="M-15,-108 Q-15,-131 0,-136 Q15,-131 15,-108 Z" fill="${C.red}" ${S2}/>
+    <path d="M-5,-128 Q-3,-120 -4,-112" stroke="#fff" stroke-width="2" opacity=".45" fill="none" stroke-linecap="round"/>
+    ${[-120,-128].map(y=>`<path d="M-9,${y} Q0,${y-4} 9,${y}" fill="none" stroke="${C.gold}" stroke-width="2"/>`).join('')}
+    <path d="M-19,-103 Q-20,-114 -14,-116 Q0,-120 14,-116 Q20,-114 19,-103 Q0,-108 -19,-103 Z" fill="#8A5A34" ${S2}/>
+    <path d="M-13,-112 q2,-2.4 4,0 M-3,-114 q2,-2.4 4,0 M7,-112 q2,-2.4 4,0" stroke="#B07D4F" stroke-width="1.3" fill="none"/>
+    <path d="M0,-136 C-7,-150 2,-157 3,-146 C7,-155 14,-146 0,-136 Z" fill="#F2ECDD" ${S15}/>`;
+  } else if(k==='sarbaz'){
+    s+=`<path d="M-15,-107 Q0,-132 15,-107 Z" fill="${t}" ${S2}/><path d="M-5,-121 Q-2,-116 -3,-110" stroke="#fff" stroke-width="2" opacity=".45" fill="none" stroke-linecap="round"/>
+    <path d="M0,-126 L0,-133" stroke="${C.ink}" stroke-width="2.5" stroke-linecap="round"/><circle cx="0" cy="-134" r="2.4" fill="${C.red}" ${SW(1)}/>
+    <rect x="-17" y="-111" width="34" height="8" rx="3" fill="#7B4A26" ${S2}/>
+    ${[-11,-5,1,7].map(x=>`<path d="M${x},-109.5 l1.4,4" stroke="#5A341A" stroke-width="1.1"/>`).join('')}
+    <circle cx="30" cy="-48" r="13.5" fill="${t}" ${S2}/><circle cx="30" cy="-48" r="9" fill="none" stroke="${r}" stroke-width="1.5"/>${horn(30,-47,.5,r,0)}<circle cx="30" cy="-48" r="1.6" fill="${r}"/>`;
+  }
+  return s;
+}
+const KOB={robe:C.red,trim:C.gold,kind:'kob'};
+function rider(){
+  return G(48,38,0.42,`<path d="M10,-10 L16,24" stroke="${C.ink}" stroke-width="12" stroke-linecap="round"/><path d="M10,-10 L16,24" stroke="${C.red}" stroke-width="8" stroke-linecap="round"/><path d="M10,20 L24,20 Q28,26 22,30 L10,30 Z" fill="${C.ink}"/>`+person(as(KOB,{boots:false})));
+}
+function tower(dark){
+  const st=dark?'#3A3448':'#EFE6D2', ln=dark?'#57516E':'#CFC2A6', b=dark?C.gold:C.red, S=SW(2.5);
+  let bricks='';
+  [-100,-86,-72,-44,-30,-16].forEach((y,i)=>{(i%2?[-15,-1,13]:[-8,6]).forEach(x=>{bricks+=`<path d="M${x-4},${y} h9" stroke="${ln}" stroke-width="2" stroke-linecap="round"/>`;});});
+  return `<path d="M0,-127 L0,-146" stroke="${C.ink}" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M0,-146 C6,-148 10,-142 16,-143 C12,-139 8,-135 0,-136 Z" fill="${b}" ${SW(1.6)}/>
+  <path d="M-26,0 L-21,-112 L21,-112 L26,0 Z" fill="${st}" ${S}/>
+  <path d="M8,-112 L21,-112 L26,0 L12,0 Z" fill="#000" opacity=".09"/>
+  <path d="M-16,-104 L-20,-6" stroke="#fff" stroke-width="3" opacity="${dark?.08:.5}" stroke-linecap="round"/>
+  ${bricks}
+  ${[-25,-6,13].map(x=>`<rect x="${x}" y="-127" width="12" height="16" rx="1.5" fill="${st}" ${S}/>`).join('')}
+  <rect x="-24" y="-115" width="48" height="7" fill="${b}" ${S}/>
+  <path d="M-23.2,-62 L23.2,-62 L23.7,-50 L-23.7,-50 Z" fill="${b}" ${SW(2)}/>
+  ${[-12,0,12].map(x=>horn(x,-54,.5,dark?C.ink:C.cream,0)).join('')}
+  <path d="M-4,-74 L-4,-88 Q0,-94 4,-88 L4,-74 Z" fill="${C.ink}"/>
+  <path d="M-10,0 L-10,-24 Q0,-38 10,-24 L10,0 Z" fill="${C.wood}" ${S}/>
+  <path d="M-4,-31 L-4,0 M4,-31 L4,0" stroke="${C.ink}" stroke-width="1.1" opacity=".45"/>
+  <circle cx="5.5" cy="-12" r="1.8" fill="${C.goldL}" ${SW(1)}/>`;
+}
+function yurt(x,y,s,dark){
+  const dome=dark?'#2E2A3B':'#F0E5CB', band=dark?C.gold:C.red, S=SW(2.5);
+  return G(x,y,s,`<path d="M-64,-44 Q0,-114 64,-44 Z" fill="${dome}" ${S}/>
+  <path d="M10,-74 Q40,-66 64,-44 L40,-44 Z" fill="#000" opacity=".08"/>
+  <path d="M-50,-53 Q0,-101 50,-53" fill="none" stroke="${band}" stroke-width="6"/>
+  <path d="M-50,-53 Q0,-101 50,-53" fill="none" stroke="${dark?C.ink:C.cream}" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <ellipse cx="0" cy="-80" rx="13" ry="4.5" fill="${C.ink}"/><path d="M-9,-80 L9,-80 M0,-83.5 L0,-76.5" stroke="${C.gold}" stroke-width="1.5"/>
+  <rect x="-60" y="-45" width="120" height="45" fill="url(#${dark?'kerD':'kerL'})" ${S}/>
+  <rect x="-60" y="-32" width="120" height="9" fill="${band}" ${SW(1.8)}/>
+  ${[-48,-30,30,48].map(x=>`<path d="M${x},-31 l3.5,3.5 l-3.5,3.5 l-3.5,-3.5 Z" fill="${dark?C.ink:C.cream}"/>`).join('')}
+  <path d="M-17,-40 L17,-40" stroke="${C.ink}" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="-13" y="-38" width="26" height="38" fill="#9A5B2B" ${SW(2)}/>
+  <path d="M0,-6 C0,-16 -7,-20 -8.5,-16 C-10,-12 -5,-11 -5,-14 M0,-6 C0,-16 7,-20 8.5,-16 C10,-12 5,-11 5,-14" fill="none" stroke="${C.goldL}" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M0,-34 l4,4 l-4,4 l-4,-4 Z" fill="${C.goldL}"/>`);
+}
+function sun(x,y,r){
+  r=r||40;let rays='';
+  for(let i=0;i<16;i++) rays+=`<path d="M0,${-r-20} L6,${-r-5} L-6,${-r-5} Z" transform="rotate(${i*22.5})" fill="${i%2?'#F0B940':'#E39E2F'}"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${r*2.6}" fill="url(#glow)"/><g transform="translate(${x},${y})"><g class="spin">${rays}</g>
+  <circle r="${r}" fill="#F6C651" stroke="${C.gold}" stroke-width="3"/>
+  <circle r="${r-9}" fill="none" stroke="#E39E2F" stroke-width="2" stroke-dasharray="4 5"/>
+  ${[0,90,180,270].map(a=>horn(0,0,r/28,'#D98A22',a)).join('')}<circle r="${r/10}" fill="#D98A22"/></g>`;
+}
+const cloud=(x,y,s)=>G(x,y,s,`<path d="M-62,0 C-66,-16 -48,-22 -38,-14 C-34,-32 -8,-36 2,-22 C10,-36 38,-34 42,-16 C54,-22 68,-10 62,0 Z" fill="#FFFBF0" opacity=".95"/>
+  <path d="M-38,-14 C-36,-6 -26,-6 -27,-13 M2,-22 C4,-12 16,-12 14,-20" fill="none" stroke="#E7DCC5" stroke-width="2.5" stroke-linecap="round"/>`);
+const birds=pts=>pts.map(p=>G(p[0],p[1],p[2]||1,`<path d="M0,0 q8,-8 16,0 q8,-8 16,0" fill="none" stroke="${C.ink}" stroke-width="2.5" stroke-linecap="round"/>`)).join('');
+const tulip=(x,y,col,s)=>G(x,y,s||1,`<path d="M0,0 L0,-20" stroke="${C.leaf}" stroke-width="2.5" stroke-linecap="round"/><path d="M0,-4 Q-10,-8 -11,-18 Q-3,-15 0,-8 Z" fill="#5E8C3A"/><path d="M-6,-20 Q-7,-31 -3,-33 L0,-27 L3,-33 Q7,-31 6,-20 Q0,-16 -6,-20 Z" fill="${col}" ${SW(1.5)}/>`);
+const flowers=list=>list.map(p=>tulip(p[0],p[1],p[2]?'#F0C14B':'#D8402F',p[3]||1)).join('');
+const grass=(x,y,col)=>`<path transform="translate(${x},${y})" d="M0,0 q-4,-14 -10,-20 M0,0 q2,-16 0,-24 M0,0 q4,-12 10,-18" stroke="${col||'#8A6A2A'}" fill="none" stroke-width="2" stroke-linecap="round"/>`;
+function mountains(dy,mode){
+  const c={day:['#8FA2C8','#F7F3E8'],eve:['#9B5E74','#F6D4C2'],night:['#283066','#8B95C8']}[mode||'day'];
+  return `<g transform="translate(0,${dy||0})"><path d="M16,252 L70,196 L118,220 L190,150 L258,208 L320,178 L400,232 L470,162 L540,204 L600,142 L680,198 L740,172 L784,206 L784,300 L16,300 Z" fill="${c[0]}"/>
+  ${[[190,150],[470,162],[600,142],[70,196]].map(p=>`<path d="M${p[0]-16},${p[1]+14} L${p[0]},${p[1]} L${p[0]+16},${p[1]+14} L${p[0]+8},${p[1]+10} L${p[0]},${p[1]+17} L${p[0]-7},${p[1]+10} Z" fill="${c[1]}"/>`).join('')}</g>`;
+}
+function hills(mode){
+  const c={day:['#D3B266','#C29C4E','#AC853B','#8A6A2A'],eve:['#C98A55','#AF6F40','#91562F','#6E3F1F'],night:['#46487A','#373868','#2A2A55','#1E1E44']}[mode||'day'];
+  let s=`<path d="M0,282 C140,252 300,292 450,266 C600,240 710,278 800,258 L800,450 L0,450 Z" fill="${c[0]}"/>
+  <path d="M0,322 C180,300 380,340 560,315 C680,300 760,310 800,305 L800,450 L0,450 Z" fill="${c[1]}"/>
+  <path d="M0,372 C200,350 420,392 600,364 C700,350 760,358 800,354 L800,450 L0,450 Z" fill="${c[2]}"/>
+  <path d="M60,338 C160,328 250,344 340,334 M120,402 C240,392 330,410 430,400" fill="none" stroke="#FFF6DC" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>`;
+  [[40,432],[330,438],[240,418],[470,430],[610,438],[760,432]].forEach(p=>s+=grass(p[0],p[1],c[3]));
+  return s;
+}
+function sky(mode){
+  let s=`<rect width="800" height="450" fill="url(#sk${mode||'day'})"/>`;
+  if(mode==='night'){
+    [[60,48],[150,92],[245,36],[330,74],[420,30],[500,98],[560,46],[760,146],[95,170],[618,118],[300,152],[205,198],[722,38],[470,180]].forEach((p,i)=>{
+      s+=`<g class="tw" style="animation-delay:${(i%5)*.45}s"><path d="M${p[0]},${p[1]-6} L${p[0]+2},${p[1]-2} L${p[0]+6},${p[1]} L${p[0]+2},${p[1]+2} L${p[0]},${p[1]+6} L${p[0]-2},${p[1]+2} L${p[0]-6},${p[1]} L${p[0]-2},${p[1]-2} Z" fill="#F5E6B8"/></g>`;
+    });
+    s+=`<circle cx="672" cy="86" r="70" fill="url(#glow)" opacity=".35"/><circle cx="672" cy="86" r="34" fill="#F3E7C2"/><circle cx="688" cy="77" r="30" fill="#151B45"/>`;
+  }
+  return s;
+}
+const land=mode=>sky(mode)+mountains(0,mode)+hills(mode);
+const bw=t=>Math.round(t.length*12.8+44);
+function bubble(x,y,text,tailX){
+  const w=bw(text), tx=(tailX!=null?tailX:w/2);
+  return `<g transform="translate(${x},${y})">
+  <rect x="3" y="4" width="${w}" height="54" rx="20" fill="${C.ink}" opacity=".25"/>
+  <rect width="${w}" height="54" rx="20" fill="#FFFDF6" ${SW(2.5)}/>
+  <path d="M${tx-10},53 L${tx+10},53 L${tx+(tx<w/2?-6:6)},78 Z" fill="#FFFDF6" ${SW(2.5)}/>
+  <path d="M${tx-8},54 L${tx+8},54" stroke="#FFFDF6" stroke-width="5"/>
+  <text x="${w/2}" y="35" text-anchor="middle" font-family="Nunito, 'Trebuchet MS', sans-serif" font-weight="900" font-size="22" fill="${C.ink}">${text}</text></g>`;
+}
+function boardRect(x,y,size){
+  const pad=10;let s=`<rect x="${x-pad}" y="${y-pad}" width="${size+pad*2}" height="${size+pad*2}" rx="8" fill="${C.wood}" ${SW(3)}/>`;
+  const n=Math.floor((size+pad)/22);
+  for(let i=0;i<n;i++){const p=x+6+i*((size-12)/(n-1));s+=`<path d="M${p-3},${y-5} l3,-3 l3,3 l-3,3 Z M${p-3},${y+size+5} l3,-3 l3,3 l-3,3 Z" fill="${C.goldL}"/>`;}
+  return s;
+}
+function starPts(cx,cy,R,r){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;p+=`${(cx+rr*Math.cos(a)).toFixed(1)},${(cy+rr*Math.sin(a)).toFixed(1)} `;}return p;}
+
+/* piece art, anchored bottom-centre */
+const PIECE={
+  story:{art:()=>{let s='';for(let r=0;r<3;r++)for(let c=0;c<3;c++)s+=`<rect x="${-36+c*24}" y="${-72+r*24}" width="24" height="24" fill="${(r+c)%2?'#B8783E':'#F1DDAF'}"/>`;return `<rect x="-40" y="-76" width="80" height="80" rx="5" fill="${C.wood}" ${SW(2.5)}/>${s}<rect x="-36" y="-72" width="72" height="72" fill="none" ${SW(2)}/>`;},k:1},
+  rook:{art:()=>tower(false),k:1},
+  bishop:{art:()=>`<g transform="translate(-14,0)">${person(as(WHITE,{kind:'archer'}))}</g>`,k:1},
+  queen:{art:()=>person(as(WHITE,{kind:'khansha'})),k:1},
+  king:{art:()=>person(as(WHITE,{kind:'khan',elder:true})),k:1},
+  knight:{art:()=>horse(TAI),k:1.3},
+  pawn:{art:()=>`<g transform="translate(-4,0)">${person(as(WHITE,{kind:'sarbaz'}))}</g>`,k:1},
+  safe:{art:()=>person(as(WHITE,{kind:'khan',elder:true})),k:1}
+};
+const art=(kind,x,y,s)=>G(x,y,s*PIECE[kind].k,PIECE[kind].art());
+
+/* ================= content ================= */
+const LESSONS=[
+ {id:'story',kind:'story',
+  name:{ru:'Шахматная степь',kz:'Шахмат даласы'},
+  intro:{ru:['Сначала сказка. Про два аула, которые жили на клетчатой степи.','Почитайте её вместе со взрослым, а потом возвращайся сюда за первым тұмаром.'],
+         kz:['Алдымен ертегі. Шаршы далада тұрған екі ауыл туралы.','Оны үлкендермен бірге оқыңдар, сосын осында қайтып кел: алғашқы тұмар сені күтіп тұр.']},
+  outro:{ru:'Вот и познакомились со всеми жителями шахматной степи.',kz:'Шахмат даласының тұрғындарымен танысып алдық.'}},
+ {id:'rook',kind:'rook',n:5,start:[0,4],stars:[[0,1],[3,1],[3,4]],
+  name:{ru:'Башня',kz:'Мұнара'},
+  intro:{ru:['Это башня. Ходит она только по прямой: вперёд, назад, вправо или влево.','За один ход может пройти хоть всю доску, но сворачивать по дороге не умеет.'],
+         kz:['Бұл — мұнара. Ол тек түзу жүреді: алға, артқа, оңға не солға.','Бір жүрісте бүкіл тақтаны кесіп өте алады, бірақ жолда бұрылуды білмейді.']},
+  task:{ru:'Помоги башне собрать все звёздочки.',kz:'Мұнараға барлық жұлдызшаны жинауға көмектес.'},
+  outro:{ru:'Башня ходит только по прямой. Запомнили!',kz:'Мұнара тек түзу жүреді. Есте сақтадық!'}},
+ {id:'bishop',kind:'bishop',n:5,start:[2,4],stars:[[4,2],[2,0],[0,2]],
+  name:{ru:'Батыр-лучник',kz:'Садақшы батыр'},
+  intro:{ru:['Лучник ходит наискосок, как летит стрела.','Посмотри: он всегда остаётся на клетках одного цвета.'],
+         kz:['Садақшы батыр қиғаш жүреді — жебе ұшқандай.','Қара: ол әрқашан бір түсті шаршыларда қалады.']},
+  task:{ru:'Собери звёздочки, шагая наискосок.',kz:'Қиғаш жүріп, жұлдызшаларды жина.'},
+  outro:{ru:'Лучник ходит наискосок и не меняет цвет клетки.',kz:'Садақшы қиғаш жүреді және әрдайым бір түсті шаршыда қалады.'}},
+ {id:'queen',kind:'queen',n:5,start:[2,4],stars:[[2,1],[4,3],[0,1],[0,4]],
+  name:{ru:'Ханша',kz:'Ханым'},
+  intro:{ru:['Ханша умеет ходить и как башня, и как лучник.','Прямо, наискосок, далеко или близко — как ей удобно.'],
+         kz:['Ханым мұнара сияқты да, садақшы сияқты да жүре алады.','Түзу де, қиғаш та, алысқа да, жақынға да — қалай ыңғайлы болса, солай.']},
+  task:{ru:'Ханше нужно обойти четыре звёздочки.',kz:'Ханым төрт жұлдызшаны аралап шығуы керек.'},
+  outro:{ru:'Сильнее ханши в ауле никого нет.',kz:'Ауылда ханымнан күшті ешкім жоқ.'}},
+ {id:'king',kind:'king',n:5,start:[2,2],stars:[[1,1],[3,1],[3,3],[1,4]],
+  name:{ru:'Хан',kz:'Хан'},
+  intro:{ru:['Хан самый главный, но ходит не спеша.','Всего на одну клетку, зато в любую сторону.'],
+         kz:['Хан — ең басты, бірақ асықпай жүреді.','Бір-ақ шаршы, есесіне кез келген жаққа.']},
+  task:{ru:'Проведи хана по всем звёздочкам.',kz:'Ханды барлық жұлдызшаларға апар.'},
+  outro:{ru:'Хан ходит на одну клетку. Береги его!',kz:'Хан бір шаршы жүреді. Оны қорға!'}},
+ {id:'knight',kind:'knight',n:5,start:[0,4],stars:[[1,2],[3,1],[4,3]],walls:[{t:'P',c:0,r:3},{t:'P',c:1,r:3},{t:'P',c:1,r:4},{t:'P',c:2,r:2}],
+  name:{ru:'Тайбурыл',kz:'Тайбурыл'},
+  intro:{ru:['Мой Тайбурыл прыгает буквой «Г»: две клетки прямо и одну вбок.','И только он умеет перепрыгивать через других.'],
+         kz:['Менің Тайбурылым «Г» әрпімен секіреді: екі шаршы тік, бір шаршы бүйірге.','Басқалардың үстінен секіре алатын тек сол.']},
+  task:{ru:'Тайбурыла окружили свои сарбазы. Перепрыгни через них буквой «Г» и собери звёздочки!',kz:'Тайбурылды өз сарбаздары қоршап алды. Олардың үстінен «Г» әрпімен секіріп, жұлдызшаларды жина!'},
+  outro:{ru:'Вот он, прыжок буквой «Г». Загородить Тайбурылу дорогу нельзя: он просто перепрыгнет.',kz:'«Г» әрпімен секіру — Тайбурылдың әдісі. Оның жолын бөгей алмайсың: ол жай ғана секіріп өтеді.'}},
+ {id:'pawn',kind:'pawn',n:5,start:[2,4],stars:[[3,0]],foes:[[2,2],[3,2]],
+  name:{ru:'Сарбаз',kz:'Сарбаз'},
+  intro:{ru:['Сарбаз смелый: он идёт только вперёд и никогда не отступает.','Первый шаг можно сделать сразу на две клетки.','А бьёт сарбаз по-особому: не прямо, а наискосок, на одну клетку вперёд.','Если сарбаз дойдёт до края доски, он может стать кем захочет, даже ханшей.'],
+         kz:['Сарбаз батыл: тек алға жүреді, ешқашан шегінбейді.','Алғашқы қадамда бірден екі шаршы жүре алады.','Ал жауды басқаша алады: тура емес, алдыңғы қиғаш шаршыдан.','Сарбаз тақтаның шетіне жетсе, қалаған фигураға айнала алады, тіпті ханымға.']},
+  task:{ru:'Чёрный сарбаз загородил дорогу. Сбей другого наискосок и доведи своего сарбаза до края: пусть станет ханшей!',kz:'Қара сарбаз жолды бөгеп тұр. Екіншісін қиғаш жеп, өз сарбазыңды шетке жеткіз: ханым болсын!'},
+  outro:{ru:'Сарбаз ходит прямо, а бьёт наискосок. А дойдя до края, он стал ханшей!',kz:'Сарбаз тура жүреді, ал қиғаш жейді. Шетке жетіп, ол ханым болды!'}},
+ {id:'safe',kind:'safe',n:5,start:[1,4],stars:[[0,2],[2,1],[3,3]],enemy:[4,0],
+  name:{ru:'Береги хана',kz:'Ханды қорға'},
+  intro:{ru:['Чёрная башня смотрит вдоль своих линий. Эти клетки отмечены красным.','Хану туда вставать нельзя. Обходи их стороной.'],
+         kz:['Қара мұнара өз сызықтарын бақылап тұр. Ол шаршылар қызылмен белгіленген.','Ханға ол жерге тұруға болмайды. Оларды айналып өт.']},
+  task:{ru:'Собери звёздочки и не наступай на красные клетки.',kz:'Қызыл шаршыларға баспай, жұлдызшаларды жина.'},
+  outro:{ru:'Хан цел. Дальше — шах и мат.',kz:'Хан аман. Келесі сабақ — шах пен мат.'}},
+ {id:'check',kind:'check',n:5,
+  name:{ru:'Шах и мат',kz:'Шах пен мат'},
+  intro:{ru:['Когда на хана нападают, это называется «шах». Хан должен спастись сразу же!','Есть три способа: уйти, закрыться или съесть того, кто напал.','А если спастись нельзя никак, это «мат». Кто поставил мат — тот победил!'],
+         kz:['Ханға шабуыл жасалса, оны «шах» дейді. Хан бірден құтылуы керек!','Үш тәсіл бар: кету, жабылу немесе шабуыл жасағанды жеу.','Ал құтылудың еш жолы болмаса, бұл — «мат». Кім мат қойса — сол жеңеді!']},
+  task:{ru:'Спаси хана от шаха тремя способами, а потом найди мат.',kz:'Ханды шахтан үш тәсілмен құтқар, сосын матты тап.'},
+  outro:{ru:'Шах — нападение на хана. Мат — шах, от которого не спастись. Так и заканчивается шахматная партия.',kz:'Шах — ханға шабуыл. Мат — құтылуға болмайтын шах. Шахмат партиясы осылай аяқталады.'},
+  phases:[
+   {kind:'king',start:[2,3],enemy:[2,0],any:true,stars:[[1,2],[3,2],[1,3],[3,3],[1,4],[3,4]],
+    lab:{ru:'1 · Уйди',kz:'1 · Кет'},
+    task:{ru:'Шах! Чёрная башня напала на хана. Уведи хана на любую звёздочку: там башня его не достанет.',kz:'Шах! Қара мұнара ханға шабуыл жасады. Ханды кез келген жұлдызшаға апар: онда мұнара жете алмайды.'}},
+   {kind:'rook',start:[2,4],enemy:[0,2],walls:[{t:'K',c:4,r:2}],marks:[[1,2],[2,2],[3,2],[4,2]],any:true,stars:[[1,2],[2,2],[3,2]],
+    lab:{ru:'2 · Закройся',kz:'2 · Жабыл'},
+    task:{ru:'Снова шах! Теперь закройся: поставь свою башню на любую звёздочку между ханом и чёрной башней.',kz:'Тағы шах! Енді жабыл: өз мұнараңды хан мен қара мұнараның арасындағы кез келген жұлдызшаға қой.'}},
+   {kind:'king',start:[2,4],enemy:[2,3],capture:true,stars:[[2,3]],
+    lab:{ru:'3 · Съешь',kz:'3 · Же'},
+    task:{ru:'Шах! Чёрная башня подошла вплотную, и её никто не защищает. Съешь её ханом!',kz:'Шах! Қара мұнара тап жанына келді, оны ешкім қорғамайды. Ханмен жеп қой!'}},
+   {quiz:true,walls:[{t:'K',w:false,c:0,r:0},{t:'R',c:4,r:0},{t:'K',c:0,r:2}],marks:[[0,0],[1,0],[0,1],[1,1]],a:2,
+    lab:{ru:'4 · Мат?',kz:'4 · Мат па?'},
+    task:{ru:'Теперь нападаешь ты! Белая башня напала на чёрного хана. Может ли он спастись?',kz:'Енді сен шабуыл жасайсың! Ақ мұнара қара ханға шабуыл жасады. Ол құтыла ала ма?'},
+    opts:{ru:['Да, он может уйти','Да, он может закрыться','Нет, это мат!'],kz:['Иә, кете алады','Иә, жабыла алады','Жоқ, бұл — мат!']},
+    wrong:{ru:'Посмотри внимательно: все клетки рядом с чёрным ханом под ударом, а закрыться нечем.',kz:'Мұқият қара: қара ханның жанындағы барлық шаршы соққы астында, ал жабылатын ешкім жоқ.'},
+    ex:{ru:'Верно, это мат! Хан под шахом, уйти некуда, закрыться нечем, а башня далеко, её не съесть. Кто поставил мат — тот победил. А если бы на хана не напали, но ходить ему было бы некуда, это был бы не мат, а «пат» — ничья.',kz:'Дұрыс, бұл — мат! Хан шахта, кететін жер жоқ, жабылатын ешкім жоқ, ал мұнара алыста, оны жеуге болмайды. Кім мат қойса — сол жеңеді. Ал ханға шабуыл жасалмаса, бірақ оның жүретін жері болмаса, бұл мат емес, «пат» — тең ойын.'}}
+  ]}
+];
+const TEACH=[
+ {real:{ru:'Знакомство с доской',kz:'Тақтамен танысу'},goal:{ru:'64 клетки, белые и чёрные, два аула. Белые ходят первыми: уступаем старшим. После игры говорим «рахмет».',kz:'64 шаршы, ақ және қара, екі ауыл. Ақтар бірінші жүреді: үлкенге жол береміз. Ойыннан кейін «рахмет» айтамыз.'},phys:{ru:'«Ханы здороваются»: дети в парах жмут руки и говорят «рахмет».',kz:'«Хандар амандасады»: балалар жұптасып қол алысып, «рахмет» айтады.'}},
+ {real:{ru:'Ладья',kz:'Тура'},goal:{ru:'Ладья ходит по прямой на любое число клеток.',kz:'Тура түзу сызық бойымен кез келген қашықтыққа жүреді.'},phys:{ru:'Шагаем по комнате только прямо, поворот — на месте.',kz:'Бөлмеде тек тік жүреміз, бұрылыс — тұрған орында.'}},
+ {real:{ru:'Слон',kz:'Піл'},goal:{ru:'Слон ходит по диагонали и остаётся на клетках одного цвета.',kz:'Піл қиғаш жүреді және бір түсті шаршыларда қалады.'},phys:{ru:'Натягиваем лук и делаем шаги наискосок.',kz:'Садақты тартып, қиғаш қадам басамыз.'}},
+ {real:{ru:'Ферзь',kz:'Уәзір'},goal:{ru:'Ферзь объединяет ходы ладьи и слона.',kz:'Уәзір тура мен пілдің жүрісін біріктіреді.'},phys:{ru:'Ханша кланяется во все восемь сторон.',kz:'Ханым сегіз жаққа иіліп сәлем береді.'}},
+ {real:{ru:'Король',kz:'Патша'},goal:{ru:'Король ходит на одну клетку в любую сторону.',kz:'Патша кез келген жаққа бір шаршы жүреді.'},phys:{ru:'Один маленький шаг в любую сторону и замри.',kz:'Кез келген жаққа бір кішкене қадам да қатып қал.'}},
+ {real:{ru:'Конь',kz:'Ат'},goal:{ru:'Конь ходит буквой «Г» и перепрыгивает через фигуры.',kz:'Ат «Г» әрпімен жүреді және фигуралардың үстінен секіреді.'},phys:{ru:'Прыгаем как Тайбурыл: два прыжка вперёд, один вбок.',kz:'Тайбурылша секіреміз: екі рет алға, бір рет бүйірге.'}},
+ {real:{ru:'Пешка',kz:'Пешка'},goal:{ru:'Пешка идёт только вперёд, первый ход на две клетки, на краю доски превращается.',kz:'Пешка тек алға жүреді, алғашқы жүрісі екі шаршы, тақта шетінде басқа фигураға айналады.'},phys:{ru:'Сарбазы маршируют строем только вперёд.',kz:'Сарбаздар сапқа тұрып тек алға жүреді.'}},
+ {real:{ru:'Король под ударом',kz:'Патша соққы астында'},goal:{ru:'Король не может вставать на атакованную клетку. Подготовка к понятию «шах».',kz:'Патша шабуыл астындағы шаршыға тұра алмайды. «Шах» ұғымына дайындық.'},phys:{ru:'Игра «Хан, прячься!»: ведущий-башня смотрит по линии, хан прячется.',kz:'«Хан, тығыл!» ойыны: жүргізуші-мұнара сызық бойымен қарайды, хан тығылады.'}}
+];
+const GROUP=[100,93,86,79,71,null,null,null];
+
+/* ================= story (lesson 1, built in) ================= */
+let timers=[];
+function clearTimers(){timers.forEach(x=>{clearTimeout(x);clearInterval(x);});timers=[];}
+const KHAN_W=as(WHITE,{kind:'khan',elder:true}), KHAN_B=as(BLACK,{kind:'khan',young:true});
+const yurtsDay=()=>yurt(95,338,.6,false)+yurt(705,338,.6,true);
+const sCover=()=>svg(land('day')+sun(670,92)+cloud(160,92,1)+cloud(445,70,.7)+birds([[300,128],[338,108,.8],[540,150,.7]])
+  +yurt(92,338,.6,false)+yurt(176,354,.72,false)+yurt(632,350,.72,true)+yurt(716,336,.6,true)
+  +G(400,430,2.45,horse(TAI,rider()))+flowers([[70,428],[110,436,1],[690,430],[728,438,1],[560,438,0,.8],[250,436,1,.8]]));
+const sGreet=()=>svg(land('day')+sun(690,90,34)+cloud(460,74,.8)+yurt(100,340,.6,false)+yurt(718,334,.55,true)
+  +G(290,425,1.55,person(KOB))+G(530,425,2.3,horse(TAI),true)+bubble(205,82,'Сәлем!',70)
+  +flowers([[60,432],[92,438,1],[720,436],[750,428,1],[400,438,1,.8]]));
+const sAuls=()=>svg(land('day')+sun(400,78,30)+cloud(165,86,.8)+cloud(635,92,.9)+birds([[360,142,.8],[402,126,.7]])
+  +yurt(88,352,.72,false)+yurt(198,375,.95,false)+yurt(122,418,.85,false)
+  +yurt(602,375,.95,true)+yurt(712,352,.72,true)+yurt(678,418,.85,true)
+  +G(405,412,.95,horse(TAI))+flowers([[300,436],[330,428,1],[500,432],[470,440,1]]));
+function sBoard(){
+  let sq='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const i=r*8+c, light=(r+c)%2===0;
+    sq+=`<rect id="q${i}" x="${224+c*44}" y="${46+r*44}" width="44" height="44" fill="${light?'#F1DDAF':'#B8783E'}" data-l="${light?1:0}"/>
+    <text id="qn${i}" x="${246+c*44}" y="${74+r*44}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="16" fill="${light?C.ink:'#FFF8E8'}" opacity="0">${i+1}</text>`;
+  }
+  return svg(land('day')+cloud(118,78,.8)+cloud(690,70,.7)
+    +yurt(100,330,.72,false)+yurt(130,415,.9,false)+yurt(700,330,.72,true)+yurt(670,415,.9,true)
+    +boardRect(224,46,352)+sq
+    +`<text id="bigN" x="400" y="266" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="130" fill="${C.goldL}" stroke="${C.ink}" stroke-width="5" paint-order="stroke" opacity="0">64!</text>`);
+}
+const sPeople=()=>svg(land('day')+sun(400,70,26)+cloud(170,76,.8)+cloud(630,86,.8)
+  +yurt(64,344,.6,false)+yurt(736,344,.6,true)
+  +G(165,428,1.22,person(KHAN_W))+G(272,428,1.22,person(as(WHITE,{kind:'khansha'})))
+  +G(528,428,1.22,person(as(BLACK,{kind:'khansha'})))+G(635,428,1.22,person(KHAN_B))
+  +flowers([[400,436],[372,428,1],[428,430,1]]));
+function sArmy(){
+  const back=['tower','horse','archer','khansha','khan','archer','horse','tower'];
+  let s=land('day')+cloud(140,64,.7)+cloud(660,60,.7);
+  back.forEach((k,i)=>{
+    const x=60+i*97;
+    s+= k==='tower'?G(x,292,.78,tower(false)) : k==='horse'?G(x,292,.95,horse(WH),i>3) : k==='khan'?G(x,292,.78,person(KHAN_W)) : G(x,292,.78,person(as(WHITE,{kind:k})));
+  });
+  for(let i=0;i<8;i++){
+    const x=60+i*97;
+    s+=`<g class="sb" data-i="${i}" role="button" aria-label="сарбаз ${i+1}"><rect x="${x-40}" y="318" width="80" height="116" fill="transparent"/><g class="sbody">${G(x,432,.6,person(as(WHITE,{kind:'sarbaz'})))}</g>
+    <g class="badge"><circle cx="${x}" cy="320" r="17" fill="${C.teal}" ${SW(2.5)}/><text class="bn" x="${x}" y="328" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="21" fill="#fff"></text></g></g>`;
+  }
+  return svg(s);
+}
+function storyTable(){
+  let b='';for(let i=0;i<8;i++)b+=`<rect x="${342+i*14.5}" y="370" width="14.5" height="10" fill="${i%2?'#B8783E':'#F1DDAF'}"/><rect x="${342+i*14.5}" y="360" width="14.5" height="10" fill="${i%2?'#F1DDAF':'#B8783E'}"/>`;
+  return `<rect x="322" y="380" width="156" height="15" rx="4" fill="${C.wood}" ${SW(2.5)}/>${[340,372,404,436].map(x=>`<path d="M${x},387 l4,-4 l4,4 l-4,4 Z" fill="${C.goldL}"/>`).join('')}
+  <path d="M336,395 L332,428 L346,428 L348,395 Z M452,395 L454,428 L468,428 L464,395 Z" fill="${C.wood}" ${SW(2)}/>`+b+`<rect x="342" y="360" width="116" height="20" fill="none" ${SW(2)}/>`;
+}
+function sEvening(){
+  const tx=L==='kz'?'Кел, ойнайық!':'Давай сыграем!', w=bw(tx);
+  return svg(sky('eve')+mountains(0,'eve')+sun(400,322,60)+hills('eve')+birds([[150,116],[190,100,.8]])
+    +yurt(95,338,.6,false)+yurt(705,338,.6,true)+storyTable()
+    +G(232,430,1.3,person(as(KHAN_W,{staff:true})))+G(568,430,1.3,person(KHAN_B))
+    +bubble(40,96,tx,w-40)+bubble(760-w,96,tx,40));
+}
+function sElder(){
+  const tx=L==='kz'?'Аға, сіз бастаңыз!':'Аға, начинайте вы!', w=bw(tx);
+  return svg(sky('eve')+mountains(0,'eve')+sun(400,322,60)+hills('eve')
+    +yurt(95,338,.6,false)+yurt(705,338,.6,true)+storyTable()
+    +`<g transform="translate(372,356)">${[0,14,28,42].map(x=>`<circle cx="${x}" cy="0" r="4.5" fill="#FFFDF6" ${SW(1.5)}/>`).join('')}</g>`
+    +G(232,430,1.3,person(as(KHAN_W,{staff:true})))+G(572,430,1.3,person(as(KHAN_B,{heart:true})),false,-7)
+    +bubble(784-24-w,70,tx,64));
+}
+function sRule(){
+  let s=land('day')+boardRect(200,25,400);
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++) s+=`<rect x="${200+c*80}" y="${25+r*80}" width="80" height="80" fill="${(r+c)%2?'#B8783E':'#F1DDAF'}"/>`;
+  for(let r=1;r<=3;r++)for(let c=1;c<=3;c++){ if(r===2&&c===2)continue;
+    const x=200+c*80+40,y=25+r*80+40;
+    s+=`<circle cx="${x}" cy="${y}" r="22" fill="#FBE3D6" ${SW(2.5)}/><path d="M${x-9},${y-9} L${x+9},${y+9} M${x+9},${y-9} L${x-9},${y+9}" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/>`;
+  }
+  s+=`<rect x="363" y="188" width="74" height="74" rx="8" fill="#E0584A" fill-opacity=".45" stroke="${C.red}" stroke-width="4"/>`;
+  s+=`<path d="M150,225 L344,225" stroke="${C.red}" stroke-width="7" stroke-dasharray="12 9" stroke-linecap="round"/><path d="M340,211 L361,225 L340,239 Z" fill="${C.red}"/>`;
+  s+=G(400,259,.42,person(KHAN_B));
+  s+=G(108,250,.7,tower(false))+G(108,432,.7,person(as(WHITE,{kind:'khansha'})))+G(692,250,.7,person(as(WHITE,{kind:'archer'})))+G(692,425,.95,horse(WH),true);
+  return svg(s);
+}
+function sFriends(){
+  const hx=400,hy=356;
+  const arm=(x0,col)=>`<path d="M${x0},322 L${hx},${hy}" stroke="${C.ink}" stroke-width="17" stroke-linecap="round"/><path d="M${x0},322 L${hx},${hy}" stroke="${col}" stroke-width="11.5" stroke-linecap="round"/>`;
+  return svg(land('night')+yurt(110,348,.7,false)+yurt(690,348,.7,true)
+    +`<circle cx="400" cy="300" r="120" fill="url(#glow)" opacity=".25"/>`
+    +G(318,432,1.35,person(as(KHAN_W,{armR:false})))
+    +G(482,432,1.35,person(as(KHAN_B,{armL:false})))
+    +arm(345,WHITE.robe)+arm(455,BLACK.robe)+`<circle cx="${hx}" cy="${hy}" r="10" fill="${C.skin}" ${SW(2.5)}/>`
+    +bubble(400-bw('Рахмет!')/2,118,'Рахмет!',bw('Рахмет!')/2));
+}
+const SP=[
+ {scene:sCover,
+  title:{ru:'Тайбурыл и шахматная степь',kz:'Тайбурыл және шахмат даласы'},
+  sub:{ru:'Сказка-вступление. Рассказывает батыр Қобыланды',kz:'Ертегі-кіріспе. Айтып беретін — Қобыланды батыр'},
+  tale:{ru:['Нажми «Дальше», и сказка начнётся.'],kz:['Ертегіні бастау үшін «Әрі қарай» батырмасын бас.']},
+  q:{ru:['Как ты думаешь, кто сидит на коне?','Батыр Қобыланды!'],kz:['Атта кім отыр деп ойлайсың?','Қобыланды батыр!']}},
+ {scene:sGreet,
+  tale:{ru:['Сәлем! Я Қобыланды-батыр.','А это мой конь Тайбурыл. Его вырастила моя жена Құртқа, и обогнать его в степи пока никому не удавалось. Садись, расскажу тебе одну старую сказку.'],
+        kz:['Сәлем! Мен — Қобыланды батырмын.','Ал мынау — менің тұлпарым Тайбурыл. Оны жарым Құртқа баптап өсірген, далада оны әлі ешкім басып озған емес. Отыр, саған бір ескі ертегі айтып берейін.']},
+  q:{ru:['Как зовут коня батыра?','Тайбурыл!'],kz:['Батырдың тұлпары қалай аталады?','Тайбурыл!']}},
+ {scene:sAuls,
+  tale:{ru:['Давным-давно, в большой степи, жили два дружных аула.','Аулы стояли прямо напротив друг друга.'],
+        kz:['Ерте, ерте, ертеде, ұлан-байтақ далада екі тату ауыл өмір сүріпті.','Ауылдар бір-біріне қарама-қарсы орналасыпты.']},
+  q:{ru:['Сколько аулов ты видишь? Чем они отличаются?','Два: светлый и тёмный.'],kz:['Неше ауылды көріп тұрсың? Олардың айырмашылығы неде?','Екеу: ақ және қара.']}},
+ {scene:sBoard,mount:'count',
+  tale:{ru:['Степь была необычная: вся в квадратиках, светлых и тёмных, как клетки в тетрадке.','Таких квадратиков было ровно 64!'],
+        kz:['Ол дала ерекше еді: дәптердің торкөздері сияқты, ақшыл және қоңыр шаршылардан тұратын.','Ондай шаршылар дәл 64 болатын!']},
+  q:{ru:['Какие бывают клетки: только светлые или ещё и тёмные?','И светлые, и тёмные — они чередуются.'],kz:['Шаршылар қандай: тек ақшыл ма, әлде қоңыры да бар ма?','Ақшыл да, қоңыр да бар — кезектесіп тұрады.']}},
+ {scene:sPeople,
+  tale:{ru:['Люди первого аула носили белую одежду. Люди второго аула — чёрную.','В каждом ауле был хан, самый главный, вроде царя. А рядом с ханом — его жена, ханша. Без её совета хан ничего не решал.'],
+        kz:['Бірінші ауылдың адамдары ақ киім киетін. Екінші ауылдың адамдары — қара киім.','Әр ауылдың ханы болды, ең басты адам, патша сияқты. Ал ханның қасында — жұбайы ханым. Хан оның кеңесінсіз ешнәрсе шешпейтін.']},
+  q:{ru:['Найди ханшу. Как называется её высокая шапка?','Саукеле!'],kz:['Ханымды тап. Оның биік бас киімі қалай аталады?','Сәукеле!']}},
+ {scene:sArmy,mount:'sarbaz',
+  tale:{ru:['Хана охраняли друзья: две высокие башни, два быстрых коня, два батыра-лучника — батырами называли самых смелых героев — и восемь маленьких сарбазов.','Сарбазы — это воины. Давай посчитаем их вместе!'],
+        kz:['Ханды достары қорғайтын: екі биік мұнара, екі жүйрік ат, екі садақшы батыр — ең батыл ерлерді батыр деп атаған — және сегіз кішкентай сарбаз.','Сарбаз дегеніміз — жауынгер. Оларды бірге санайық!']},
+  q:{ru:['Кого больше всего в армии хана?','Сарбазов — их восемь!'],kz:['Хан әскерінде кім ең көп?','Сарбаздар — олар сегізеу!']}},
+ {scene:sEvening,
+  tale:{ru:['Ханы двух аулов любили потягаться. Только не силой, а умом.','Каждый вечер они говорили друг другу: <q>Давай сыграем!</q>'],
+        kz:['Екі ауылдың хандары жарысқанды жақсы көретін — күшпен емес, ақылмен.','Әр кеш сайын олар бір-біріне: <q>Кел, ойнайық!</q> — дейтін.']},
+  q:{ru:['Ханы соревнуются в силе или в уме?','В уме!'],kz:['Хандар күшпен жарыса ма, әлде ақылмен бе?','Ақылмен!']}},
+ {scene:sElder,
+  tale:{ru:['Белый хан был старше — с белой-белой бородой. А чёрный хан был совсем молодой.','У казахов есть хороший обычай: уступать дорогу старшим. Поэтому молодой хан всегда говорил: <q>Аға, начинайте вы!</q> Вот почему в шахматах белые всегда ходят первыми.'],
+        kz:['Ақ хан үлкен еді, сақал-шашы ағарған. Ал қара хан әлі жас болатын.','Қазақта жақсы дәстүр бар: үлкенге жол беру. Сондықтан жас хан әрдайым: <q>Аға, сіз бастаңыз!</q> — дейтін. Міне, сол үшін шахматта ақтар әрқашан бірінші жүреді.']},
+  q:{ru:['Кто всегда ходит первым: белые или чёрные?','Белые — ведь белый хан старше!'],kz:['Кім әрқашан бірінші жүреді: ақтар ма, қаралар ма?','Ақтар — өйткені ақ хан үлкен!']}},
+ {scene:sRule,
+  tale:{ru:['Правило было простое: нужно напасть на чужого хана так, чтобы он не смог спастись. Нападение на хана называется <q>шах</q>, а шах, от которого не спастись, — <q>мат</q>.','Кто первым поставит мат — тот победил.'],
+        kz:['Ереже қарапайым еді: қарсы жақтың ханына ол құтыла алмайтындай етіп шабуыл жасау керек. Ханға шабуыл жасауды <q>шах</q> дейді, ал құтылуға болмайтын шахты — <q>мат</q>.','Кім бірінші мат қойса — сол жеңеді.']},
+  q:{ru:['Посмотри на чёрного хана. На него напали? Может ли он куда-нибудь уйти?','Белая башня напала — это шах! А уйти некуда: все клетки вокруг закрыты. Это мат!'],kz:['Қара ханға қара. Оған шабуыл жасалды ма? Ол бір жаққа кете ала ма?','Ақ мұнара шабуыл жасады — бұл шах! Ал қашатын жер жоқ: айналадағы шаршылардың бәрі жабық. Бұл — мат!']}},
+ {scene:sFriends,phys:true,
+  tale:{ru:['А после игры ханы всегда пожимали друг другу руки и говорили <q>рахмет</q> — спасибо.','Кто бы ни выиграл, завтра вечером они снова садились играть.'],
+        kz:['Ойыннан кейін хандар әрқашан бір-бірімен қол алысып, <q>рахмет</q> дейтін.','Кім жеңсе де, ертеңіне кешке тағы ойнауға отыратын.']},
+  q:{ru:['Что говорят ханы после игры?','«Рахмет» — спасибо!'],kz:['Ойыннан кейін хандар не дейді?','«Рахмет!»']}}
+];
+const PHYS={
+ story:{ru:'Встаньте парами, как два хана. Пожмите друг другу руки и скажите «рахмет»!',kz:'Екі хан сияқты жұптасып тұрыңдар. Бір-біріңнің қолыңды алып, «рахмет» деңдер!'},
+ rook:{ru:'Встаньте! Шагайте как башня: только прямо вперёд, потом прямо назад. Повернуться можно только стоя на месте.',kz:'Тұрыңдар! Мұнарадай жүріңдер: тек тура алға, сосын тура артқа. Бұрылуға тек тұрған жерде болады.'},
+ bishop:{ru:'Натяните лук — вот так! А теперь шагайте наискосок, как летит стрела.',kz:'Садақты тартыңдар — міне, осылай! Енді жебе ұшқандай қиғаш адымдаңдар.'},
+ queen:{ru:'Ханша кланяется во все стороны: вперёд, назад, вправо, влево и наискосок. Медленно и красиво!',kz:'Ханым жан-жаққа иіліп сәлем береді: алға, артқа, оңға, солға және қиғаш. Баяу әрі әдемі!'},
+ king:{ru:'Хан ходит важно: один маленький шаг — и замри! Ещё шаг в другую сторону — замри!',kz:'Хан маңғаз жүреді: бір кішкене қадам — қатып қал! Тағы бір қадам басқа жаққа — қатып қал!'},
+ knight:{ru:'Прыгаем как Тайбурыл: прыг, прыг вперёд и прыг вбок! Получилась буква «Г».',kz:'Тайбурылша секіреміз: алға секір, секір, сосын бүйірге секір! «Г» әрпі шықты.'},
+ pawn:{ru:'Сарбазы, в строй! Маршируем только вперёд: раз, два, раз, два! Назад нельзя.',kz:'Сарбаздар, сапқа тұр! Тек алға жүреміз: бір, екі, бір, екі! Артқа болмайды.'},
+ safe:{ru:'Игра «Хан, прячься!»: один ребёнок — башня, он смотрит прямо перед собой. Ханы, спрячьтесь там, где башня вас не видит!',kz:'«Хан, тығыл!» ойыны: бір бала — мұнара, ол тура алдына қарайды. Хандар, мұнара көрмейтін жерге тығылыңдар!'}
+};
+
+
+const T={
+ ru:{tag:'шахматы и математика через сказки',navMap:'Карта',navTumar:'Тұмары',navTeach:'Воспитателю',
+  mapTitle:'Путь Тайбурыла',mapLead:'На пути девять аулов. В каждом ждёт урок и тұмар.',
+  done:'пройден',now:'дальше',open:'',progress:(d,n)=>`Пройдено ${d} из ${n}`,go:'Продолжить путь',again:'Пройти заново',
+  lessonOf:(i,n)=>`Урок ${i} из ${n}`,says:'Говорит Қобыланды',taskH:'Задание',toMap:'← Карта',next:'Следующий урок →',
+  restart:'Заново',hints:'Подсказки',openStory:'Открыть сказку',storyDone:'Сказку прочитали',
+  miss:'Попробуй ещё раз',blocked:'Туда нельзя: там смотрит чёрная башня. Попробуй ещё раз',here:'Выбери другую клетку',
+  hooray:'Ура!',gotT:n=>`Тұмар «${n}» теперь твой`,toMapBtn:'На карту',nextBtn:'Следующий урок',
+  tumTitle:'Мои тұмары',tumLead:'Тұмар — треугольный оберег. Раньше его зашивали детям в одежду и давали с собой в дальнюю дорогу. Здесь тұмар дают за каждый пройденный урок.',locked:'ещё впереди',got:'получен',
+  tTitle:'Кабинет воспитателя',tTabs:['Программа','Отчёт группы','Пилот'],
+  progLead:'9 занятий по 15 минут. Каждое занятие строится одинаково, дети быстро привыкают к ритму. Фигуры названы героями сказки, рядом указано шахматное название.',
+  flow:[['3','мин','Қобыланды рассказывает о новом герое'],['3','мин','Физминутка: двигаемся как фигура'],['7','мин','Задание на доске, дети выходят по очереди'],['2','мин','Вопрос Тайбурыла и «рахмет»']],
+  goalL:'Цель:',physL:'Физминутка:',
+  repLead:'Так будет выглядеть отчёт после пилота. Прогресс считается по группе, без имён детей.',sample:'Пример данных',
+  kp:[['5 из 8','занятий проведено'],['14','детей в группе «Балапан»'],['86%','в среднем проходят урок до конца']],
+  chartT:'Доля группы, прошедшая урок до конца',lgFill:'прошли урок',lgGoal:'цель пилота — 70%',notYet:'—',
+  pilT:'Пилот: 2 недели бесплатно',pilLead:'Берём 3 садика или центра. Работает в браузере на смарт-доске или ноутбуке с проектором, установка не нужна.',
+  pilBoxes:[
+   ['Что вы получаете',['9 занятий по 15 минут, 4 раза в неделю','Готовые планы и физминутки к каждому уроку','Сказку и уроки на казахском и русском','Отчёт по группе в конце пилота']],
+   ['Что мы просим',['Проводить занятия по графику','15-минутная беседа с воспитателем в конце','Отзыв, если понравится']],
+   ['Как поймём, что получилось',['Дети сами просят ещё','Воспитатель проводит урок без нашей помощи','70% группы проходят урок до конца']]],
+  pilNote:'Мы не собираем имена и фото детей. Стоимость после пилота обсуждаем на встрече.',places:'места на пилот',
+  reset:'Сбросить прогресс демо',resetDone:'Прогресс сброшен',
+  foot:'Тайбурыл · taiburyl.com'},
+ kz:{tag:'ертегі арқылы шахмат пен математика',navMap:'Карта',navTumar:'Тұмарлар',navTeach:'Тәрбиешіге',
+  mapTitle:'Тайбурылдың жолы',mapLead:'Жолда тоғыз ауыл бар. Әрқайсысында сабақ пен тұмар күтіп тұр.',
+  done:'өтті',now:'келесі',open:'',progress:(d,n)=>`Өтті: ${d}/${n}`,go:'Жолды жалғастыру',again:'Қайта өту',
+  lessonOf:(i,n)=>`${i}-сабақ, барлығы ${n}`,says:'Қобыланды айтады',taskH:'Тапсырма',toMap:'← Карта',next:'Келесі сабақ →',
+  restart:'Қайта бастау',hints:'Көмек',openStory:'Ертегіні ашу',storyDone:'Ертегіні оқыдық',
+  miss:'Тағы бір рет байқап көр',blocked:'Ол жаққа болмайды: қара мұнара қарап тұр. Тағы бір рет байқап көр',here:'Басқа шаршыны таңда',
+  hooray:'Алақай!',gotT:n=>`Сен «${n}» тұмарын алдың`,toMapBtn:'Картаға',nextBtn:'Келесі сабақ',
+  tumTitle:'Менің тұмарларым',tumLead:'Тұмар — үшбұрышты бойтұмар. Бұрын оны балалардың киіміне тігіп, алыс жолға шыққанға берген. Мұнда әр өткен сабақ үшін тұмар беріледі.',locked:'алда',got:'алынды',
+  tTitle:'Тәрбиеші кабинеті',tTabs:['Бағдарлама','Топ есебі','Пилот'],
+  progLead:'15 минуттық 9 сабақ. Әр сабақ бірдей құрылады, балалар ырғаққа тез үйренеді. Фигуралар ертегі кейіпкерлерімен аталған, қасында шахматтағы атауы бар.',
+  flow:[['3','мин','Қобыланды жаңа кейіпкер туралы айтады'],['3','мин','Сергіту сәті: фигура сияқты қозғаламыз'],['7','мин','Тақтадағы тапсырма, балалар кезекпен шығады'],['2','мин','Тайбурылдың сұрағы және «рахмет»']],
+  goalL:'Мақсаты:',physL:'Сергіту сәті:',
+  repLead:'Пилоттан кейінгі есеп осылай көрінеді. Прогресс топ бойынша есептеледі, балалардың аты жазылмайды.',sample:'Деректер үлгісі',
+  kp:[['8-ден 5','сабақ өтті'],['14','бала «Балапан» тобында'],['86%','орташа есеппен сабақты соңына дейін өтеді']],
+  chartT:'Сабақты соңына дейін өткен топ үлесі',lgFill:'сабақты өтті',lgGoal:'пилот мақсаты — 70%',notYet:'—',
+  pilT:'Пилот: 2 апта тегін',pilLead:'3 балабақша немесе орталық аламыз. Смарт-тақтада немесе проекторлы ноутбукта браузер арқылы жұмыс істейді, орнатудың қажеті жоқ.',
+  pilBoxes:[
+   ['Сіз не аласыз',['Аптасына 4 рет, 15 минуттан 9 сабақ','Әр сабаққа дайын жоспар мен сергіту сәті','Ертегі мен сабақтар қазақ және орыс тілінде','Пилот соңында топ бойынша есеп']],
+   ['Біз не сұраймыз',['Сабақтарды кесте бойынша өткізу','Соңында тәрбиешімен 15 минуттық әңгіме','Ұнаса, пікір қалдыру']],
+   ['Нәтижені қалай білеміз',['Балалар өздері тағы сұрайды','Тәрбиеші сабақты біздің көмегімізсіз өткізеді','Топтың 70%-ы сабақты соңына дейін өтеді']]],
+  pilNote:'Балалардың аты-жөні мен суретін жинамаймыз. Пилоттан кейінгі бағасын кездесуде талқылаймыз.',places:'пилотқа орын',
+  reset:'Демо прогресін тазалау',resetDone:'Прогресс тазаланды',
+  foot:'Тайбурыл · taiburyl.com'}
+};
+
+/* ================= state ================= */
+let view='map', cur=0, tTab=0, hints=true, prog={done:[]};
+try{const s=localStorage.getItem('tb-lang');if(s==='kz'||s==='ru')L=s;}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('tb-prog')||'null');if(p&&Array.isArray(p.done)){const ok=new Set(LESSONS.map(l=>l.id));prog={done:[...new Set(p.done.filter(x=>typeof x==='string'&&ok.has(x)))]};}}catch(e){}
+try{const h=localStorage.getItem('tb-hints');if(h==='0')hints=false;}catch(e){}
+const h0=(location.hash||'').slice(1);if(h0==='teacher')view='teacher';else if(h0==='tumar')view='tumar';else if(h0==='trial')view='trials';else if(h0==='aldar')view='aldar';
+const save=()=>{try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
+const isDone=i=>prog.done.includes(LESSONS[i].id);
+const nextIdx=()=>{const i=LESSONS.findIndex((_,k)=>!isDone(k));return i<0?null:i;};
+const $=id=>document.getElementById(id);
+const app=$('app');
+const t=()=>T[L];
+const nm=i=>LESSONS[i].name[L];
+
+const mini=`<g transform="translate(55,82)">${horse(TAI)}</g>`;
+$('brandIco').innerHTML=mini;
+const ICONS={
+ map:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+ tumar:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 18 H3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9 l2.5 3 -2.5 3 -2.5 -3z" fill="currentColor"/><path d="M8 18v3 M12 18v3 M16 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+ trial:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20h12 M8 20v-3h8v3 M9 17l1-6 M15 17l-1-6 M8 11h8 M10 11V7.5a2 2 0 0 1 4 0V11 M12 5.5V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ teach:`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8 M12 16v4 M7 12l3-3 3 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+
+function medal(n){
+  return `<svg class="medal" viewBox="-30 -30 60 60" aria-hidden="true">${[...Array(8)].map((_,i)=>`<path d="M0,-29 L5,-21 L0,-15 L-5,-21 Z" transform="rotate(${i*45})" fill="#D9A53A" stroke="#2A1E1A" stroke-width="1"/>`).join('')}
+  <circle r="21" fill="#8C2A22" stroke="#D9A53A" stroke-width="2.5"/><circle r="16.5" fill="none" stroke="#D9A53A" stroke-width="1" stroke-dasharray="2 2.6"/>
+  <text y="7.5" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="20" fill="#FBF3E0">${n}</text></svg>`;
+}
+function tumarSVG(i,got){
+  const k=LESSONS[i].kind;
+  const fill=got?C.red:'#D9CBAE', edge=got?C.gold:'#B9A887', inner=got?C.cream:'#EFE5CF';
+  return `<svg viewBox="-70 -78 140 160" aria-hidden="true">
+  <path d="M-30,-58 Q0,-90 30,-58" fill="none" stroke="${got?C.ink:'#B9A887'}" stroke-width="3"/>
+  <path d="M0,-62 L58,36 L-58,36 Z" fill="${fill}" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M0,-48 L46,30 L-46,30 Z" fill="none" stroke="${edge}" stroke-width="2.5" stroke-dasharray="${got?'5 4':'0'}"/>
+  <path d="M0,-34 L33,22 L-33,22 Z" fill="${inner}" stroke="${C.ink}" stroke-width="2"/>
+  ${[-40,-20,0,20,40].map(x=>`<path d="M${x},36 L${x},58" stroke="${got?C.ink:'#B9A887'}" stroke-width="2"/><circle cx="${x}" cy="62" r="4.5" fill="${got?C.gold:'#D9CBAE'}" stroke="${got?C.ink:'#B9A887'}" stroke-width="1.6"/>`).join('')}
+  ${horn(-36,26,.7,edge,0)}${horn(36,26,.7,edge,0)}
+  <g opacity="${got?1:.35}">${art(k,0,19,k==='story'?.46:k==='knight'?.42:k==='queen'?.25:k==='rook'?.34:.3)}</g>
+  ${got?'':`<text x="0" y="-2" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="28" fill="#9C8B6B">?</text>`}
+  </svg>`;
+}
+
+/* ================= views ================= */
+function render(){
+  clearTimers();
+  const T_=t();
+  document.documentElement.lang=L==='kz'?'kk':'ru';
+  $('tagline').textContent=T_.tag;
+  $('foot').textContent=T_.foot;
+  $('lkz').setAttribute('aria-pressed',L==='kz');$('lru').setAttribute('aria-pressed',L==='ru');
+  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['home','korkyt','ktale','tasks','parent','heroes'].includes(view))setMode('chess');
+  const sel={lesson:'map',legend:'legends',alesson:'amap',trials:'tasks',aldar:'tasks'}[view]||view;
+  $('nav').innerHTML=navItems(T_).map(([k,l,ic])=>k==='home'?`<button type="button" data-v="home" class="navhome" aria-label="${l}" title="${l}">${ic}</button>`:`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ic}${l}</button>`).join('');
+  $('nav').hidden=view==='home'||view==='parent';
+  ({home:renderHome,map:renderMap,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
+    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent,heroes:renderHeroes}[view]||renderTeacher)();
+}
+
+/* ---------- map ---------- */
+const STOPS=[[95,392],[232,356],[378,390],[524,354],[672,380],[694,250],[540,222],[386,244]];
+function roadPath(p){
+  let d=`M${p[0][0]},${p[0][1]}`;
+  for(let i=0;i<p.length-1;i++){
+    const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;
+    const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+    d+=` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+function mapSVG(){
+  const nx=nextIdx();
+  let s=`<rect width="800" height="450" fill="url(#skday)"/>`+sun(712,62,22)+cloud(150,58,.6)+cloud(470,46,.5)+birds([[300,70,.7],[330,58,.6]])
+   +mountains(-58)
+   +`<path d="M0,190 C160,170 330,200 480,182 C620,166 720,186 800,176 L800,450 L0,450 Z" fill="url(#steppe)"/>
+     <path d="M0,300 C200,284 400,316 600,292 C700,282 760,290 800,286" fill="none" stroke="#FFF6DC" stroke-opacity=".25" stroke-width="3"/>
+     <path d="M0,420 C200,404 420,436 800,410" fill="none" stroke="#FFF6DC" stroke-opacity=".2" stroke-width="3"/>`;
+  s+=yurt(60,318,.42,false)+yurt(135,300,.36,false)+yurt(112,226,.34,true)+yurt(52,214,.28,true);
+  [[300,300],[460,300],[600,312],[760,420],[180,430],[470,440],[740,300],[640,200],[120,250]].forEach(p=>s+=grass(p[0],p[1]));
+  s+=flowers([[300,440,0,.7],[620,438,1,.7],[760,330,0,.7],[455,265,1,.6]]);
+  const rd=roadPath(STOPS);
+  s+=`<path d="${rd}" fill="none" stroke="${C.ink}" stroke-width="30" stroke-linecap="round"/>
+      <path d="${rd}" fill="none" stroke="#EBD6A6" stroke-width="25" stroke-linecap="round"/>
+      <path d="${rd}" fill="none" stroke="#C9A867" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>`;
+  STOPS.forEach((p,i)=>{
+    const d=isDone(i), now=i===nx, k=LESSONS[i].kind;
+    const sc=k==='story'?.36:k==='knight'?.4:k==='queen'?.21:k==='rook'?.3:.27;
+    s+=`<g class="stop" data-i="${i}" tabindex="0" role="button" aria-label="${i+1}. ${nm(i)}">
+      ${now?`<circle class="pulse" cx="${p[0]}" cy="${p[1]}" r="44" fill="none" stroke="${C.teal}" stroke-width="5" stroke-dasharray="9 6"/>`:''}
+      <circle cx="${p[0]+2}" cy="${p[1]+4}" r="34" fill="${C.ink}" opacity=".25"/>
+      <circle class="disc" cx="${p[0]}" cy="${p[1]}" r="34" fill="${d?C.goldL:C.cream}" ${SW(3)}/>
+      <circle cx="${p[0]}" cy="${p[1]}" r="28" fill="none" stroke="${d?C.red:C.gold}" stroke-width="2" stroke-dasharray="3 3.5"/>
+      ${art(k,p[0],p[1]+(k==='story'?14:22),sc)}
+      <circle cx="${p[0]-23}" cy="${p[1]-23}" r="12" fill="${d?C.teal:C.red}" ${SW(2)}/>
+      <text x="${p[0]-23}" y="${p[1]-18.5}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="13" fill="#fff">${i+1}</text>
+      ${d?`<polygon points="${starPts(p[0]+24,p[1]-22,11,5)}" fill="${C.goldL}" ${SW(1.8)}/>`:''}
+    </g>`;
+  });
+  if(nx!=null){const p=STOPS[nx];s+=`<g pointer-events="none">${G(p[0]+58,p[1]+8,.5,horse(TAI,rider()),nx>=5)}</g>`;}
+  else {const p=STOPS[7];s+=`<g pointer-events="none">${G(p[0]-70,p[1]+10,.5,horse(TAI,rider()))}</g>`;}
+  return svg(s,t().mapTitle);
+}
+function renderMap(){
+  const T_=t(),n=LESSONS.length,d=prog.done.length,nx=nextIdx();
+  app.innerHTML=`<div class="mapwrap"><div class="scene" id="mapScene">${mapSVG()}</div>
+   <aside class="side paper">
+     <h1>${T_.mapTitle}</h1>
+     <p class="tale" style="margin:0">${T_.mapLead}</p>
+     <div class="prog"><div class="bar"><span style="width:${d/n*100}%"></span></div><b style="font-variant-numeric:tabular-nums">${d}/${n}</b></div>
+     <button type="button" class="pathlink" id="pathLink">${T_.pathMini(RANKS[rankIdx(path)][1],path)}</button>
+     <button type="button" class="pathlink" id="korLink">${T_.korLink}</button>
+     <div class="tinfo">${tumarSVG(1,true)}<div><b>${T_.tumQ}</b><p>${T_.tumA}</p></div></div>
+     <ol class="lessons">${LESSONS.map((l,i)=>{const dn=isDone(i),now=i===nx;
+       return `<li><button type="button" data-i="${i}" class="${dn?'done':now?'now':''}"><span class="n">${i+1}</span>${nm(i)}<span class="st">${dn?T_.done:now?T_.now:''}</span></button></li>`;}).join('')}</ol>
+     <div class="row" style="margin-top:auto"><button type="button" class="btn btn-red" id="goNext">${nx==null?T_.again:T_.go} →</button></div>
+   </aside></div>`;
+  const open=e=>{const g=e.target.closest('[data-i]');if(g)openLesson(+g.dataset.i);};
+  $('mapScene').onclick=open;
+  $('mapScene').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.stop')){e.preventDefault();open(e);}};
+  app.querySelector('.lessons').onclick=open;
+  $('goNext').onclick=()=>openLesson(nx==null?0:nx);
+  $('pathLink').onclick=()=>{view='tumar';render();};
+  $('korLink').onclick=()=>{view='korkyt';render();};
+}
+function openLesson(i){view='lesson';cur=i;lstep=0;spage=0;lph=0;render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
+
+/* ---------- lesson ---------- */
+const BX=376,BY=30,BS=390;
+let G_=null;
+function lessonSVG(Ls){
+  const T_=t(),k=Ls.kind;
+  let s=land()+cloud(120,70,.6);
+  if(k==='story'){
+    s+=sun(670,92)+cloud(445,70,.7)+yurt(92,338,.6,false)+yurt(176,354,.72,false)+yurt(632,350,.72,true)+yurt(716,336,.6,true)
+     +G(400,430,2.45,horse(TAI,rider()))+flowers([[70,428],[110,436,1],[690,430],[728,438,1]]);
+    return svg(s,Ls.name[L]);
+  }
+  const n=Ls.n,c=BS/n;
+  const big={rook:1.6,bishop:1.38,queen:1.22,king:1.42,knight:2.1,pawn:1.4,safe:1.42,check:1.42}[k];
+  s+=`<g id="hero">${art(k,k==='knight'?186:190,430,big)}</g>`+bubble(28,40,Ls.name[L],60)+flowers([[60,438],[318,434,1,.8]]);
+  s+=boardRect(BX,BY,BS);
+  for(let r=0;r<n;r++)for(let cc=0;cc<n;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${BX+cc*c}" y="${BY+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
+  s+=`<g id="bl"></g><g id="tg"></g><g id="en"></g><g id="ob"></g><g id="st"></g><g id="pc"></g><g id="fx"></g>`;
+  return svg(s,Ls.name[L]);
+}
+Object.assign(T.ru,{
+  stepNames:['Знакомство','Физминутка','Задание'],toPhys:'Дальше: физминутка →',toTask:'Сделали! К заданию →',
+  physH:'Физминутка',physSub:'Встаём все вместе',physStart:'Начать · 30 секунд',physAgain:'Ещё раз',physEnd:'Молодцы!',
+  close:'✕ Закрыть сказку',storyPage:(i,n)=>`Сказка · ${i} из ${n}`,prev:'← Назад',nextP:'Дальше →',asks:'Тайбурыл спрашивает',ans:'Показать ответ',
+  count:'Посчитать клетки',recount:'Посчитать ещё раз',cells:'Клеток',nums:['Один','Два','Три','Четыре','Пять','Шесть','Семь','Восемь'],
+  sbHint:'Нажимай на сарбазов по одному и считай вслух.',sbDone:'Восемь сарбазов. Всё верно!',
+  tumQ:'Что такое тұмар?',tumA:'Тұмар — казахский оберег-треугольник. Мамы зашивали его в одежду детям, а батырам давали в дальнюю дорогу. Здесь тұмар — награда за урок вместо оценки.',
+  tumWhy:'Всего тұмаров девять. Сколько уже у тебя?'
+});
+Object.assign(T.kz,{
+  stepNames:['Танысу','Сергіту сәті','Тапсырма'],toPhys:'Әрі қарай: сергіту сәті →',toTask:'Жасадық! Тапсырмаға →',
+  physH:'Сергіту сәті',physSub:'Бәріміз бірге тұрамыз',physStart:'Бастау · 30 секунд',physAgain:'Тағы бір рет',physEnd:'Жарайсыңдар!',
+  close:'✕ Ертегіні жабу',storyPage:(i,n)=>`Ертегі · ${i}/${n}`,prev:'← Артқа',nextP:'Әрі қарай →',asks:'Тайбурыл сұрайды',ans:'Жауабын көру',
+  count:'Шаршыларды санау',recount:'Қайта санау',cells:'Шаршы',nums:['Бір','Екі','Үш','Төрт','Бес','Алты','Жеті','Сегіз'],
+  sbHint:'Сарбаздарды бір-бірлеп басып, дауыстап сана.',sbDone:'Сегіз сарбаз. Дұп-дұрыс!',
+  tumQ:'Тұмар деген не?',tumA:'Тұмар — үшбұрышты қазақ бойтұмары. Аналар оны балаларының киіміне тігіп, батырларға алыс жолға берген. Мұнда тұмар — бағаның орнына сабақ үшін марапат.',
+  tumWhy:'Барлығы тоғыз тұмар. Сенде қаншасы бар?'
+});
+let lstep=0, spage=0, lph=0;
+const PHYS_SEC=30;
+function physHTML(text){
+  const T_=t();
+  return `<div class="phys"><div class="phys-top">
+    <svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="24" fill="#fff" stroke="#E6D3AC" stroke-width="6"/>
+    <circle id="ringFg" cx="29" cy="29" r="24" fill="none" stroke="${C.teal}" stroke-width="6" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="0" transform="rotate(-90 29 29)"/>
+    <text id="ringT" x="29" y="35" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="17" fill="${C.ink}">${PHYS_SEC}</text></svg>
+    <div><span>${T_.physSub}</span><b>${T_.physH}</b></div></div>
+    ${coachHTML()}<p>${text}</p>
+    <div class="row"><button type="button" class="btn btn-gold btn-sm" id="physGo">▶ ${T_.physStart}</button><span class="say" id="physMsg"></span></div></div>`;
+}
+function wirePhys(){
+  const go=$('physGo');if(!go)return;
+  go.onclick=()=>{
+    clearTimers();
+    let left=PHYS_SEC;const fg=$('ringFg'),tx=$('ringT');
+    go.disabled=true;$('physMsg').textContent='';
+    const hero=$('hero');if(hero)hero.classList.add('hop');
+    const tick=()=>{
+      if(!$('ringFg'))return clearTimers();
+      fg.setAttribute('stroke-dashoffset',(150.8*(1-left/PHYS_SEC)).toFixed(1));tx.textContent=left;
+      if(left<=0){clearTimers();go.disabled=false;go.textContent='↺ '+t().physAgain;$('physMsg').textContent=t().physEnd;if(hero)hero.classList.remove('hop');return;}
+      left--;
+    };
+    tick();timers.push(setInterval(tick,1000));
+  };
+}
+function renderLesson(){
+  const Ls=LESSONS[cur];
+  if(Ls.kind==='story')return renderStory();
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${lessonSVG(Ls)}</div><section class="page paper" id="lpage" aria-live="polite"></section></div>`;
+  startGame(Ls);
+  fillPage();
+  $('scene').querySelector('svg').addEventListener('click',onCell);
+}
+function setStep(s){clearTimers();lstep=s;const h=$('hero');if(h)h.classList.remove('hop');fillPage();drawGame();}
+function fillPage(){
+  const T_=t(),Ls=LESSONS[cur],n=LESSONS.length;
+  let body='';
+  if(lstep===0){
+    body=`<div class="who">${T_.says}</div><div class="tale">${Ls.intro[L].map(p=>`<p>${p}</p>`).join('')}</div>
+      <div class="row"><button type="button" class="btn btn-red" data-go="1">${T_.toPhys}</button></div>`;
+  } else if(lstep===1){
+    body=physHTML(PHYS[Ls.kind][L])+`<div class="row"><button type="button" class="btn btn-red" data-go="2">${T_.toTask}</button></div>`;
+  } else {
+    const P=G_.P;
+    body=`<div class="task"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.taskH}${P.lab?` · ${P.lab[L]}`:''}</b><span class="t">${(P.task||Ls.task)[L]}</span>${P.quiz?'':'<div class="stars" id="starRow"></div>'}</div></div>
+      ${Ls.phases?`<div class="phases">${Ls.phases.map((x,i)=>`<span class="${i<lph?'ok':i===lph?'on':''}">${x.lab[L]}</span>`).join('')}</div>`:''}
+      ${P.quiz?`<div class="opts" id="qOpts">${P.opts[L].map((o,i)=>`<button type="button" class="btn${G_.qok&&i===P.a?' ok':''}" data-q="${i}">${o}</button>`).join('')}</div>`:''}
+      <div class="msg" id="msg">${P.quiz&&G_.qok?T_.right:''}</div>
+      ${P.quiz&&G_.qok?`<p class="lead">${P.ex[L]}</p><div class="row"><button type="button" class="btn btn-red" id="qDone">${T_.takeTumar} →</button></div>`:''}
+      <div class="row"><button type="button" class="btn btn-sm" id="restart">↺ ${T_.restart}</button>
+      <button type="button" class="toggle" id="hintT" aria-pressed="${hints}"><i></i>${T_.hints}</button></div>`;
+  }
+  $('lpage').innerHTML=`<div class="head">${medal(cur+1)}<div class="meta">${T_.lessonOf(cur+1,n)}</div></div>
+     <h1>${Ls.name[L]}</h1>
+     ${INTL[Ls.kind]?`<p class="realname">${T_.realL} <b>${TEACH[cur].real[L]}</b> · <span lang="en">${INTL[Ls.kind]}</span></p>`:''}
+     <ol class="steps">${T_.stepNames.map((x,i)=>`<li><button type="button" data-go="${i}" class="${i<lstep?'ok':''}" ${i===lstep?'aria-current="step"':''}><i>${i<lstep?'✓':i+1}</i>${x}</button></li>`).join('')}</ol>
+     ${body}
+     <nav class="pager"><button type="button" class="btn" id="toMap">${T_.toMap}</button>
+       ${cur<n-1?`<button type="button" class="btn" id="nextL">${T_.next}</button>`:''}</nav>`;
+  $('lpage').onclick=e=>{const b=e.target.closest('[data-go]');if(b)setStep(+b.dataset.go);};
+  $('toMap').onclick=()=>{view='map';render();};
+  if($('nextL'))$('nextL').onclick=()=>openLesson(cur+1);
+  if(lstep===1)wirePhys();
+  if(lstep===2){
+    $('restart').onclick=()=>{startGame(Ls);fillPage();};
+    if($('qOpts'))$('qOpts').onclick=e=>{const b=e.target.closest('[data-q]');if(!b||G_.qok)return;
+      if(+b.dataset.q===G_.P.a){G_.qok=true;fillPage();}
+      else{const m=$('msg');m.textContent=G_.P.wrong[L];m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');}};
+    if($('qDone'))$('qDone').onclick=()=>{G_.over=true;complete(cur);};
+    $('hintT').onclick=()=>{hints=!hints;try{localStorage.setItem('tb-hints',hints?'1':'0');}catch(e){}$('hintT').setAttribute('aria-pressed',hints);drawGame();};
+    drawGame();
+  }
+}
+
+/* ---------- story view ---------- */
+function renderStory(){
+  clearTimers();
+  const T_=t(),p=SP[spage],N=SP.length,last=spage===N-1;
+  const q=p.q[L];
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${p.scene()}</div>
+   <section class="page paper" aria-live="polite">
+     <div class="head">${medal(1)}<div class="meta">${T_.storyPage(spage+1,N)}</div><button type="button" class="btn btn-sm closeX" id="closeS">${T_.close}</button></div>
+     ${p.title?`<h1>${p.title[L]}</h1><p class="sub">${p.sub[L]}</p>`:''}
+     <div class="tale">${p.tale[L].map(x=>`<p>${x}</p>`).join('')}</div>
+     <div class="row" id="act"></div>
+     <div class="ask"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.asks}</b><span class="qtext">${q[0]}</span><br><button type="button" class="reveal" id="rev">${T_.ans}</button><span class="ans" id="ansT" hidden>${q[1]}</span></div></div>
+     ${last?physHTML(PHYS.story[L])+`<div class="row"><button type="button" class="btn btn-red" id="storyDone">${T_.storyDone} ✓</button></div>`:''}
+     <nav class="pager"><button type="button" class="btn" id="sPrev" ${spage===0?'disabled':''}>${T_.prev}</button>
+       <div class="dots">${SP.map((_,i)=>`<button type="button" class="dot" aria-label="${i+1}" ${i===spage?'aria-current="true"':''} data-p="${i}"></button>`).join('')}</div>
+       ${last?'':`<button type="button" class="btn btn-red" id="sNext">${T_.nextP}</button>`}</nav>
+   </section></div>`;
+  if(!$('act').innerHTML)$('act').hidden=true;
+  $('closeS').onclick=()=>{view='map';render();};
+  $('rev').onclick=()=>{$('ansT').hidden=false;$('rev').hidden=true;};
+  $('sPrev').onclick=()=>{if(spage>0){spage--;renderStory();}};
+  if($('sNext'))$('sNext').onclick=()=>{spage++;renderStory();};
+  app.querySelector('.dots').onclick=e=>{const b=e.target.closest('[data-p]');if(b){spage=+b.dataset.p;renderStory();}};
+  if(last){wirePhys();$('storyDone').onclick=()=>{clearTimers();complete(0);};}
+  if(p.mount==='count')mountCount();
+  if(p.mount==='sarbaz')mountSarbaz();
+}
+function mountCount(){
+  const T_=t(),act=$('act');act.hidden=false;
+  act.innerHTML=`<button type="button" class="btn btn-gold btn-sm" id="cntBtn">${T_.count}</button><span class="tally" id="tally"></span>`;
+  $('cntBtn').onclick=()=>{
+    clearTimers();
+    for(let i=0;i<64;i++){const r=$('q'+i);r.setAttribute('fill',r.dataset.l==='1'?'#F1DDAF':'#B8783E');$('qn'+i).setAttribute('opacity','0');}
+    $('bigN').setAttribute('opacity','0');$('cntBtn').disabled=true;
+    const step=RM?0:55;
+    for(let i=0;i<64;i++){
+      timers.push(setTimeout(()=>{
+        const r=$('q'+i);if(!r)return;
+        r.setAttribute('fill',r.dataset.l==='1'?'#A6DDD3':'#3E9488');
+        $('qn'+i).setAttribute('opacity','1');$('tally').textContent=`${T_.cells}: ${i+1}`;
+        if(i===63){$('bigN').setAttribute('opacity','1');$('cntBtn').disabled=false;$('cntBtn').textContent=T_.recount;}
+      },i*step));
+    }
+  };
+}
+function mountSarbaz(){
+  const T_=t(),act=$('act');let n=0;act.hidden=false;
+  act.innerHTML=`<span class="say" id="say">${T_.sbHint}</span>`;
+  $('scene').querySelector('svg').addEventListener('click',e=>{
+    const g=e.target.closest('.sb');if(!g||g.dataset.done)return;
+    g.dataset.done='1';n++;
+    const b=g.querySelector('.badge');b.querySelector('.bn').textContent=n;b.classList.add('on');
+    $('say').textContent=n<8?`${T_.nums[n-1]}!`:`${T_.nums[7]}! ${T_.sbDone}`;
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(view!=='lesson'||LESSONS[cur].kind!=='story'||!$('ov').hidden)return;
+  if(e.key==='ArrowRight'&&spage<SP.length-1){spage++;renderStory();}
+  if(e.key==='ArrowLeft'&&spage>0){spage--;renderStory();}
+});
+const DIRS={rook:[[1,0],[-1,0],[0,1],[0,-1]],bishop:[[1,1],[1,-1],[-1,1],[-1,-1]]};
+DIRS.queen=DIRS.rook.concat(DIRS.bishop);
+const KING=DIRS.queen, KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+function startGame(Ls){
+  const P=Ls.phases?Ls.phases[lph]:Ls,n=Ls.n;
+  const blocked=new Set();
+  if(P.enemy){const [ec,er]=P.enemy;for(let i=0;i<n;i++){blocked.add(i+','+er);blocked.add(ec+','+i);}}
+  G_={Ls,P,n,c:BS/n,kind:P.kind||Ls.kind,pos:P.start?P.start.slice():null,stars:(P.stars||[]).map(x=>x.slice()),
+      total:P.any?1:(P.stars||[]).length,blocked,walls:(P.walls||[]).map(w=>Object.assign({},w)),foes:(P.foes||[]).map(f=>f.slice()),
+      enemyOn:!!P.enemy,promoted:false,qok:false,over:false};
+  redrawBoard();
+  if($('msg'))$('msg').textContent='';
+  $('fx').innerHTML='';
+  drawGame();
+}
+/* фигуры на доске урока: своя фигура, чёрная башня, стоящие фигуры, красные клетки */
+function redrawBoard(){
+  const P=G_.P,c=G_.c,k=G_.kind==='safe'?'king':G_.kind;
+  const pc=$('pc');
+  if(!G_.pos)pc.innerHTML='';
+  else{const kk=G_.promoted?(G_.promoKind||'queen'):k;pc.innerHTML=art(kk,0,0,{knight:c/92,rook:c/118,queen:c/138}[kk]||c/116);}
+  if(G_.enemyOn){const [x,y]=bottom(P.enemy[0],P.enemy[1]);$('en').innerHTML=G(x,y,c/150,tower(true));}else $('en').innerHTML='';
+  const marks=P.marks?P.marks.map(m=>m.join(',')):(G_.enemyOn?[...G_.blocked].filter(key=>key!==P.enemy.join(',')):[]);
+  $('bl').innerHTML=marks.map(key=>{const [cc,r]=key.split(',').map(Number);const x=BX+cc*c,y=BY+r*c;
+    return `<rect x="${x+3}" y="${y+3}" width="${c-6}" height="${c-6}" rx="6" fill="#E0584A" fill-opacity=".38" stroke="${C.red}" stroke-width="2.5"/><path d="M${x+c/2-8},${y+c/2-8} l16,16 M${x+c/2+8},${y+c/2-8} l-16,16" stroke="${C.red}" stroke-width="4" stroke-linecap="round"/>`;}).join('');
+  const one=(t,w,cc,r)=>{const [x,y]=bottom(cc,r);
+    if(t==='K')return G(x,y,c/116,person(w?KHAN_W:KHAN_B));
+    if(t==='R')return G(x,y,w?c/118:c/150,tower(!w));
+    return G(x,y,c/116,`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`);};
+  $('ob').innerHTML=G_.walls.map(w=>one(w.t,w.w!==false,w.c,w.r)).join('')+G_.foes.map(f=>one('P',false,f[0],f[1])).join('');
+  if(G_.pos)place(false);
+}
+function bottom(cc,r){return [BX+cc*G_.c+G_.c/2, BY+r*G_.c+G_.c-6];}
+function place(anim){
+  const pc=$('pc');const [x,y]=bottom(G_.pos[0],G_.pos[1]);
+  if(!anim)pc.style.transition='none';
+  pc.style.transform=`translate(${x}px,${y}px)`;
+  if(!anim){pc.getBoundingClientRect();pc.style.transition='';}
+}
+function legal(){
+  const {n,pos,blocked,P,walls,foes}=G_,k=G_.kind==='safe'?'king':G_.kind;
+  if(!pos)return [];
+  const inb=(c,r)=>c>=0&&c<n&&r>=0&&r<n;
+  const wall=(c,r)=>walls.some(w=>w.c===c&&w.r===r);
+  const foe=(c,r)=>foes.some(f=>f[0]===c&&f[1]===r);
+  const enemy=(c,r)=>G_.enemyOn&&P.enemy[0]===c&&P.enemy[1]===r;
+  const ok=(c,r)=>{
+    if(!inb(c,r)||wall(c,r)||foe(c,r))return false;
+    if(enemy(c,r))return !!P.capture;
+    if(k==='king'&&blocked.has(c+','+r))return false;   /* хану нельзя вставать под удар */
+    return true;
+  };
+  const out=[];
+  if(DIRS[k]){DIRS[k].forEach(([dc,dr])=>{let c=pos[0]+dc,r=pos[1]+dr;while(ok(c,r)){out.push([c,r]);if(enemy(c,r))break;c+=dc;r+=dr;}});}
+  else if(k==='king'){KING.forEach(([dc,dr])=>{if(ok(pos[0]+dc,pos[1]+dr))out.push([pos[0]+dc,pos[1]+dr]);});}
+  else if(k==='knight'){KN.forEach(([dc,dr])=>{if(ok(pos[0]+dc,pos[1]+dr))out.push([pos[0]+dc,pos[1]+dr]);});}  /* конь прыгает через фигуры */
+  else if(k==='pawn'){const [c,r]=pos;
+    if(ok(c,r-1)){out.push([c,r-1]);if(r===n-1&&ok(c,r-2))out.push([c,r-2]);}
+    [[c-1,r-1],[c+1,r-1]].forEach(([x,y])=>{if(foe(x,y))out.push([x,y]);});}   /* бьёт только наискосок */
+  return out;
+}
+function drawGame(){
+  if(!G_||!$('tg'))return;
+  const c=G_.c;
+  $('tg').innerHTML=(hints&&!G_.over&&lstep===2)?legal().map(([cc,r])=>{const x=BX+cc*c+c/2,y=BY+r*c+c/2;return `<circle class="pulse" cx="${x}" cy="${y}" r="${c*.32}" fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3.5" stroke-dasharray="7 5"/>`;}).join(''):'';
+  $('st').innerHTML=G_.stars.map(([cc,r])=>`<polygon class="pulse" points="${starPts(BX+cc*c+c/2,BY+r*c+c/2,c*.27,c*.12)}" fill="${C.goldL}" ${SW(2.5)}/>`).join('');
+  const got=G_.P.any?(G_.stars.length?0:1):G_.total-G_.stars.length;
+  if($('starRow'))$('starRow').innerHTML=[...Array(G_.total)].map((_,i)=>`<svg viewBox="-14 -14 28 28" aria-hidden="true"><polygon points="${starPts(0,0,12,5.4)}" fill="${i<got?C.goldL:'none'}" stroke="${i<got?C.ink:C.goldL}" stroke-width="2" stroke-linejoin="round"/></svg>`).join('');
+}
+function onCell(e){
+  const cell=e.target.closest('.gc');if(!cell||!G_||G_.over)return;
+  if(lstep<2){setStep(2);return;}
+  if(G_.P.quiz)return;
+  const m=[+cell.dataset.c,+cell.dataset.r];
+  const msg=$('msg'),T_=t();
+  const shake=()=>{msg.classList.remove('shake');void msg.offsetWidth;msg.classList.add('shake');};
+  if(m[0]===G_.pos[0]&&m[1]===G_.pos[1]){msg.textContent=T_.here;return;}
+  if(!legal().some(([c,r])=>c===m[0]&&r===m[1])){
+    const k=G_.kind;
+    if(k==='pawn'&&m[0]===G_.pos[0]&&m[1]===G_.pos[1]-1&&G_.foes.some(f=>f[0]===m[0]&&f[1]===m[1]))msg.textContent=T_.pawnStraight;
+    else if(G_.walls.some(w=>w.c===m[0]&&w.r===m[1]))msg.textContent=T_.ownPiece;
+    else if(G_.enemyOn&&(k==='king'||k==='safe')&&G_.blocked.has(m.join(',')))msg.textContent=T_.blocked;
+    else msg.textContent=T_.miss;
+    shake();return;
+  }
+  msg.textContent='';
+  G_.pos=m;place(true);
+  const x=BX+m[0]*G_.c+G_.c/2,y=BY+m[1]*G_.c+G_.c/2,burst=()=>{$('fx').innerHTML=`<polygon class="burst" points="${starPts(x,y,G_.c*.3,G_.c*.13)}" fill="${C.goldL}" ${SW(2)}/>`;};
+  const fi=G_.foes.findIndex(f=>f[0]===m[0]&&f[1]===m[1]);
+  if(fi>=0){G_.foes.splice(fi,1);redrawBoard();burst();msg.textContent=T_.captured;}
+  if(G_.enemyOn&&G_.P.capture&&m[0]===G_.P.enemy[0]&&m[1]===G_.P.enemy[1]){G_.enemyOn=false;G_.blocked=new Set();redrawBoard();burst();msg.textContent=T_.ateRook;}
+  if(G_.kind==='pawn'&&m[1]===0&&!G_.promoted)G_.promoting=true;
+  const si=G_.stars.findIndex(([c,r])=>c===m[0]&&r===m[1]);
+  if(si>=0){
+    if(G_.P.any)G_.stars=[];else G_.stars.splice(si,1);
+    burst();
+  }
+  if(!G_.stars.length){G_.over=true;drawGame();if(G_.promoting&&!G_.promoted){showPromo();return;}setTimeout(phaseDone,RM?50:900);return;}
+  drawGame();
+}
+/* урок из нескольких этапов: следующий этап или тұмар */
+function phaseDone(){
+  const Ls=LESSONS[cur];
+  if(view!=='lesson')return;
+  if(Ls.phases&&lph<Ls.phases.length-1){lph++;startGame(Ls);fillPage();const m=$('msg');if(m)m.textContent=t().phaseOk;}
+  else complete(cur);
+}
+function complete(i){
+  const id=LESSONS[i].id;
+  if(!prog.done.includes(id)){prog.done.push(id);save();}
+  step();
+  const T_=t(),last=i===LESSONS.length-1;
+  const ov=$('ov');
+  ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="ovh">${tumarSVG(i,true)}
+    <h2 id="ovh">${T_.hooray}</h2><p><b>${T_.gotT(nm(i))}</b></p><p>${LESSONS[i].outro[L]}</p><p class="why">${T_.tumWhy}</p>${feelHTML('done')}
+    <div class="row" style="justify-content:center;margin-top:6px"><button type="button" class="btn" id="ovMap">${T_.toMapBtn}</button>
+    ${last?'':`<button type="button" class="btn btn-red" id="ovNext">${T_.nextBtn} →</button>`}</div></div>`;
+  ov.hidden=false;
+  const close=()=>{ov.hidden=true;ov.innerHTML='';};
+  $('ovMap').onclick=()=>{close();view='map';render();};
+  if($('ovNext')){$('ovNext').onclick=()=>{close();openLesson(i+1);};$('ovNext').focus();} else $('ovMap').focus();
+}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'){$('ov').hidden=true;$('ov').innerHTML='';if(view==='lesson')view='map';else if(view==='alesson')view='amap';render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden){$('ov').hidden=true;$('ov').innerHTML='';if(view==='lesson')view='map';else if(view==='alesson')view='amap';render();}});
+
+/* ---------- tumar ---------- */
+function renderTumar(){
+  const T_=t();
+  app.innerHTML=`<div class="sheet paper">${pathPanel()}<div><h1>${T_.tumTitle}</h1></div>
+   <div class="tinfo" style="max-width:640px">${tumarSVG(5,true)}<div><b>${T_.tumQ}</b><p>${T_.tumA}</p></div></div>
+   <div class="prog" style="max-width:420px"><div class="bar"><span style="width:${prog.done.length/LESSONS.length*100}%"></span></div><b>${prog.done.length}/${LESSONS.length}</b></div>
+   <div class="tgrid">${LESSONS.map((l,i)=>{const g=isDone(i);
+     return `<button type="button" class="tcard ${g?'':'locked'}" data-i="${i}" style="cursor:pointer;font:inherit;color:inherit">${tumarSVG(i,g)}<b>${nm(i)}</b><small>${g?T_.got:T_.locked}</small></button>`;}).join('')}</div></div>`;
+  app.querySelector('.tgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openLesson(+b.dataset.i);};
+  $('gameBtn').onclick=openGame;
+}
+
+/* ---------- teacher ---------- */
+function renderTeacher(){
+  const T_=t();
+  let body='';
+  if(tTab===0){
+    body=`<p class="lead">${T_.progLead}</p><p class="note" style="max-width:75ch">${T_.orderWhy}</p>
+     <div class="flow">${T_.flow.map(f=>`<div><b>${f[0]} <small style="font-size:.5em">${f[1]}</small></b><span>${f[2]}</span></div>`).join('')}</div>
+     <div class="pgrid">${LESSONS.map((l,i)=>{const k=l.kind;
+       return `<div class="pcard"><svg viewBox="-40 -60 80 80" aria-hidden="true">${art(k,0,14,k==='story'?.5:k==='knight'?.55:k==='queen'?.33:.42)}</svg>
+       <div><h3>${i+1}. ${nm(i)}</h3><div class="real">${TEACH[i].real[L]}</div>
+       <p><em>${T_.goalL}</em> ${TEACH[i].goal[L]}</p><p><em>${T_.physL}</em> ${TEACH[i].phys[L]}</p></div></div>`;}).join('')}</div>`;
+  } else if(tTab===1){
+    body=`<div class="row" style="justify-content:space-between"><p class="lead" style="flex:1 1 300px">${T_.repLead}</p><span class="chip">${T_.sample}</span></div>
+     <div class="kpis">${T_.kp.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
+     <div class="chart"><h3>${T_.chartT}</h3>
+       <div class="legend"><span><i></i>${T_.lgFill}</span><span><i class="g"></i>${T_.lgGoal}</span></div>
+       ${GROUP.map((v,i)=>`<div class="crow"><span class="lbl">${i+1}. ${nm(i)}</span><div class="track">${v!=null?`<div class="fill ${v<70?'low':''}" style="width:${v}%"></div>`:''}<div class="goal"></div></div><span class="v ${v==null?'na':''}">${v==null?T_.notYet:v+'%'}</span></div>`).join('')}
+     </div>`;
+  } else {
+    body=`<div class="cols"><div class="box hi"><span class="big">3</span><h3 style="margin-top:4px">${T_.places}</h3></div>
+       <div class="box" style="grid-column:span 2;min-width:0"><h2>${T_.pilT}</h2><p class="lead" style="margin-top:8px">${T_.pilLead}</p></div></div>
+     <div class="cols">${T_.pilBoxes.map(b=>`<div class="box"><h3>${b[0]}</h3><ul>${b[1].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+     <p class="note">${T_.pilNote}</p>
+     <div class="row"><button type="button" class="btn btn-sm" id="reset">${T_.reset}</button><span class="note" id="resetMsg"></span></div>`;
+  }
+  app.innerHTML=`<div class="sheet paper">${whoBar('tea')}<h1>${T_.tTitle}</h1>
+   <div class="tabs" role="tablist">${T_.tTabs.map((x,i)=>`<button type="button" role="tab" data-t="${i}" ${i===tTab?'aria-current="true" aria-selected="true"':'aria-selected="false"'}>${x}</button>`).join('')}</div>
+   ${body}</div>`;
+  app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tTab=+b.dataset.t;renderTeacher();}};
+  if($('reset'))$('reset').onclick=()=>{prog={done:[]};save();path=0;savePath();$('resetMsg').textContent=T_.resetDone;};
+}
+
+/* ================= trials (3–4 grade) ================= */
+Object.assign(T.ru,{navTrial:'Испытание батыра',trTitle:'Испытание батыра',trLead:'Для 3–4 классов. Белые начинают, как велит обычай: старший ходит первым.',
+  trTabs:['Мат в 1 ход','Путь Тайбурыла'],pick:'Сначала выбери белую фигуру',wrong:'Попробуй ещё раз',mate:'Мат! Чёрному хану некуда уйти',
+  hint:'Подсказка',hintTxt:p=>`Ходит ${p}`,next:'Следующая задача →',again:'Заново',team:'Командная битва',turnOf:n=>`Ходит команда: ${n}`,
+  aulA:'Ақ ауыл',aulB:'Қара ауыл',reset:'Сбросить счёт',solved:'решено',
+  kTask:'Доведи Тайбурыла до звезды за наименьшее число прыжков.',kCount:n=>`Прыжков: ${n}`,kBest:(n,b)=>n===b?`${n} — короче не бывает!`:`Получилось за ${n}. А можно за ${b}. Попробуешь?`,newTarget:'Новая цель',
+  says:'Говорит Қобыланды'});
+Object.assign(T.kz,{navTrial:'Батыр сынағы',trTitle:'Батыр сынағы',trLead:'3–4 сыныптарға. Дәстүр бойынша ақтар бастайды: үлкен бірінші жүреді.',
+  trTabs:['1 жүрісте мат','Тайбурылдың жолы'],pick:'Алдымен ақ фигураны таңда',wrong:'Тағы бір рет байқап көр',mate:'Мат! Қара ханға қашатын жер жоқ',
+  hint:'Көмек',hintTxt:p=>`${p} жүреді`,next:'Келесі есеп →',again:'Қайтадан',team:'Командалық шайқас',turnOf:n=>`Кезек: ${n}`,
+  aulA:'Ақ ауыл',aulB:'Қара ауыл',reset:'Есепті тазалау',solved:'шешілді',
+  kTask:'Тайбурылды жұлдызға ең аз секіріспен жеткіз.',kCount:n=>`Секіріс: ${n}`,kBest:(n,b)=>n===b?`${n} — бұдан қысқа жол жоқ!`:`${n} секіріспен жеттің. ${b} секіріспен де болады. Көресің бе?`,newTarget:'Жаңа мақсат',
+  says:'Қобыланды айтады'});
+const BH={body:'#3A3448',mane:'#1F1A28'};
+const PNAME={R:{ru:'башня',kz:'мұнара'},Q:{ru:'ханша',kz:'ханым'},N:{ru:'Тайбурыл',kz:'Тайбурыл'},B:{ru:'лучник',kz:'садақшы'},K:{ru:'хан',kz:'хан'},P:{ru:'сарбаз',kz:'сарбаз'}};
+const sq=(s)=>[s.charCodeAt(0)-97,8-(+s[1])];
+const P_=(str)=>str.split(' ').map(x=>({t:x[1].toUpperCase(),w:x[0]==='w',c:sq(x.slice(2))[0],r:sq(x.slice(2))[1]}));
+const PUZ=[
+ {name:{ru:'Башня у края',kz:'Шеттегі мұнара'},say:{ru:'Чёрный хан спрятался за своими сарбазами. Но иногда они сами закрывают ему дорогу!',kz:'Қара хан сарбаздарының артына тығылды. Бірақ кейде олар өздері жолын жауып тұрады!'},
+  pcs:P_('bkg8 bpf7 bpg7 bph7 wra1 wkg1 wpf2 wpg2 wph2'),sol:[['a1','a8']],hp:'R'},
+ {name:{ru:'Ханша и хан',kz:'Ханым мен хан'},say:{ru:'Белый хан подошёл близко. Теперь ханша может закончить дело одним ходом.',kz:'Ақ хан жақын келді. Енді ханым бір жүріспен істі бітіре алады.'},
+  pcs:P_('bkh8 wkg6 wqd1'),sol:[['d1','d8']],hp:'Q'},
+ {name:{ru:'Прыжок Тайбурыла',kz:'Тайбурылдың секірісі'},say:{ru:'Хана окружили его же друзья. Только Тайбурыл умеет перепрыгнуть всех!',kz:'Ханды өз достары қоршап алды. Тек Тайбурыл бәрінің үстінен секіре алады!'},
+  pcs:P_('bkh8 brg8 bpg7 bph7 wng5 wkb1'),sol:[['g5','f7']],hp:'N'},
+ {name:{ru:'Ханша и лучник',kz:'Ханым мен садақшы'},say:{ru:'Лучник прикрывает ханшу издалека. Значит, ей можно подойти к самому хану.',kz:'Садақшы ханымды алыстан қорғап тұр. Демек, ол ханның тап жанына бара алады.'},
+  pcs:P_('bke8 bqd8 bbf8 bng8 bpd7 bpf7 bpg7 wqh5 wbc4 wke1'),sol:[['h5','f7']],hp:'Q'},
+ {name:{ru:'Две башни',kz:'Екі мұнара'},say:{ru:'Одна башня держит линию, другая наносит удар. Это называется «лестница».',kz:'Бір мұнара сызықты ұстап тұр, екіншісі соққы береді. Мұны «баспалдақ» дейді.'},
+  pcs:P_('bkh8 wra7 wrb1 wke1'),sol:[['b1','b8']],hp:'R'}
+];
+let trTab=0, pzI=0, pzState=null, team={on:false,a:0,b:0,turn:0}, kn=null, pzDone=new Set();
+const TB={x:396,y:34,s:384};
+function pieceArt(p,cell){
+  const w=p.w; let inner,s=cell/108;
+  if(p.t==='K') inner=person(w?KHAN_W:KHAN_B);
+  else if(p.t==='Q'){inner=person(as(w?WHITE:BLACK,{kind:'khansha'}));s=cell/128;}
+  else if(p.t==='R'){inner=tower(!w);s=cell/104;}
+  else if(p.t==='B') inner=`<g transform="translate(-14,0)">${person(as(w?WHITE:BLACK,{kind:'archer'}))}</g>`;
+  else if(p.t==='N'){inner=horse(w?TAI:BH);s=cell/82;}
+  else inner=`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`;
+  const bx=TB.x+p.c*cell+cell/2,by=TB.y+p.r*cell+cell-3;
+  return `<ellipse cx="${bx}" cy="${by-2}" rx="${cell*.36}" ry="${cell*.11}" fill="${w?'#2A1E1A':'#FFF6DC'}" opacity="${w?.18:.75}"/>`+G(bx,by,s,inner);
+}
+function boardSVG(extra){
+  const c=TB.s/8;let s=land('day')+cloud(130,64,.6);
+  s+=G(150,432,1.25,person(KOB));
+  s+=boardRect(TB.x,TB.y,TB.s);
+  for(let r=0;r<8;r++)for(let cc=0;cc<8;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${TB.x+cc*c}" y="${TB.y+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
+  s+=`<g id="hl" pointer-events="none"></g><g id="pcs" pointer-events="none"></g><g id="fx2" pointer-events="none"></g>`+(extra||'');
+  return svg(s,t().trTitle);
+}
+function teamBar(){
+  const T_=t();
+  if(!team.on) return `<button type="button" class="toggle" id="teamT" aria-pressed="false"><i></i>${T_.team}</button>`;
+  const n=team.turn?T_.aulB:T_.aulA;
+  return `<div class="score"><div class="sc ${team.turn===0?'on':''}"><span>${T_.aulA}</span><b>${team.a}</b></div><div class="sc dark ${team.turn===1?'on':''}"><span>${T_.aulB}</span><b>${team.b}</b></div></div>
+  <div class="row"><span class="tally" style="color:#8C2A22">${T_.turnOf(n)}</span><button type="button" class="toggle" id="teamT" aria-pressed="true"><i></i>${T_.team}</button><button type="button" class="btn btn-sm" id="teamR">${T_.reset}</button></div>`;
+}
+function addPoint(){if(!team.on)return;if(team.turn===0)team.a++;else team.b++;team.turn^=1;}
+function renderTrials(){
+  const T_=t();
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
+   <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
+  $('scene').querySelector('svg').addEventListener('click',trClick);
+  if(trTab===0)startPuzzle();else if(trTab===1)startKnight(false);else startAldar();
+}
+function trHead(){
+  const T_=t();
+  return `<div class="head"><div class="meta">${T_.trLead}</div></div><h1>${T_.trTitle}</h1>
+  <div class="tabs" role="tablist" style="border:0;padding:0">${T_.trTabs.map((x,i)=>`<button type="button" data-tt="${i}" ${i===trTab?'aria-current="true"':''}>${x}</button>`).join('')}</div>`;
+}
+function wireTr(){
+  const p=$('tpage');
+  p.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{trTab=+b.dataset.tt;renderTrials();});
+  if($('teamT'))$('teamT').onclick=()=>{team.on=!team.on;fillTr();};
+  if($('teamR'))$('teamR').onclick=()=>{team.a=0;team.b=0;team.turn=0;fillTr();};
+}
+/* --- mate in one --- */
+function startPuzzle(){
+  const z=PUZ[pzI];
+  pzState={pcs:z.pcs.map(p=>Object.assign({},p)),sel:null,done:false,msg:'',hint:false,miss:0,show:false};
+  fillTr();drawPz();
+}
+function drawPz(){
+  const c=TB.s/8,S=pzState;
+  let h='';
+  if(S.sel){h+=`<rect x="${TB.x+S.sel.c*c+2}" y="${TB.y+S.sel.r*c+2}" width="${c-4}" height="${c-4}" fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3" rx="4"/>`;}
+  if(S.hint&&!S.done){PUZ[pzI].pcs.forEach(p=>{const f=sq(PUZ[pzI].sol[0][0]);if(p.c===f[0]&&p.r===f[1])h+=`<rect class="pulse" x="${TB.x+p.c*c+2}" y="${TB.y+p.r*c+2}" width="${c-4}" height="${c-4}" fill="none" stroke="${C.goldL}" stroke-width="4" rx="4"/>`;});}
+  if(S.show&&!S.done){PUZ[pzI].sol[0].map(sq).forEach(([cc,r])=>{h+=`<rect class="pulse" x="${TB.x+cc*c+2}" y="${TB.y+r*c+2}" width="${c-4}" height="${c-4}" fill="${C.goldL}" fill-opacity=".45" stroke="${C.felt||C.red}" stroke-width="4" rx="4"/>`;});}
+  if(S.done&&(PUZ[pzI].g||'mate')==='mate'){const k=S.pcs.find(p=>p.t==='K'&&!p.w);h+=`<rect x="${TB.x+k.c*c+2}" y="${TB.y+k.r*c+2}" width="${c-4}" height="${c-4}" fill="#E0584A" fill-opacity=".55" stroke="${C.red}" stroke-width="3" rx="4"/>`;}
+  $('hl').innerHTML=h;
+  $('pcs').innerHTML=S.pcs.slice().sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
+}
+function fillTr(){
+  const T_=t();
+  if(trTab===1)return fillKnight();
+  if(trTab===2)return fillAldar();
+  const z=PUZ[pzI],S=pzState;
+  $('tpage').innerHTML=trHead()+`
+   ${puzRow()}
+   <div class="row" style="gap:10px"><span class="chip">${T_.grp[z.g||'mate']}</span><span class="chip">${T_.lvTag[z.lv||0]}</span></div>
+   <h2 style="font-size:1.7rem">${pzI+1}. ${z.name[L]}</h2>
+   <div class="who">${T_.says}</div>
+   <div class="tale" style="font-size:1.12rem"><p>${z.say[L]}</p></div>${isDone(CHECK_I)||z.g==='win'||z.g==='fork'?'':`<div class="row" style="gap:8px"><span class="note" style="flex:1 1 220px">${T_.needCheck}</span><button type="button" class="btn btn-sm btn-gold" id="toCheck">${T_.openCheck}</button></div>`}
+   <div class="msg" id="msg">${S.msg}</div>${S.done?`<p class="lead">${z.why[L]}</p>${feelHTML('done')}`:''}
+   <div class="row"><button type="button" class="btn btn-sm" id="pzHint">💡 ${T_.hint}</button><button type="button" class="btn btn-sm" id="pzAgain">↺ ${T_.again}</button>${S.miss>=2&&!S.done&&!S.show?`<button type="button" class="btn btn-sm btn-gold" id="pzShow">${T_.showMove}</button>`:''}
+   ${pzI<PUZ.length-1?`<button type="button" class="btn btn-red btn-sm" id="pzNext">${T_.next}</button>`:''}</div>
+   ${teamBar()}`;
+  $('tpage').querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{pzI=+b.dataset.pz;startPuzzle();});
+  $('pzHint').onclick=()=>{S.hint=true;S.msg=T_.hintTxt(PNAME[z.hp][L]);fillTr();drawPz();};
+  $('pzAgain').onclick=()=>startPuzzle();
+  if($('toCheck'))$('toCheck').onclick=()=>openLesson(CHECK_I);
+  if($('pzShow'))$('pzShow').onclick=()=>{S.show=true;S.msg=T_.showTxt;fillTr();drawPz();};
+  if($('pzNext'))$('pzNext').onclick=()=>{pzI++;startPuzzle();};
+  wireTr();
+}
+function trClick(e){
+  const cell=e.target.closest('.gc');if(!cell)return;
+  const c=+cell.dataset.c,r=+cell.dataset.r;
+  if(trTab===1)return knClick(c,r);
+  if(trTab===2)return;
+  const S=pzState;if(S.done)return;
+  const at=S.pcs.find(p=>p.c===c&&p.r===r);
+  if(at&&at.w){S.sel={c,r};S.msg='';fillTr();drawPz();return;}
+  if(!S.sel){S.msg=t().pick;fillTr();drawPz();return;}
+  const z=PUZ[pzI],from='abcdefgh'[S.sel.c]+(8-S.sel.r),to='abcdefgh'[c]+(8-r);
+  if(z.sol.some(m=>m[0]===from&&m[1]===to)){
+    S.pcs=S.pcs.filter(p=>!(p.c===c&&p.r===r));
+    const mv=S.pcs.find(p=>p.c===S.sel.c&&p.r===S.sel.r);mv.c=c;mv.r=r;
+    S.sel=null;S.done=true;S.msg=puzOk(z);pzDone.add(pzI);savePz();if(!S.show)addPoint();step();fillTr();drawPz();
+    const cc=TB.s/8;$('fx2').innerHTML=`<polygon class="burst" points="${starPts(TB.x+c*cc+cc/2,TB.y+r*cc+cc/2,cc*.4,cc*.18)}" fill="${C.goldL}" ${SW(2)}/>`;
+  } else {S.miss++;S.msg=t().wrong;fillTr();drawPz();const m=$('msg');m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');}
+}
+/* --- knight path --- */
+function bfs(a,b){const D=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];const seen={};const q=[[a[0],a[1],0]];seen[a]=1;
+  while(q.length){const [c,r,d]=q.shift();if(c===b[0]&&r===b[1])return d;for(const [dc,dr] of D){const n=[c+dc,r+dr];if(n[0]<0||n[0]>7||n[1]<0||n[1]>7||seen[n])continue;seen[n]=1;q.push([n[0],n[1],d+1]);}}return -1;}
+function startKnight(newT){
+  const start=[0,7];let tg=[7,0];
+  if(newT){do{tg=[Math.floor(Math.random()*8),Math.floor(Math.random()*8)];}while(bfs(start,tg)<4);}
+  else if(kn&&kn.tg)tg=kn.tg;
+  kn={pos:start.slice(),tg,n:0,best:bfs(start,tg),done:false,msg:''};
+  fillTr();drawKn();
+}
+function knMoves(){return [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].map(d=>[kn.pos[0]+d[0],kn.pos[1]+d[1]]).filter(p=>p[0]>=0&&p[0]<8&&p[1]>=0&&p[1]<8);}
+function drawKn(){
+  const c=TB.s/8;
+  let h=kn.done?'':knMoves().map(([cc,r])=>hints?`<circle class="pulse" cx="${TB.x+cc*c+c/2}" cy="${TB.y+r*c+c/2}" r="${c*.3}" fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3" stroke-dasharray="6 4"/>`:'').join('');
+  h+=`<polygon class="pulse" points="${starPts(TB.x+kn.tg[0]*c+c/2,TB.y+kn.tg[1]*c+c/2,c*.32,c*.14)}" fill="${C.goldL}" ${SW(2)}/>`;
+  $('hl').innerHTML=h;
+  $('pcs').innerHTML=pieceArt({t:'N',w:true,c:kn.pos[0],r:kn.pos[1]},c);
+}
+function fillKnight(){
+  const T_=t();
+  $('tpage').innerHTML=trHead()+`
+   <div class="who">${T_.says}</div>
+   <div class="tale" style="font-size:1.12rem"><p>${T_.kTask}</p></div>
+   <p class="tally" style="margin:0">${T_.kCount(kn.n)}</p>
+   <div class="msg" id="msg">${kn.msg}</div>${kn.done?feelHTML('done'):''}
+   <div class="row"><button type="button" class="btn btn-sm" id="kAgain">↺ ${T_.again}</button><button type="button" class="btn btn-red btn-sm" id="kNew">${T_.newTarget}</button>
+   <button type="button" class="toggle" id="hintT2" aria-pressed="${hints}"><i></i>${T_.hints}</button></div>
+   ${teamBar()}`;
+  $('kAgain').onclick=()=>startKnight(false);
+  $('kNew').onclick=()=>startKnight(true);
+  $('hintT2').onclick=()=>{hints=!hints;try{localStorage.setItem('tb-hints',hints?'1':'0');}catch(e){}fillKnight();drawKn();};
+  wireTr();
+}
+function knClick(c,r){
+  if(kn.done)return;
+  if(!knMoves().some(p=>p[0]===c&&p[1]===r)){kn.msg=t().wrong;fillKnight();drawKn();return;}
+  kn.pos=[c,r];kn.n++;kn.msg='';
+  if(c===kn.tg[0]&&r===kn.tg[1]){kn.done=true;kn.msg=t().kBest(kn.n,kn.best);step();if(kn.n===kn.best)addPoint();}
+  fillKnight();drawKn();
+}
+
+/* ================= Путь батыра · эмоции · Алдар Көсе ================= */
+/* Эмоции нигде не сохраняются и никуда не отправляются. В localStorage хранится только число шагов. */
+const ruPl=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;};
+Object.assign(T.ru,{
+  trTabs:['Мат в 1 ход','Путь Тайбурыла','Цена фигур'],
+  feelQ:'Как ты себя чувствуешь?',fJoy:'Весело',fSad:'Грустно',fAng:'Злюсь',
+  feelA:{
+    joy:'Тайбурыл весело ржёт: «И-го-го!» Расскажи дома, что у тебя сегодня получилось.',
+    sad:'Грустить можно. Тайбурыл посидит рядом. Хорошо, что ты об этом рассказываешь.',
+    ang:'Злиться нормально, даже батыры злятся. Давай подышим, как Тайбурыл после скачки: глубокий вдох носом… и медленный выдох: «фффф». Ещё два раза. Стало чуть легче?'},
+  feelLose:{
+    joy:'Проигрыш, а настроение хорошее? Так и надо: сыграть было интересно.',
+    sad:'Проигрывать грустно, даже Қобыланды бывало грустно. Но партия доиграна до конца, и шаг на Пути батыра всё равно твой.',
+    ang:'Злиться после проигрыша нормально. Давай подышим, как Тайбурыл: глубокий вдох носом… и медленный выдох: «фффф». Ещё два раза. Потом, если захочешь, посмотрим, где можно было сыграть иначе.'},
+  pathT:'Путь батыра',
+  pathRule:'Шаг даётся за каждый урок, задачу или партию, доведённые до конца. Проигрыш тоже считается.',
+  pathN:n=>`${n} ${ruPl(n,'шаг','шага','шагов')}`,
+  pathNext:(n,r)=>`До звания «${r}»: ещё ${n} ${ruPl(n,'шаг','шага','шагов')}`,
+  pathMax:'Весь путь пройден. Теперь ты — Қаһарман!',
+  pathMini:(r,n)=>`Путь батыра: <b>${r}</b> · ${n} ${ruPl(n,'шаг','шага','шагов')}`,
+  stepT:'+1 шаг на Пути батыра',rankT:r=>`Новое звание: ${r}!`,
+  gameBtn:'Отметить партию',gameLead:'Играли в шахматы на настоящей доске или дома с родителями? Отметьте партию здесь.',
+  gameQ:'Как закончилась партия?',gWin:'Победа',gDraw:'Ничья',gLose:'Проигрыш',gStop:'Не доиграли',
+  gStopA:'Ничего страшного! Доиграй следующую партию до конца, и Тайбурыл сделает шаг по Пути батыра.',
+  gDoneT:'Партия сыграна!',close:'Готово',
+  showMove:'Показать ход',showTxt:'Смотри: нужный ход подсвечен. Теперь сделай этот ход, и задача решена.',
+  aldWho:'Говорит Алдар Көсе',aldVal:'Цена батыров в монетах',aldWrong:'Хм, Алдар хитро прищурился… Посчитай монеты ещё раз.',
+  aldOk:'Верно! Тебя, как и Алдара, так просто не проведёшь.',aldNext:'Следующая хитрость →',
+  pilNote:T.ru.pilNote+' Эмоции, которые выбирает ребёнок после игры, не сохраняются и никуда не отправляются.'
+});
+Object.assign(T.kz,{
+  trTabs:['1 жүрісте мат','Тайбурылдың жолы','Фигуралар құны'],
+  feelQ:'Қазір көңіл-күйің қалай?',fJoy:'Қуаныштымын',fSad:'Мұңдымын',fAng:'Ашулымын',
+  feelA:{
+    joy:'Тайбурыл қуана кісінейді: «Иһаһа!» Бүгін не істей алғаныңды үйдегілерге айтып бер.',
+    sad:'Мұңаюға болады. Тайбурыл қасыңда отырады. Сезіміңді айтқаның жақсы.',
+    ang:'Ашулану — қалыпты нәрсе, батырлар да ашуланады. Шабыстан кейінгі Тайбурылдай тыныс алайық: мұрынмен терең дем ал… баяу дем шығар: «фффф». Тағы екі рет. Сәл жеңілдеді ме?'},
+  feelLose:{
+    joy:'Жеңілсең де көңілің көтеріңкі ме? Дұрыс: ойын қызықты болды ғой.',
+    sad:'Жеңілу мұңды, Қобыланды да мұңайған кездері болған. Бірақ партия соңына дейін ойналды, Батыр жолындағы қадам бәрібір сенікі.',
+    ang:'Жеңілгеннен кейін ашулану — қалыпты. Тайбурылдай тыныс алайық: мұрынмен терең дем ал… баяу дем шығар: «фффф». Тағы екі рет. Кейін қаласаң, қай жерде басқаша жүруге болатынын бірге қараймыз.'},
+  pathT:'Батыр жолы',
+  pathRule:'Соңына дейін жеткізілген әр сабақ, есеп не партия үшін бір қадам беріледі. Жеңіліс те есептеледі.',
+  pathN:n=>`${n} қадам`,
+  pathNext:(n,r)=>`«${r}» атағына дейін тағы ${n} қадам`,
+  pathMax:'Бүкіл жол өтілді. Енді сен — Қаһармансың!',
+  pathMini:(r,n)=>`Батыр жолы: <b>${r}</b> · ${n} қадам`,
+  stepT:'Батыр жолында +1 қадам',rankT:r=>`Жаңа атақ: ${r}!`,
+  gameBtn:'Партияны белгілеу',gameLead:'Нағыз тақтада не үйде ата-анаңмен ойнадың ба? Партияны осында белгіле.',
+  gameQ:'Партия қалай аяқталды?',gWin:'Жеңіс',gDraw:'Тең ойын',gLose:'Жеңіліс',gStop:'Аяқтамадық',
+  gStopA:'Оқасы жоқ! Келесі партияны соңына дейін ойна, сонда Тайбурыл Батыр жолында бір қадам жасайды.',
+  gDoneT:'Партия ойналды!',close:'Дайын',
+  showMove:'Жүрісті көрсету',showTxt:'Қара: керек жүріс белгіленді. Оны өзің жаса, сонда есеп шешіледі.',
+  aldWho:'Алдар Көсе айтады',aldVal:'Батырлардың тиынмен құны',aldWrong:'Хм, Алдар қулана көзін қысты… Тиындарды қайта санап көр.',
+  aldOk:'Дұрыс! Сені де Алдар сияқты оңай алдай алмайды.',aldNext:'Келесі айла →',
+  pilNote:T.kz.pilNote+' Ойыннан кейін бала таңдаған көңіл-күй сақталмайды және ешқайда жіберілмейді.'
+});
+
+/* --- Путь батыра --- */
+const RANKS=[[0,'Бала'],[3,'Сарбаз'],[8,'Жігіт'],[15,'Батыр'],[25,'Ер батыр'],[40,'Қаһарман']];
+let path=0;
+try{const n=parseInt(localStorage.getItem('tb-path')||'0',10);if(Number.isInteger(n)&&n>=0&&n<100000)path=n;}catch(e){}
+const savePath=()=>{try{localStorage.setItem('tb-path',String(path));}catch(e){}};
+const rankIdx=n=>{let k=0;RANKS.forEach(([v],i)=>{if(n>=v)k=i;});return k;};
+const toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.appendChild(toastEl);
+let toastT=null;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
+function step(){const r0=rankIdx(path);path++;savePath();const r1=rankIdx(path);toast(r1>r0?t().rankT(RANKS[r1][1]):t().stepT);}
+function pathPanel(){
+  const T_=t(),ri=rankIdx(path),nx=RANKS[ri+1];
+  return `<section class="box hpath" aria-label="${T_.pathT}">
+   <div class="row" style="justify-content:space-between"><h2 style="margin:0">${T_.pathT}</h2><span class="chip">${T_.pathN(path)}</span></div>
+   <ol>${RANKS.map(([v,n],i)=>`<li class="${i<=ri?'got':''}${i===ri?' cur':''}"><i>${i===ri?`<svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg>`:''}</i><b>${n}</b><small>${v}</small></li>`).join('')}</ol>
+   <p class="note">${nx?T_.pathNext(nx[0]-path,nx[1]):T_.pathMax}</p>
+   <p class="lead" style="font-size:.98rem">${T_.pathRule}</p>
+   <div class="row"><button type="button" class="btn btn-red" id="gameBtn">${T_.gameBtn}</button><span class="note" style="flex:1 1 200px">${T_.gameLead}</span></div>
+  </section>`;
+}
+
+/* --- эмоции после игры --- */
+function feelHTML(ctx){
+  const T_=t();
+  return `<div class="feel" data-ctx="${ctx==='lose'?'lose':'done'}"><b>${T_.feelQ}</b>
+   <div class="feelrow">${[['joy','😊',T_.fJoy],['sad','😢',T_.fSad],['ang','😠',T_.fAng]].map(([k,e,l])=>`<button type="button" data-f="${k}" aria-pressed="false"><span aria-hidden="true">${e}</span>${l}</button>`).join('')}</div>
+   <p class="feelA" aria-live="polite"></p></div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.feel [data-f]');if(!b)return;
+  const box=b.closest('.feel'),T_=t(),set=box.dataset.ctx==='lose'?T_.feelLose:T_.feelA,k=b.dataset.f;
+  if(!Object.prototype.hasOwnProperty.call(set,k))return;
+  box.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  box.querySelector('.feelA').textContent=set[k];
+});
+
+/* --- живая партия (на доске / с родителями) --- */
+function openGame(){
+  const T_=t(),ov=$('ov');
+  ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="gq"><svg viewBox="0 0 104 86" style="width:110px" aria-hidden="true">${mini}</svg>
+   <h2 id="gq" style="font-size:1.8rem">${T_.gameQ}</h2>
+   <div class="opts" style="justify-content:center">${[['win',T_.gWin],['draw',T_.gDraw],['lose',T_.gLose],['stop',T_.gStop]].map(([k,l])=>`<button type="button" class="btn${k==='stop'?' btn-sm':''}" data-g="${k}">${l}</button>`).join('')}</div></div>`;
+  ov.hidden=false;
+  const box=ov.querySelector('.ovc');
+  box.querySelector('[data-g]').focus();
+  box.querySelector('.opts').onclick=e=>{
+    const b=e.target.closest('[data-g]');if(!b)return;
+    const k=b.dataset.g;
+    if(k==='stop'){
+      box.innerHTML=`<svg viewBox="0 0 104 86" style="width:110px" aria-hidden="true">${mini}</svg><p>${T_.gStopA}</p><button type="button" class="btn btn-red" id="gClose">${T_.close}</button>`;
+    } else {
+      step();
+      box.innerHTML=`<svg viewBox="0 0 104 86" style="width:110px" aria-hidden="true">${mini}</svg><h2 style="font-size:2rem">${T_.gDoneT}</h2><p><b>${T_.stepT}</b></p>${feelHTML(k==='lose'?'lose':'done')}<button type="button" class="btn btn-red" id="gClose">${T_.close}</button>`;
+    }
+    $('gClose').onclick=()=>{ov.hidden=true;ov.innerHTML='';render();};
+    $('gClose').focus();
+  };
+}
+
+/* --- Хитрости Алдара Көсе: счёт через цену фигур --- */
+const VAL={P:1,N:3,B:3,R:5,Q:9};
+const ALD=[
+ {pcs:'wrd1 wnb1 wpa2 wpb2',
+  q:{ru:'Алдар Көсе считает силу батыров в монетах. Сколько монет стоит белое войско на доске?',kz:'Алдар Көсе батырлардың күшін тиынмен санайды. Тақтадағы ақ әскер қанша тиын тұрады?'},
+  opts:['8','10','12'],a:1,
+  ex:{ru:'Башня 5 + Тайбурыл 3 + два сарбаза 1 + 1 = 10 монет.',kz:'Мұнара 5 + Тайбурыл 3 + екі сарбаз 1 + 1 = 10 тиын.'}},
+ {pcs:'wra1 bng8',
+  q:{ru:'Жадный бай говорит: «Отдай мне свою башню, а я дам тебе Тайбурыла». Соглашаться?',kz:'Сараң бай айтады: «Мұнараңды маған бер, мен саған Тайбурылды беремін». Келісу керек пе?'},
+  opts:{ru:['Да, это выгодно','Нет, башня дороже','Всё равно: они одинаковые'],kz:['Иә, бұл тиімді','Жоқ, мұнара қымбатырақ','Бәрібір: олар бірдей']},a:1,
+  ex:{ru:'Башня стоит 5, Тайбурыл — 3. Бай хотел обмануть, но Алдара не проведёшь!',kz:'Мұнара — 5, Тайбурыл — 3. Бай алдағысы келді, бірақ Алдарды алдай алмайсың!'}},
+ {pcs:'wnd1 bpc7 bpe7 bbf8',
+  q:{ru:'Теперь Алдар сам предлагает баю: «Дай мне двух сарбазов и лучника, а я отдам тебе Тайбурыла». Кто выиграл в этом обмене?',kz:'Енді Алдар өзі байға ұсынады: «Маған екі сарбаз бен садақшыны бер, мен саған Тайбурылды беремін». Бұл айырбаста кім ұтты?'},
+  opts:{ru:['Алдар','Бай','Никто'],kz:['Алдар','Бай','Ешкім']},a:0,
+  ex:{ru:'1 + 1 + 3 = 5 монет, а Тайбурыл стоит 3. Алдар получил на 2 монеты больше. Вот почему его зовут хитрецом!',kz:'1 + 1 + 3 = 5 тиын, ал Тайбурыл — 3. Алдар 2 тиын артық алды. Сондықтан оны айлакер дейді!'}},
+ {pcs:'wqd1 bra8 brh8',
+  q:{ru:'У белых одна ханша. У чёрных две башни. Чьё войско дороже?',kz:'Ақтарда бір ханым бар. Қараларда екі мұнара бар. Кімнің әскері қымбатырақ?'},
+  opts:{ru:['У белых','У чёрных','Поровну'],kz:['Ақтардікі','Қаралардікі','Тең']},a:1,
+  ex:{ru:'Ханша — 9, две башни — 5 + 5 = 10. Две башни дороже на 1 монету.',kz:'Ханым — 9, екі мұнара — 5 + 5 = 10. Екі мұнара 1 тиынға қымбат.'}},
+ {pcs:'wrd4',show:'R',
+  q:{ru:'Башня стоит в центре доски. Сколько клеток она может достать за один ход?',kz:'Мұнара тақтаның ортасында тұр. Бір жүріспен қанша шаршыға жете алады?'},
+  opts:['8','14','16'],a:1,
+  ex:{ru:'7 клеток вверх-вниз и 7 влево-вправо: 7 + 7 = 14.',kz:'Жоғары-төмен 7 шаршы, солға-оңға 7 шаршы: 7 + 7 = 14.'}},
+ {pcs:'wna1',show:'N',
+  q:{ru:'Тайбурыл стоит в углу. Сколько у него прыжков?',kz:'Тайбурыл бұрышта тұр. Оның қанша секірісі бар?'},
+  opts:['2','4','8'],a:0,
+  ex:{ru:'Всего 2! А в центре доски у Тайбурыла 8 прыжков. Хитрость Алдара: держи Тайбурыла ближе к центру.',kz:'Небәрі 2! Ал тақтаның ортасында Тайбурылдың 8 секірісі бар. Алдардың айласы: Тайбурылды ортаға жақын ұста.'}},
+ {pcs:'wqd1 wra1 wbh1',
+  q:{ru:'Ханша стоит 9 монет. У Алдара есть башня и лучник. Кого добавить, чтобы получилось столько же?',kz:'Ханым 9 тиын тұрады. Алдарда мұнара мен садақшы бар. Тең болу үшін кімді қосу керек?'},
+  opts:{ru:['Сарбаза','Тайбурыла','Ещё башню'],kz:['Сарбазды','Тайбурылды','Тағы мұнараны']},a:0,
+  ex:{ru:'5 + 3 = 8. До 9 не хватает 1, а 1 монета — это сарбаз.',kz:'5 + 3 = 8. 9-ға дейін 1 жетпейді, ал 1 тиын — сарбаз.'}}
+];
+let alI=0, al=null; const alDone=new Set();
+function reach(kind,c,r){
+  const out=[];
+  if(kind==='R'){for(let i=0;i<8;i++){if(i!==c)out.push([i,r]);if(i!==r)out.push([c,i]);}}
+  else [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(([dc,dr])=>{const x=c+dc,y=r+dr;if(x>=0&&x<8&&y>=0&&y<8)out.push([x,y]);});
+  return out;
+}
+function startAldar(){al={pcs:P_(ALD[alI].pcs),ok:false,msg:''};fillAldar();drawAld();}
+function drawAld(){
+  const c=TB.s/8,z=ALD[alI];let h='';
+  if(al.ok&&z.show){const p=al.pcs[0];h=reach(z.show,p.c,p.r).map(([cc,r])=>`<circle cx="${TB.x+cc*c+c/2}" cy="${TB.y+r*c+c/2}" r="${c*.24}" fill="#7FD6C9" fill-opacity=".7" stroke="${C.teal}" stroke-width="3"/>`).join('');}
+  $('hl').innerHTML=h;
+  $('pcs').innerHTML=al.pcs.slice().sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
+}
+function fillAldar(){
+  const T_=t(),z=ALD[alI],op=Array.isArray(z.opts)?z.opts:z.opts[L];
+  $('tpage').innerHTML=trHead()+`
+   <div class="row" style="gap:6px">${ALD.map((_,i)=>`<button type="button" class="pzn ${i===alI?'on':''} ${alDone.has(i)?'ok':''}" data-al="${i}">${i+1}</button>`).join('')}</div>
+   <div class="vals"><b>${T_.aldVal}:</b>${['P','N','B','R','Q'].map(k=>`<span>${PNAME[k][L]}<i>${VAL[k]}</i></span>`).join('')}</div>
+   <div class="who">${T_.aldWho}</div>
+   <div class="tale" style="font-size:1.12rem"><p>${z.q[L]}</p></div>
+   <div class="opts">${op.map((o,i)=>`<button type="button" class="btn${al.ok&&i===z.a?' ok':''}" data-o="${i}" ${al.ok?'aria-disabled="true"':''}>${o}</button>`).join('')}</div>
+   <div class="msg" id="msg">${al.msg}</div>
+   ${al.ok?`<p class="lead">${z.ex[L]}</p>${feelHTML('done')}`:''}
+   ${alI<ALD.length-1?`<div class="row"><button type="button" class="btn btn-red btn-sm" id="alNext">${T_.aldNext}</button></div>`:''}
+   ${teamBar()}`;
+  $('tpage').querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{alI=+b.dataset.al;startAldar();});
+  $('tpage').querySelector('.opts').onclick=e=>{
+    const b=e.target.closest('[data-o]');if(!b||al.ok)return;
+    if(+b.dataset.o===z.a){al.ok=true;al.msg=T_.aldOk;alDone.add(alI);addPoint();step();fillAldar();drawAld();}
+    else{al.msg=T_.aldWrong;fillAldar();const m=$('msg');m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');}
+  };
+  if($('alNext'))$('alNext').onclick=()=>{alI++;startAldar();};
+  wireTr();
+}
+
+/* ================= Задачки Алдара Көсе: математика и логика ================= */
+Object.assign(T.ru,{navAld:'Алдар Көсе',aTitle:'Задачки Алдара Көсе',
+  aLead:'Задачки на смекалку от Алдара Көсе. Начинай с лёгких.',
+  aTabs:['Математика','Логика'],lvl:['5–7 лет','8–10 лет'],
+  aWrong:'Не совсем. Алдар подмигивает: прочитай подсказку!',aOk:'Верно! Ты хитрее бая!',aNext:'Следующая задачка →'});
+Object.assign(T.kz,{navAld:'Алдар Көсе',aTitle:'Алдар Көсенің есептері',
+  aLead:'Алдар Көседен тапқырлық есептері. Жеңілдерінен баста.',
+  aTabs:['Математика','Логика'],lvl:['5–7 жас','8–10 жас'],
+  aWrong:'Дәл емес. Алдар көз қысады: көмекті оқы!',aOk:'Дұрыс! Сен байдан да айлакерсің!',aNext:'Келесі есеп →'});
+ICONS.ald=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16 C5 8 9 4 12 4 C15 4 19 8 19 16 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 16h18v3H3z" fill="currentColor"/></svg>`;
+
+const AQ={
+ math:[
+  {lv:0,v:'🐑🐑🐑🐑🐑',
+   q:{ru:'Алдар пас овец жадного бая. На лугу было 5 овец, 3 убежали за холм. Сколько овец осталось на лугу?',kz:'Алдар сараң байдың қойын бақты. Шалғында 5 қой болды, 3-еуі төбенің арғы жағына қашып кетті. Шалғында неше қой қалды?'},
+   o:['2','3','8'],a:0,
+   h:{ru:'Убери 3 овцы из 5 и посчитай остальных.',kz:'5 қойдың 3-еуін алып таста да, қалғанын сана.'},
+   e:{ru:'5 − 3 = 2. Остались две овцы. Алдар быстро пригнал остальных, и бай ничего не заметил!',kz:'5 − 3 = 2. Екі қой қалды. Алдар қалғандарын тез айдап әкелді, бай ештеңе байқамады!'}},
+  {lv:0,v:'CCCCCC',
+   q:{ru:'У Алдара 6 монет. Он поделил их поровну между собой и другом. Сколько монет у каждого?',kz:'Алдарда 6 тиын бар. Ол оларды өзі мен досына тең бөлді. Әрқайсысында неше тиын?'},
+   o:['2','3','4'],a:1,
+   h:{ru:'Раздай монеты по одной: себе, другу, себе, другу…',kz:'Тиындарды бір-бірден тарат: өзіне, досына, өзіне, досына…'},
+   e:{ru:'6 : 2 = 3. По три монеты каждому. С друзьями Алдар всегда делится честно.',kz:'6 : 2 = 3. Әрқайсысына үш тиыннан. Алдар достарымен әрқашан әділ бөліседі.'}},
+  {lv:0,v:'🐎',
+   q:{ru:'Алдар скачет в соседний аул. Дорога — 10 км, он уже проехал 7. Сколько км осталось?',kz:'Алдар көрші ауылға шауып барады. Жол — 10 шақырым, ол 7 шақырым жүрді. Неше шақырым қалды?'},
+   o:['3','7','17'],a:0,
+   h:{ru:'От 10 отними 7.',kz:'10-нан 7-ні ал.'},
+   e:{ru:'10 − 7 = 3 км. Ещё чуть-чуть, и Алдар будет в гостях!',kz:'10 − 7 = 3 шақырым. Сәл қалды, Алдар қонақта болады!'}},
+  {lv:0,v:{t:'2   4   6   8   ?'},
+   q:{ru:'Алдар раскладывает монеты кучками: 2, 4, 6, 8… Сколько монет будет в следующей кучке?',kz:'Алдар тиындарды үйіп қояды: 2, 4, 6, 8… Келесі үйіндіде неше тиын болады?'},
+   o:['9','10','12'],a:1,
+   h:{ru:'Каждый раз Алдар добавляет одно и то же число. Какое?',kz:'Алдар әр жолы бірдей сан қосады. Қандай?'},
+   e:{ru:'2, 4, 6, 8 — каждый раз +2. Значит, дальше 8 + 2 = 10.',kz:'2, 4, 6, 8 — әр жолы +2. Демек, келесісі 8 + 2 = 10.'}},
+  {lv:1,v:'🐎🐎🐔🐔🐔',
+   q:{ru:'Во дворе у бая 2 коня и 3 курицы. Сколько всего ног?',kz:'Байдың ауласында 2 ат пен 3 тауық бар. Барлығы неше аяқ?'},
+   o:['10','14','20'],a:1,
+   h:{ru:'У коня 4 ноги, у курицы 2. Посчитай отдельно и сложи.',kz:'Аттың 4 аяғы, тауықтың 2 аяғы бар. Бөлек санап, қос.'},
+   e:{ru:'Кони: 4 + 4 = 8. Курицы: 2 + 2 + 2 = 6. Всего 8 + 6 = 14.',kz:'Аттар: 4 + 4 = 8. Тауықтар: 2 + 2 + 2 = 6. Барлығы 8 + 6 = 14.'}},
+  {lv:1,v:'YYYY',
+   q:{ru:'В ауле 4 юрты. В каждой живут 3 человека. Сколько всего людей в ауле?',kz:'Ауылда 4 киіз үй бар. Әрқайсысында 3 адам тұрады. Ауылда барлығы неше адам?'},
+   o:['7','12','16'],a:1,
+   h:{ru:'3 + 3 + 3 + 3 = ?',kz:'3 + 3 + 3 + 3 = ?'},
+   e:{ru:'4 × 3 = 12 человек.',kz:'4 × 3 = 12 адам.'}},
+  {lv:1,v:{t:'10   ↔   3 + 3 + 3 + 3'},
+   q:{ru:'Бай хитрит: «Дам тебе 10 монет сегодня или по 3 монеты каждый день, 4 дня подряд». Что выбрать Алдару?',kz:'Бай айла жасайды: «Саған бүгін 10 тиын берем, не болмаса 4 күн бойы күн сайын 3 тиыннан берем». Алдар қайсысын таңдауы керек?'},
+   o:{ru:['10 монет сегодня','По 3 монеты 4 дня','Всё равно'],kz:['Бүгін 10 тиын','4 күн 3 тиыннан','Бәрібір']},a:1,
+   h:{ru:'Посчитай: 3 + 3 + 3 + 3 = ? Это больше или меньше 10?',kz:'Санап көр: 3 + 3 + 3 + 3 = ? Бұл 10-нан көп пе, аз ба?'},
+   e:{ru:'3 × 4 = 12 монет, а это больше 10. Бай надеялся, что Алдар не умеет считать!',kz:'3 × 4 = 12 тиын, ал бұл 10-нан көп. Бай Алдар санай алмайды деп ойлаған!'}},
+  {lv:1,v:'🐎',
+   q:{ru:'Алдару 20 лет, его коню 5. Сколько лет будет коню, когда Алдару исполнится 25?',kz:'Алдар 20 жаста, оның аты 5 жаста. Алдар 25 жасқа толғанда, аты неше жаста болады?'},
+   o:['10','25','30'],a:0,
+   h:{ru:'Сколько лет пройдёт, пока Алдару станет 25? Столько же прибавится и коню.',kz:'Алдар 25 жасқа толғанша неше жыл өтеді? Атқа да сонша жыл қосылады.'},
+   e:{ru:'Пройдёт 25 − 20 = 5 лет. Коню тоже прибавится 5: 5 + 5 = 10.',kz:'25 − 20 = 5 жыл өтеді. Атқа да 5 жыл қосылады: 5 + 5 = 10.'}}
+ ],
+ logic:[
+  {lv:0,v:'YYY',
+   q:{ru:'Алдар спрятал монету под одной из трёх юрт. Под первой её нет. Под третьей тоже нет. Где монета?',kz:'Алдар тиынды үш киіз үйдің біреуінің астына жасырды. Біріншісінде жоқ. Үшіншісінде де жоқ. Тиын қайда?'},
+   o:{ru:['Под первой','Под второй','Под третьей'],kz:['Біріншісінде','Екіншісінде','Үшіншісінде']},a:1,
+   h:{ru:'Если две юрты не подходят, какая остаётся?',kz:'Екі киіз үй сәйкес келмесе, қайсысы қалады?'},
+   e:{ru:'Первая — нет, третья — нет. Осталась только вторая!',kz:'Біріншісі — жоқ, үшіншісі — жоқ. Тек екіншісі қалды!'}},
+  {lv:0,v:'🐎🐑🐎🐑🐎',
+   q:{ru:'Алдар выстроил караван: конь, овца, конь, овца, конь… Кто пойдёт следующим?',kz:'Алдар керуен түзеді: ат, қой, ат, қой, ат… Келесі кім жүреді?'},
+   o:{ru:['Конь','Овца','Верблюд'],kz:['Ат','Қой','Түйе']},a:1,
+   h:{ru:'Посмотри, как они идут по очереди.',kz:'Олардың кезектесіп жүруіне қара.'},
+   e:{ru:'Конь и овца идут по очереди. После коня — овца.',kz:'Ат пен қой кезектесіп жүреді. Аттан кейін — қой.'}},
+  {lv:0,v:'🐎🐫🐑🦅',
+   q:{ru:'Что здесь лишнее?',kz:'Мұнда не артық?'},
+   o:{ru:['Конь','Верблюд','Овца','Орёл'],kz:['Ат','Түйе','Қой','Бүркіт']},a:3,
+   h:{ru:'Кто из них умеет летать?',kz:'Олардың қайсысы ұша алады?'},
+   e:{ru:'Конь, верблюд и овца — домашние животные, они ходят по земле. Орёл (бүркіт) — птица, он летает.',kz:'Ат, түйе, қой — жерде жүретін үй жануарлары. Бүркіт — құс, ол ұшады.'}},
+  {lv:0,v:'👦👦👦',
+   q:{ru:'Асан старше Үсена. Үсен старше Есена. Кто самый младший?',kz:'Асан Үсеннен үлкен. Үсен Есеннен үлкен. Ең кішісі кім?'},
+   o:['Асан','Үсен','Есен'],a:2,
+   h:{ru:'Поставь их по порядку: от старшего к младшему.',kz:'Оларды үлкенінен кішісіне қарай ретке қой.'},
+   e:{ru:'Асан → Үсен → Есен. Есен младше всех.',kz:'Асан → Үсен → Есен. Есен — ең кішісі.'}},
+  {lv:1,v:'🐺🐐🥬',
+   q:{ru:'Алдару нужно перевезти через реку волка, козу и капусту. В лодку помещается только кто-то один. Нельзя оставлять волка с козой и козу с капустой. Кого Алдар повезёт первым?',kz:'Алдар өзеннен қасқыр, ешкі және қырыққабатты өткізуі керек. Қайыққа тек біреуі сыяды. Қасқырды ешкімен, ешкіні қырыққабатпен қалдыруға болмайды. Алдар алдымен кімді өткізеді?'},
+   o:{ru:['Волка','Козу','Капусту'],kz:['Қасқырды','Ешкіні','Қырыққабатты']},a:1,
+   h:{ru:'Подумай: кто для кого опасен? Кого нельзя оставить ни с кем?',kz:'Ойлан: кім кімге қауіпті? Кімді ешкіммен қалдыруға болмайды?'},
+   e:{ru:'Если увезти козу, на берегу останутся волк и капуста, а волк капусту не ест. Коза — в центре всех бед, поэтому её первой!',kz:'Ешкіні алып кетсе, жағада қасқыр мен қырыққабат қалады, ал қасқыр қырыққабат жемейді. Ешкі — бәрінің ортасында, сондықтан оны бірінші!'}},
+  {lv:1,v:null,
+   q:{ru:'Бай спрашивает: «Что тяжелее — килограмм пуха или килограмм железа?»',kz:'Бай сұрайды: «Не ауыр — бір келі мамық па, әлде бір келі темір ме?»'},
+   o:{ru:['Пух','Железо','Одинаково'],kz:['Мамық','Темір','Бірдей']},a:2,
+   h:{ru:'Прочитай вопрос ещё раз, медленно. Сколько весит каждое?',kz:'Сұрақты баяу тағы бір оқы. Әрқайсысы қанша тартады?'},
+   e:{ru:'И то и другое весит 1 килограмм! Бай хотел подловить, но Алдар слушает внимательно.',kz:'Екеуі де 1 келі тартады! Бай қақпан құрғысы келді, бірақ Алдар мұқият тыңдайды.'}},
+  {lv:1,v:{t:'28'},
+   q:{ru:'Сколько месяцев в году имеют 28 дней?',kz:'Жылдың неше айында 28 күн бар?'},
+   o:['1','6','12'],a:2,
+   h:{ru:'Есть ли месяц, в котором нет 28-го числа?',kz:'28-і жоқ ай бар ма?'},
+   e:{ru:'Во всех 12 месяцах есть 28 дней! Просто в некоторых дней ещё больше. Хитрый вопрос в стиле Алдара.',kz:'Барлық 12 айда 28 күн бар! Кейбірінде одан да көп. Алдарша айлалы сұрақ.'}},
+  {lv:1,v:null,
+   q:{ru:'Позавчера был понедельник. Какой день сегодня?',kz:'Алдыңғы күні дүйсенбі болды. Бүгін қай күн?'},
+   o:{ru:['Вторник','Среда','Четверг'],kz:['Сейсенбі','Сәрсенбі','Бейсенбі']},a:1,
+   h:{ru:'Позавчера — это два дня назад. Шагни от понедельника на два дня вперёд.',kz:'Алдыңғы күн — екі күн бұрын. Дүйсенбіден екі күн алға жүр.'},
+   e:{ru:'Понедельник → вторник (вчера) → среда (сегодня).',kz:'Дүйсенбі → сейсенбі (кеше) → сәрсенбі (бүгін).'}}
+ ]
+};
+let aTab=0, aI=[0,0], aS=null; const aDone=[new Set(),new Set()];
+const aList=()=>aTab===0?AQ.math:AQ.logic;
+
+function aldarFig(){
+  let s=person({robe:'#5F8040',trim:'#C9A867',kind:'aldar'});
+  s+=`<path d="M-21,-68 l9,-1 l1,9 l-9,1 Z" fill="#C46A3A" ${SW(1.5)}/><path d="M-19,-66 l5,5 M-14,-66 l-5,5" stroke="${C.ink}" stroke-width="1"/>
+   <path d="M11,-38 l10,0 l1,9 l-10,0 Z" fill="#D9A53A" ${SW(1.5)}/>
+   <ellipse cx="5.5" cy="-100" rx="3.3" ry="3.7" fill="${C.skin}"/><path d="M2.4,-99.6 q3.1,-2.6 6.2,0" stroke="${C.ink}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+   <ellipse cx="0" cy="-90" rx="5.6" ry="2.9" fill="${C.skin}"/><path d="M-4,-91 Q2,-86.5 8,-93" stroke="${C.ink}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+   <path d="M-16,-109 C-14,-128 -6,-137 0,-137 C6,-137 14,-128 16,-109 Z" fill="#F4F0E6" ${SW(2)}/>
+   <path d="M-6,-131 Q0,-121 6,-131" fill="none" stroke="#C9A867" stroke-width="1.6"/>
+   <path d="M-18,-107 L-16,-116 L-1,-114 L-1,-107 Z M18,-107 L16,-116 L1,-114 L1,-107 Z" fill="${C.ink}"/>`;
+  return s;
+}
+function aVis(v,ok){
+  const cx=535,cy=205;let s='';
+  if(!v){
+    s+=[[-60,30],[-20,40],[20,34],[60,42],[-40,0],[0,10],[40,4]].map(([x,y])=>aCoin(cx+x,cy+y+20,22)).join('');
+    s+=`<text x="${cx}" y="${cy-30}" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="96" fill="${C.redD}">?</text>`;
+  } else if(typeof v==='object'){
+    s+=`<text x="${cx}" y="${cy+22}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="${v.t.length>12?44:72}" fill="${C.ink}" style="white-space:pre">${v.t}</text>`;
+  } else {
+    const tk=Array.from(v),n=tk.length,per=n>5?Math.ceil(n/2):n,rows=Math.ceil(n/per),gap=Math.min(82,380/per);
+    tk.forEach((k,i)=>{
+      const row=Math.floor(i/per),col=i%per,inRow=Math.min(per,n-row*per);
+      const x=cx+(col-(inRow-1)/2)*gap,y=cy+(row-(rows-1)/2)*96;
+      if(k==='C')s+=aCoin(x,y,28);
+      else if(k==='Y')s+=yurt(x,y+40,.62,i%2===1);
+      else s+=`<text x="${x}" y="${y+24}" text-anchor="middle" font-size="64">${k}</text>`;
+    });
+  }
+  return s+(ok?`<polygon class="burst" points="${starPts(cx+170,cy-110,34,15)}" fill="${C.goldL}" ${SW(2.5)}/>`:'');
+}
+function aCoin(x,y,r){return `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.goldL}" ${SW(2.5)}/><circle cx="${x}" cy="${y}" r="${r*.68}" fill="none" stroke="${C.gold}" stroke-width="2.5"/><rect x="${x-r*.18}" y="${y-r*.18}" width="${r*.36}" height="${r*.36}" fill="none" stroke="${C.ink}" stroke-width="2"/>`;}
+function aScene(z,ok){
+  let s=land('day')+cloud(140,70,.6)+cloud(700,60,.5);
+  s+=G(150,432,1.3,aldarFig());
+  s+=`<rect x="308" y="44" width="454" height="330" rx="22" fill="${C.ink}" opacity=".25" transform="translate(4,6)"/>
+   <rect x="308" y="44" width="454" height="330" rx="22" fill="${C.cream}" stroke="${ok?C.gold:C.ink}" stroke-width="${ok?6:3}"/>
+   <rect x="322" y="58" width="426" height="302" rx="14" fill="none" stroke="${C.gold}" stroke-width="2" stroke-dasharray="4 5"/>`;
+  s+=aVis(z.v,ok);
+  return svg(s,t().aTitle);
+}
+function renderAldar(){
+  app.innerHTML=`<div class="spread"><div class="scene" id="aScene"></div><section class="page paper" aria-live="polite" id="apage"></section></div>`;
+  startAld();
+}
+function startAld(){aS={ok:false,msg:'',hint:false};fillAld();}
+function fillAld(){
+  const T_=t(),list=aList(),i=aI[aTab],z=list[i],op=Array.isArray(z.o)?z.o:z.o[L];
+  $('aScene').innerHTML=aScene(z,aS.ok);
+  $('apage').innerHTML=`<div class="head"><div class="meta">${T_.aLead}</div></div><h1>${T_.aTitle}</h1>
+   <div class="tabs" role="tablist" style="border:0;padding:0">${T_.aTabs.map((x,k)=>`<button type="button" data-at="${k}" ${k===aTab?'aria-current="true"':''}>${x}</button>`).join('')}</div>
+   ${aldRow(list,i)}
+   <div class="row" style="gap:10px"><span class="chip">${T_.lvl[z.lv]}</span><span class="who" style="margin:0">${T_.aldWho}</span></div>
+   <div class="tale" style="font-size:1.14rem"><p>${z.q[L]}</p></div>
+   <div class="opts">${op.map((o,k)=>`<button type="button" class="btn${aS.ok&&k===z.a?' ok':''}" data-o="${k}" ${aS.ok?'aria-disabled="true"':''}>${o}</button>`).join('')}</div>
+   <div class="msg" id="msg">${aS.msg}</div>
+   ${aS.hint&&!aS.ok?`<p class="lead" style="font-weight:700;color:var(--indigo)">💡 ${z.h[L]}</p>`:''}
+   ${aS.ok?`<p class="lead">${z.e[L]}</p>${feelHTML('done')}`:''}
+   <div class="row">${!aS.ok&&!aS.hint?`<button type="button" class="btn btn-sm" id="aHint">💡 ${T_.hint}</button>`:''}
+   ${i<list.length-1?`<button type="button" class="btn btn-red btn-sm" id="aNext">${T_.aNext}</button>`:''}</div>`;
+  const pg=$('apage');
+  pg.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{aTab=+b.dataset.at;startAld();});
+  pg.querySelectorAll('[data-aq]').forEach(b=>b.onclick=()=>{aI[aTab]=+b.dataset.aq;startAld();});
+  pg.querySelector('.opts').onclick=e=>{
+    const b=e.target.closest('[data-o]');if(!b||aS.ok)return;
+    if(+b.dataset.o===z.a){aS.ok=true;aS.msg=T_.aOk;aDone[aTab].add(i);saveAld();step();fillAld();}
+    else{aS.msg=T_.aWrong;aS.hint=true;fillAld();const m=$('msg');m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');}
+  };
+  if($('aHint'))$('aHint').onclick=()=>{aS.hint=true;fillAld();};
+  if($('aNext'))$('aNext').onclick=()=>{aI[aTab]++;startAld();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});};
+}
+
+/* ================= методика: шах и мат, сарбаз, защита, названия ================= */
+Object.assign(T.ru,{
+  pawnStraight:'Прямо сарбаз не бьёт — только наискосок!',ownPiece:'Здесь стоит свой. На своих вставать нельзя: перепрыгни!',
+  captured:'Есть! Сарбаз бьёт наискосок.',ateRook:'Башня попалась! Напала и сама попалась.',promoted:'Сарбаз дошёл до края и стал ханшей!',
+  phaseOk:'Хан спасён! Теперь следующий способ.',right:'Верно!',takeTumar:'Забрать тұмар',realL:'По-шахматному:',
+  needCheck:'Ещё не знаешь, что такое шах и мат? Сначала пройди урок «Шах и мат».',openCheck:'Открыть урок',
+  orderWhy:'Почему начинаем с башни, а не с сарбаза? У башни самый простой ход: только прямо. Сарбаз (пешка) по правилам самый сложный: ходит прямо, а бьёт наискосок, первый ход делает на две клетки, а на краю доски превращается. Поэтому он идёт ближе к концу, когда дети уже уверенно двигают фигуры. Сказочные имена помогают запомнить фигуры, а на каждом уроке ребёнок видит и настоящее шахматное название, чтобы легко перейти в шахматный кружок.'
+});
+Object.assign(T.kz,{
+  pawnStraight:'Сарбаз тура жемейді — тек қиғаш!',ownPiece:'Бұл жерде өзіміздікі тұр. Өз фигураңның орнына тұруға болмайды: үстінен секір!',
+  captured:'Жедің! Сарбаз қиғаш жейді.',ateRook:'Мұнара ұсталды! Шабуылдап келіп, өзі ұсталды.',promoted:'Сарбаз шетке жетіп, ханым болды!',
+  phaseOk:'Хан құтқарылды! Енді келесі тәсіл.',right:'Дұрыс!',takeTumar:'Тұмарды алу',realL:'Шахматта:',
+  needCheck:'Шах пен мат деген не екенін әлі білмейсің бе? Алдымен «Шах пен мат» сабағын өт.',openCheck:'Сабақты ашу',
+  orderWhy:'Неге сарбаздан емес, мұнарадан бастаймыз? Мұнараның жүрісі ең қарапайым: тек тік. Ал сарбаз (пешка) ереже бойынша ең күрделі: тура жүреді, бірақ қиғаш соғады, алғашқы жүрісі екі шаршы, тақта шетінде басқа фигураға айналады. Сондықтан ол балалар фигураларды сенімді жүргізе бастағанда, соңына қарай келеді. Ертегі атаулары фигураларды есте сақтауға көмектеседі, ал әр сабақта бала нағыз шахмат атауын да көреді — шахмат үйірмесіне өту оңай болады.'
+});
+const INTL={rook:'Rook',bishop:'Bishop',queen:'Queen',king:'King',knight:'Knight',pawn:'Pawn'};
+const CHECK_I=LESSONS.findIndex(l=>l.id==='check');
+PIECE.check={art:()=>person(as(WHITE,{kind:'khan',elder:true})),k:1};
+PHYS.check={ru:'Игра «Шах!»: ведущий-башня показывает рукой на одного ребёнка-хана и говорит «Шах!». Хан быстро делает шаг в сторону, и все хлопают. Потом ведущим становится другой ребёнок.',
+            kz:'«Шах!» ойыны: жүргізуші-мұнара бір бала-ханды қолымен көрсетіп, «Шах!» дейді. Хан тез бір қадам бүйірге басады, бәрі қол соғады. Сосын басқа бала жүргізуші болады.'};
+TEACH.push({real:{ru:'Шах и мат',kz:'Шах пен мат'},
+  goal:{ru:'Шах — нападение на короля. Три защиты: уйти, закрыться, взять нападающего. Мат — шах, от которого нет защиты: партия окончена. Пат — королю не напали, но ходить некуда: ничья.',kz:'Шах — патшаға шабуыл. Үш қорғаныс: кету, жабылу, шабуыл жасағанды алу. Мат — қорғанысы жоқ шах: партия бітті. Пат — патшаға шабуыл жоқ, бірақ жүретін жер жоқ: тең ойын.'},
+  phys:{ru:'Игра «Шах!»: ведущий говорит «Шах!» и показывает на хана, хан отступает на шаг.',kz:'«Шах!» ойыны: жүргізуші «Шах!» деп ханды көрсетеді, хан бір қадам шегінеді.'}});
+GROUP.push(null);
+STOPS.push([236,236]);
+/* почему это мат — объяснение после каждой задачи */
+const WHY=[
+ {ru:'Башня напала на хана по линии — это шах. Уйти хан не может: впереди его же сарбазы, а клетки сбоку тоже на линии башни. Закрыться нечем, съесть башню нельзя. Мат!',
+  kz:'Мұнара ханға сызық бойымен шабуыл жасады — бұл шах. Хан кете алмайды: алдында өз сарбаздары, ал бүйірдегі шаршылар да мұнараның сызығында. Жабылатын ешкім жоқ, мұнараны жеуге болмайды. Мат!'},
+ {ru:'Ханша напала по линии — это шах. Соседняя клетка тоже на линии ханши, а клетки снизу сторожит белый хан. Спастись некуда — мат! Если бы ханша встала в другое место, чёрный хан нашёл бы свободную клетку. Тогда был бы просто шах, а не мат.',
+  kz:'Ханым сызық бойымен шабуыл жасады — бұл шах. Көрші шаршы да ханымның сызығында, ал төменгі шаршыларды ақ хан күзетіп тұр. Құтылатын жер жоқ — мат! Егер ханым басқа жерге тұрса, қара хан бос шаршы табар еді. Онда бұл мат емес, жай шах болар еді.'},
+ {ru:'Тайбурыл напал на хана прыжком — это шах. От прыжка не закроешься: Тайбурыл перепрыгивает всех. А уйти хану некуда, вокруг стоят его же друзья. Мат!',
+  kz:'Тайбурыл ханға секіріспен шабуыл жасады — бұл шах. Секірістен жабыла алмайсың: Тайбурыл бәрінің үстінен секіреді. Ал ханның қашатын жері жоқ, айналасында өз достары тұр. Мат!'},
+ {ru:'Ханша напала вплотную — это шах. Хан хотел бы её съесть, но нельзя: ханшу защищает лучник. Если хан съест ханшу, лучник сразу нападёт на него, а хану вставать под удар нельзя. Уйти тоже некуда — мат!',
+  kz:'Ханым тап жанынан шабуыл жасады — бұл шах. Хан оны жегісі келеді, бірақ болмайды: ханымды садақшы қорғап тұр. Хан ханымды жесе, садақшы бірден оған шабуыл жасайды, ал ханға соққы астына тұруға болмайды. Қашатын жер де жоқ — мат!'},
+ {ru:'Одна башня не пускает хана вниз, вторая напала сверху — это шах. Все клетки рядом с ханом под ударом, закрыться нечем. Мат!',
+  kz:'Бір мұнара ханды төмен жібермейді, екіншісі жоғарыдан шабуыл жасады — бұл шах. Ханның жанындағы барлық шаршы соққы астында, жабылатын ешкім жоқ. Мат!'}
+];
+PUZ.forEach((z,i)=>{z.why=WHY[i];});
+
+/* ================= две тропы: шахматы и Алдар Көсе; легенды; курс математики ================= */
+Object.assign(T.ru,{
+  homeT:'Во что сегодня играем?',homeLead:'Выбери тропу. Передумаешь — кнопка «Сменить тропу» всегда наверху.',
+  hChessT:'Шахматы с Тайбурылом',hChessD:'Қобыланды и его конь учат, как ходят фигуры. 9 уроков, задачи и легенды.',
+  hAldT:'Математика и логика с Алдаром Көсе',hAldD:'Алдар Көсе снова обхитрил бая, и каждый раз с помощью счёта. 8 сказок с задачками.',
+  hAge:'5–10 лет',hGo:'Начать',
+  navHome:'Сменить тропу',navLeg:'Легенды',navAmap:'Тропа Алдара',navTrain:'Тренажёр',
+  coachK:'Ведёт Қобыланды батыр',coachE:'Ведёт Ер Төстік со своим беркутом',coachSub:'Повторяйте за мной!',
+  promoQ:'Сарбаз дошёл до края! Кем он станет?',
+  legT:'Легенды шахматной степи',legTabs:['Сказки о правилах','Шахмат аңыздары'],hlegLead:'Это было на самом деле: настоящие партии и рекорды. Қобыланды пересказывает их по-своему.',srcL:'Откуда история:',legLead:'Короткие сказки о хитрых правилах: как сарбаз становится ханшей, что такое вечный шах и когда мат невозможен.',
+  legOpen:'Читать',legRead:'Прочитано ✓',legPage:(i,n)=>`Легенда · ${i} из ${n}`,legBack:'✕ К легендам',legDone:'Дочитали',
+  promoPick:'Нажми, кем станет сарбаз:',
+  amapT:'Тропа Алдара Көсе',amapLead:'Восемь сказок про Алдара и жадного бая. В каждой Алдар пускает в ход новый приём счёта.',
+  aLessonOf:(i,n)=>`Сказка ${i} из ${n}`,aSteps:['Сказка','Физминутка','Задачи'],toTasks:'К задачам →',toAmap:'✕ К тропе',
+  aNextTask:'Следующая задача →',aFinish:'Получить тұмар',aDoneH:'Ура!',aDoneT:n=>`Сказка «${n}» пройдена`,
+  aDoneP:'Алдар доволен: бай опять остался ни с чем.',toTrail:'К тропе',nextTale:'Следующая сказка'
+});
+Object.assign(T.kz,{
+  homeT:'Бүгін не ойнаймыз?',homeLead:'Соқпақты таңда. Ойың өзгерсе, жоғарыда «Соқпақты ауыстыру» батырмасы бар.',
+  hChessT:'Тайбурылмен шахмат',hChessD:'Қобыланды мен оның тұлпары фигуралардың қалай жүретінін үйретеді. 9 сабақ, есептер мен аңыздар.',
+  hAldT:'Алдар Көсемен математика және логика',hAldD:'Алдар Көсе байды тағы алдады, әр жолы санаудың арқасында. Есептері бар 8 ертегі.',
+  hAge:'5–10 жас',hGo:'Бастау',
+  navHome:'Соқпақты ауыстыру',navLeg:'Аңыздар',navAmap:'Алдар соқпағы',navTrain:'Жаттықтырғыш',
+  coachK:'Жүргізеді: Қобыланды батыр',coachE:'Жүргізеді: Ер Төстік пен оның бүркіті',coachSub:'Менің артымнан қайталаңдар!',
+  promoQ:'Сарбаз шетке жетті! Ол кім болады?',
+  legT:'Шахмат даласының аңыздары',legTabs:['Ереже ертегілері','Шахмат аңыздары'],hlegLead:'Бұлар шынымен болған: нағыз партиялар мен рекордтар. Қобыланды оларды өзінше айтып береді.',srcL:'Оқиға қайдан:',legLead:'Айлалы ережелер туралы қысқа ертегілер: сарбаз қалай ханымға айналады, мәңгі шах деген не және мат қою қашан мүмкін емес.',
+  legOpen:'Оқу',legRead:'Оқылды ✓',legPage:(i,n)=>`Аңыз · ${i}/${n}`,legBack:'✕ Аңыздарға',legDone:'Оқып шықтық',
+  promoPick:'Сарбаз кім болатынын бас:',
+  amapT:'Алдар Көсенің соқпағы',amapLead:'Алдар мен сараң бай туралы сегіз ертегі. Әрқайсысында Алдар санаудың жаңа тәсілін қолданады.',
+  aLessonOf:(i,n)=>`Ертегі · ${i}/${n}`,aSteps:['Ертегі','Сергіту сәті','Есептер'],toTasks:'Есептерге →',toAmap:'✕ Соқпаққа',
+  aNextTask:'Келесі есеп →',aFinish:'Тұмарды алу',aDoneH:'Алақай!',aDoneT:n=>`Сен «${n}» ертегісін өттің`,
+  aDoneP:'Алдар риза: бай тағы құр алақан қалды.',toTrail:'Соқпаққа',nextTale:'Келесі ертегі'
+});
+ICONS.home=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3 M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ICONS.leg=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z M12 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+ICONS.amap=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c0-6 14-4 14-10 0-3-3-5-6-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/><circle cx="5" cy="20" r="2" fill="currentColor"/><path d="M13 2l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* --- тропа (режим) --- */
+let mode=null;
+try{const m=localStorage.getItem('tb-mode');if(m==='chess'||m==='aldar')mode=m;}catch(e){}
+const setMode=m=>{mode=m;try{localStorage.setItem('tb-mode',m);}catch(e){}};
+const ALDAR_VIEWS=['amap','alesson','aldar'];
+if(!location.hash)view=mode==='aldar'?'amap':mode==='chess'?'map':'home';
+const ERT={robe:'#2C6E8E',trim:C.gold,kind:'ert'};
+function eagle(){
+  const S=SW(1.8);
+  return `<path d="M-4,-2 L-11,15 L5,15 L6,-2 Z" fill="#4A3322" ${S}/>
+  <path d="M-12,-30 C-15,-12 -6,0 4,0 C14,-2 16,-16 10,-30 C6,-39 -8,-39 -12,-30 Z" fill="#7A5230" ${S}/>
+  <path d="M0,-28 C6,-22 8,-10 4,-2 C2,-10 0,-18 0,-28 Z" fill="#A87B4C"/>
+  <path d="M-12,-28 C-19,-13 -12,3 3,4 C-4,-8 -6,-20 -12,-28 Z" fill="#5E3E22" ${S}/>
+  <path d="M-11,-20 q4,4 3,9 M-12,-12 q4,4 4,8" fill="none" stroke="#7A5230" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="2" cy="-38" r="8.5" fill="#C99A5B" ${S}/>
+  <path d="M9,-41 C15,-41 16,-34 11.5,-33 L9.5,-36 Z" fill="#E3B23C" ${SW(1.4)}/>
+  <circle cx="5" cy="-40.5" r="1.7" fill="${C.ink}"/><circle cx="5.5" cy="-41.1" r=".55" fill="#fff"/>
+  <path d="M1,-44.5 q3,-1.5 6,0" fill="none" stroke="${C.ink}" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M-3,0 l-2,4 M0,0 l0,4.5 M3,0 l2,4" stroke="#E3B23C" stroke-width="2" stroke-linecap="round"/>`;
+}
+function ertFig(){
+  const r=ERT.robe,d='M17,-80 C26,-86 32,-96 34,-103';
+  return person(as(ERT,{armR:false}))
+   +`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${r}" stroke-width="9.5" stroke-linecap="round"/>
+   <path d="M32.2,-99 L34.4,-104.6" stroke="${ERT.trim}" stroke-width="10.5"/>
+   <ellipse cx="35.5" cy="-109" rx="7.5" ry="6.5" fill="#6B4A2A" ${SW(2)}/>
+   <g transform="translate(37,-114)">${eagle()}</g>`;
+}
+
+function navItems(T_){
+  if(view==='home')return [];
+  const it=mode==='aldar'?[['amap',T_.navAmap,ICONS.amap],['tasks',T_.navTasks,ICONS.ald]]
+    :[['map',T_.navMap,ICONS.map],['tumar',T_.navTumar,ICONS.tumar],['tasks',T_.navTasks,ICONS.trial],['legends',T_.navLeg,ICONS.leg],['teacher',T_.navTeach,ICONS.teach]];
+  it.push(['home',T_.navHome,ICONS.home]);
+  return it;
+}
+
+/* --- стартовый экран --- */
+function homeChessSVG(){
+  return land('day')+sun(670,92,30)+cloud(160,86,.8)+cloud(470,64,.6)+yurt(110,352,.6,false)+yurt(700,350,.6,true)
+    +G(410,432,2.3,horse(TAI,rider()))+flowers([[60,430],[740,434,1]]);
+}
+function homeAldarSVG(){
+  let s=land('day')+cloud(130,76,.7)+cloud(640,60,.5);
+  s+=`<g><path d="M452,330 L452,410 M708,330 L708,410" stroke="${C.wood}" stroke-width="10" stroke-linecap="round"/>
+   <rect x="420" y="96" width="320" height="240" rx="16" fill="${C.wood}" ${SW(3)}/>
+   <rect x="436" y="112" width="288" height="208" rx="10" fill="#2F4A3A" ${SW(2)}/>
+   <text x="580" y="170" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="40" fill="${C.cream}">3 + 2 = 5</text>
+   <text x="580" y="228" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="40" fill="${C.goldL}">6 : 2 = 3</text>
+   <text x="580" y="290" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="40" fill="${C.cream}">2 · 4 · 6 · ?</text></g>`;
+  s+=aCoin(300,410,16)+aCoin(336,416,16)+aCoin(318,394,16);
+  s+=G(190,432,1.75,aldarFig());
+  return s;
+}
+function renderHome(){
+  const T_=t();
+  app.innerHTML=`<div class="home paper">${whoBar('kid')}<div><h1>${T_.homeT}</h1><p class="lead" style="margin-top:6px">${T_.homeLead}</p></div>
+   ${korBanner(T_)}
+   <div class="home-cards">
+    <article class="hcard"><div class="hscene">${svg(homeChessSVG(),T_.hChessT)}</div>
+     <div class="hbody"><span class="chip">${T_.hAge}</span><h2>${T_.hChessT}</h2><p>${T_.hChessD}</p><button type="button" class="btn btn-red" data-m="chess">${T_.hGo} →</button></div></article>
+    <article class="hcard"><div class="hscene">${svg(homeAldarSVG(),T_.hAldT)}</div>
+     <div class="hbody"><span class="chip">${T_.hAge}</span><h2>${T_.hAldT}</h2><p>${T_.hAldD}</p><button type="button" class="btn btn-red" data-m="aldar">${T_.hGo} →</button></div></article>
+    <article class="hcard"><div class="hscene">${svg(homeTasksSVG(),T_.hTasksT)}</div>
+     <div class="hbody"><span class="chip">${T_.hTasksAge}</span><h2>${T_.hTasksT}</h2><p>${T_.hTasksD}</p><button type="button" class="btn btn-red" data-m="tasks">${T_.hGo} →</button></div></article>
+   </div></div>`;
+  $('toKor').onclick=()=>{view='korkyt';render();window.scrollTo({top:0});};
+  app.querySelector('.home-cards').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(m==='tasks')view='tasks';else{setMode(m);view=m==='aldar'?'amap':'map';}render();window.scrollTo({top:0});};
+}
+
+/* --- физминутку ведёт герой --- */
+function coachHTML(){
+  const T_=t(),ert=view==='alesson';
+  return `<div class="coach"><svg viewBox="${ert?'-30 -170 92 98':'-36 -160 72 86'}" aria-hidden="true">${ert?ertFig():person(KOB)}</svg><div><b>${ert?T_.coachE:T_.coachK}</b><span>${T_.coachSub}</span></div></div>`;
+}
+
+/* --- сарбаз выбирает, кем стать --- */
+const PROMO=[['queen',{ru:'Ханшей',kz:'Ханым'},{ru:'Сарбаз стал ханшей!',kz:'Сарбаз ханым болды!'}],
+  ['rook',{ru:'Башней',kz:'Мұнара'},{ru:'Сарбаз стал башней!',kz:'Сарбаз мұнара болды!'}],
+  ['bishop',{ru:'Лучником',kz:'Садақшы'},{ru:'Сарбаз стал лучником!',kz:'Сарбаз садақшы болды!'}],
+  ['knight',{ru:'Тайбурылом',kz:'Тайбурыл'},{ru:'Сарбаз стал Тайбурылом!',kz:'Сарбаз Тайбурыл болды!'}]];
+function showPromo(){
+  const T_=t(),msg=$('msg');if(!msg||!G_)return;
+  msg.innerHTML=`${T_.promoQ}<div class="opts" style="margin-top:8px">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm" data-pk="${k}">${n[L]}</button>`).join('')}</div>`;
+  msg.querySelector('.opts').onclick=e=>{
+    const b=e.target.closest('[data-pk]');if(!b||G_.promoted)return;
+    const pr=PROMO.find(x=>x[0]===b.dataset.pk);
+    G_.promoted=true;G_.promoKind=pr[0];redrawBoard();
+    const x=BX+G_.pos[0]*G_.c+G_.c/2,y=BY+G_.pos[1]*G_.c+G_.c/2;
+    $('fx').innerHTML=`<polygon class="burst" points="${starPts(x,y,G_.c*.36,G_.c*.16)}" fill="${C.goldL}" ${SW(2)}/>`;
+    msg.textContent=pr[2][L];
+    setTimeout(phaseDone,RM?50:1400);
+  };
+}
+(()=>{const pw=LESSONS.find(l=>l.id==='pawn');
+  pw.task={ru:'Чёрный сарбаз загородил дорогу. Сбей другого наискосок, доведи своего сарбаза до края и выбери, кем он станет!',kz:'Қара сарбаз жолды бөгеп тұр. Екіншісін қиғаш жеп, өз сарбазыңды шетке жеткіз де, кім болатынын таңда!'};
+  pw.outro={ru:'Сарбаз ходит прямо, а бьёт наискосок. На краю доски он может стать кем угодно, кроме хана.',kz:'Сарбаз тура жүреді, ал қиғаш жейді. Тақтаның шетінде ол кез келген фигураға айнала алады, тек хан бола алмайды.'};})();
+
+/* --- легенды шахматной степи --- */
+const LEG=[
+ {id:'promo',icon:'pawn',name:{ru:'Мечта сарбаза',kz:'Сарбаздың арманы'},sub:{ru:'Кем может стать сарбаз на краю доски',kz:'Тақта шетінде сарбаз кім бола алады'},
+  pages:[
+   {pos:'wpe5 wkc1 bkh5',marks:[['e6','ok'],['e7','ok'],['e8','ok']],
+    t:{ru:'Жил-был маленький сарбаз. Он шагал только вперёд и всё время мечтал: «Вот дойду до края степи — и стану кем захочу!»',kz:'Ертеде кішкентай сарбаз болыпты. Ол тек алға жүріп, үнемі армандайтын: «Даланың шетіне жетсем — қалағаныма айналамын!»'},
+    q:{ru:['Куда может ходить сарбаз?','Только вперёд. Назад сарбазы не ходят!'],kz:['Сарбаз қайда жүре алады?','Тек алға. Сарбаздар артқа жүрмейді!']}},
+   {pos:'wpe7 wkc1 bkh5',act:'promo',marks:[['e8','ok']],
+    t:{ru:'И вот сарбаз дошёл до края! Теперь он может стать ханшей, башней, лучником или Тайбурылом. Только ханом стать нельзя: хан у аула один.',kz:'Міне, сарбаз шетке жетті! Енді ол ханым, мұнара, садақшы немесе Тайбурыл бола алады. Тек хан бола алмайды: ауылдың ханы біреу.'},
+    q:{ru:['Почему чаще всего сарбаз становится ханшей?','Потому что ханша самая сильная: она ходит и как башня, и как лучник.'],kz:['Неге сарбаз көбінесе ханым болады?','Өйткені ханым ең күшті: ол мұнарадай да, садақшыдай да жүреді.']}},
+   {pos:'wqe8 wkc1 bkh5',
+    t:{ru:'Вот так маленький сарбаз стал ханшей. Поэтому сарбазов зря не отдают: любой из них может однажды дойти до края.',kz:'Осылай кішкентай сарбаз ханымға айналды. Сондықтан сарбаздарды бекер бермейді: кез келгені бір күні шетке жетуі мүмкін.'},
+    q:{ru:['Сколько сарбазов у каждого аула?','Восемь! И каждый может стать ханшей.'],kz:['Әр ауылда неше сарбаз бар?','Сегіз! Әрқайсысы ханым бола алады.']}}]},
+ {id:'perpetual',icon:'queen',name:{ru:'Вечный шах',kz:'Мәңгі шах'},sub:{ru:'Как одна ханша спасла аул от поражения',kz:'Бір ханым ауылды жеңілістен қалай құтқарды'},
+  pages:[
+   {pos:'wka1 wpa2 wpb2 wqf8 bkh8 bph6 bpg7 bqc3 bre2',marks:[['h8','atk'],['h7','ok']],
+    t:{ru:'Однажды белый аул попал в беду: у чёрных было большое войско, а у белых — одна ханша. «Проиграем!» — испугались белые. Но ханша не растерялась: «Я не дам чёрному хану покоя!» Шах! Хану пришлось отойти в сторону.',kz:'Бірде ақ ауыл қиын жағдайға тап болды: қараларда үлкен әскер бар, ал ақтарда — бір ғана ханым. «Жеңілеміз!» — деп қорықты ақтар. Бірақ ханым сасқан жоқ: «Қара ханға тыныштық бермеймін!» — деді. Шах! Хан бір жаққа шегінуге мәжбүр болды.'},
+    q:{ru:['Как хан спасся от шаха?','Он отошёл на соседнюю клетку.'],kz:['Хан шахтан қалай құтылды?','Ол көрші шаршыға шегінді.']}},
+   {pos:'wka1 wpa2 wpb2 wqf5 bkh7 bph6 bpg7 bqc3 bre2',marks:[['h7','atk'],['h8','ok']],
+    t:{ru:'А ханша снова: шах! Хан вернулся назад. Ханша опять: шах! Хан снова отошёл. Так они бегали туда-сюда, а чёрное войско не успевало сделать ни одного хода.',kz:'Ал ханым тағы: шах! Хан артқа оралды. Ханым тағы да: шах! Хан қайта шегінді. Олар осылай әрі-бері жүгірді, ал қара әскер бірде-бір жүріс жасай алмады.'},
+    q:{ru:['Почему чёрные не могли напасть?','Каждый раз им приходилось спасать хана от шаха.'],kz:['Неге қаралар шабуыл жасай алмады?','Әр жолы оларға ханды шахтан құтқару керек болды.']}},
+   {pos:'wka1 wpa2 wpb2 wqf8 bkh8 bph6 bpg7 bqc3 bre2',marks:[['h8','atk']],
+    t:{ru:'Тогда пришёл аксакал и сказал: «Одно и то же повторилось три раза. Значит — ничья, мир!» Это называется вечный шах. Белые были почти проиграны, а ушли с ничьей.',kz:'Сонда ақсақал келіп: «Бір нәрсе үш рет қайталанды. Демек — тең ойын, татулық!» — деді. Мұны мәңгі шах дейді. Ақтар жеңілуге шақ қалған еді, бірақ тең ойынмен шықты.'},
+    q:{ru:['Когда партия с вечным шахом заканчивается ничьей?','Когда одна и та же позиция повторится три раза.'],kz:['Мәңгі шахпен партия қашан тең аяқталады?','Бір позиция үш рет қайталанғанда.']}}]},
+ {id:'bare',icon:'king',name:{ru:'Одни ханы',kz:'Жалғыз хандар'},sub:{ru:'Что будет, если остались только два хана',kz:'Тек екі хан қалса не болады'},
+  pages:[
+   {pos:'wke4 bke6',marks:[['d5','x'],['e5','x'],['f5','x']],
+    t:{ru:'После долгой битвы на доске остались только два хана — белый и чёрный. Все воины ушли домой. Ханы посмотрели друг на друга…',kz:'Ұзақ шайқастан кейін тақтада тек екі хан қалды — ақ пен қара. Барлық жауынгер үйіне кетті. Хандар бір-біріне қарады...'},
+    q:{ru:['Может ли хан подойти вплотную к другому хану?','Нет! Клетки рядом с чужим ханом под ударом, туда вставать нельзя.'],kz:['Хан басқа ханның тап жанына бара ала ма?','Жоқ! Басқа ханның жанындағы шаршылар соққы астында, онда тұруға болмайды.']}},
+   {pos:'wke4 bke6',marks:[['d5','x'],['e5','x'],['f5','x']],
+    t:{ru:'Хан ходит только на одну клетку. Одному хану никак не поставить мат другому: напасть он не может, а помощников не осталось.',kz:'Хан тек бір шаршы жүреді. Бір хан екіншісіне ешқалай мат қоя алмайды: шабуыл жасай алмайды, ал көмекшілері қалмады.'},
+    q:{ru:['Почему хан не может напасть на другого хана?','Для этого ему пришлось бы встать рядом, а это запрещено.'],kz:['Неге хан басқа ханға шабуыл жасай алмайды?','Ол үшін оның жанына тұру керек, ал бұл тыйым салынған.']}},
+   {pos:'wke4 bke6',
+    t:{ru:'«Раз никто не может победить, давайте жить в мире», — сказали ханы, пожали друг другу руки и сказали «рахмет». Когда остаются одни ханы — это ничья.',kz:'«Ешкім жеңе алмайтын болса, татулықта өмір сүрейік», — деді хандар, қол алысып, «рахмет» айтты. Тек хандар қалса — бұл тең ойын.'},
+    q:{ru:['Чем заканчивается партия, если остались только два хана?','Ничьей!'],kz:['Тек екі хан қалса, партия немен аяқталады?','Тең ойынмен!']}}]},
+ {id:'nomate',icon:'bishop',name:{ru:'Когда мат невозможен',kz:'Мат мүмкін болмағанда'},sub:{ru:'Почему хану с одним лучником не победить',kz:'Неге бір садақшысы бар хан жеңе алмайды'},
+  pages:[
+   {pos:'wkf6 wbd5 bkh8',marks:[['h7','ok']],
+    t:{ru:'В одной битве у белых остались только хан и лучник, а у чёрных — один хан. «Сейчас поставим мат!» — решили белые. Но лучник ходит только по клеткам одного цвета, и чёрный хан всё время убегает на другие.',kz:'Бір шайқаста ақтарда тек хан мен садақшы қалды, ал қараларда — жалғыз хан. «Қазір мат қоямыз!» — деп шешті ақтар. Бірақ садақшы тек бір түсті шаршылармен жүреді, ал қара хан үнемі басқаларына қашып кетеді.'},
+    q:{ru:['Почему лучнику трудно поймать хана?','Он ходит только по клеткам одного цвета, а хан может встать на любую.'],kz:['Неге садақшыға ханды ұстау қиын?','Ол тек бір түсті шаршылармен жүреді, ал хан кез келгеніне тұра алады.']}},
+   {pos:'wkf6 wng5 bkh8',marks:[['g8','ok']],
+    t:{ru:'То же самое с Тайбурылом: хан и один Тайбурыл тоже не могут поставить мат. Сил слишком мало. Шахматисты так и говорят: «недостаточно материала» — и это ничья.',kz:'Тайбурылмен де солай: хан мен бір Тайбурыл да мат қоя алмайды. Күш тым аз. Шахматшылар мұны «материал жеткіліксіз» дейді — бұл тең ойын.'},
+    q:{ru:['Хватит ли сил у хана с одним Тайбурылом, чтобы поставить мат?','Нет. Это ничья.'],kz:['Хан мен бір Тайбурылдың мат қоюға күші жете ме?','Жоқ. Бұл тең ойын.']}},
+   {pos:'wkg6 wra8 bkh8',marks:[['h8','atk']],
+    t:{ru:'А вот башня — другое дело! Хан и башня вместе ставят мат одинокому хану. С ханшей тоже получится. Запомни: хан с лучником или хан с Тайбурылом — ничья, а хан с башней или хан с ханшей могут победить.',kz:'Ал мұнара — басқа әңгіме! Хан мен мұнара бірге жалғыз ханға мат қояды. Ханыммен де болады. Есте сақта: хан мен садақшы немесе хан мен Тайбурыл — тең ойын, ал хан мен мұнара немесе хан мен ханым жеңе алады.'},
+    q:{ru:['Кто вместе со своим ханом может поставить мат одинокому хану: лучник или башня?','Башня! С одним лучником мат невозможен.'],kz:['Өз ханымен бірге жалғыз ханға кім мат қоя алады: садақшы ма, мұнара ма?','Мұнара! Бір садақшымен мат қою мүмкін емес.']}}]}
+];
+const HLEG=[
+ {id:'kingwalk',icon:'king',src:{ru:'Партия Шорт — Тимман, Тильбург, 1991. Схемы на доске упрощены.',kz:'Шорт — Тимман партиясы, Тильбург, 1991. Тақтадағы сызбалар жеңілдетілген.'},
+  name:{ru:'Хан, который сам пошёл в бой',kz:'Шайқасқа өзі шыққан хан'},sub:{ru:'Найджел Шорт, 1991',kz:'Найджел Шорт, 1991'},
+  pages:[
+   {pos:'wkh2 bkh8',marks:[['g3','ok'],['f4','ok'],['g5','ok'],['h6','ok']],
+    t:{ru:'Обычно хана прячут за спинами воинов: он самый главный, и его нужно беречь. Но в 1991 году в городе Тильбург английский шахматист Найджел Шорт сделал удивительное: его белый хан сам отправился в поход через доску!',kz:'Әдетте ханды жауынгерлердің артына жасырады: ол ең басты, оны қорғау керек. Бірақ 1991 жылы Тильбург қаласында ағылшын шахматшысы Найджел Шорт таңғаларлық іс жасады: оның ақ ханы өзі тақта бойымен жорыққа шықты!'},
+    q:{ru:['Почему обычно хана прячут?','Потому что если хану поставят мат, партия проиграна.'],kz:['Неге әдетте ханды жасырады?','Өйткені ханға мат қойылса, партия жеңіледі.']}},
+   {pos:'wkg5 bkh8',marks:[['h2','ok'],['g3','ok'],['f4','ok'],['h6','ok']],
+    t:{ru:'Шаг за шагом хан прошёл по клеткам h2, g3, f4, g5. Чёрные фигуры были связаны и не могли его остановить. Хан шёл к клетке h6, чтобы помочь своей ханше поставить мат.',kz:'Хан қадам сайын h2, g3, f4, g5 шаршыларынан өтті. Қара фигуралар байланып қалған еді, оны тоқтата алмады. Хан ханымына мат қоюға көмектесу үшін h6 шаршысына бет алды.'},
+    q:{ru:['Зачем хан пошёл вперёд?','Чтобы помочь ханше поставить мат.'],kz:['Хан неге алға жүрді?','Ханымға мат қоюға көмектесу үшін.']}},
+   {pos:'wkg5 bkh8',marks:[['h6','ok']],
+    t:{ru:'Соперник, нидерландский гроссмейстер Ян Тимман, не смог спастись, и белые победили. Эта партия стала одной из самых известных в истории шахмат. Выходит, когда фигур на доске мало, хан и сам может пойти в бой.',kz:'Қарсыласы, нидерландтық гроссмейстер Ян Тимман құтыла алмады, ақтар жеңді. Бұл партия шахмат тарихындағы ең әйгілі партиялардың біріне айналды. Демек, тақтада фигуралар аз болса, хан да шайқасқа шыға алады.'},
+    q:{ru:['Может ли хан помогать в атаке?','Да! Когда на доске мало фигур, хан — сильный боец.'],kz:['Хан шабуылға көмектесе ала ма?','Иә! Тақтада фигуралар аз болғанда, хан — мықты жауынгер.']}}]},
+ {id:'checks74',icon:'queen',src:{ru:'Ребичкова — Ворацова, первенство Чехии среди девочек до 16 лет, 1995 (по сборнику рекордов Тима Краббе). Схемы на доске упрощены.',kz:'Ребичкова — Ворацова, Чехияның 16 жасқа дейінгі қыздар чемпионаты, 1995 (Тим Краббенің рекордтар жинағы бойынша). Тақтадағы сызбалар жеңілдетілген.'},
+  name:{ru:'74 шаха подряд',kz:'Қатарынан 74 шах'},sub:{ru:'Рекорд девочек из Чехии, 1995',kz:'Чехиялық қыздардың рекорды, 1995'},
+  pages:[
+   {pos:'wkg1 bqd4 bkg8',marks:[['g1','atk']],
+    t:{ru:'В 1995 году в Чехии проходил чемпионат для девочек до 16 лет. В одной партии у чёрных была ханша, и она начала объявлять шахи белому хану.',kz:'1995 жылы Чехияда 16 жасқа дейінгі қыздар арасында чемпионат өтті. Бір партияда қараларда ханым бар еді, ол ақ ханға шах жариялай бастады.'},
+    q:{ru:['Что должен сделать хан, когда ему объявили шах?','Спастись: уйти, закрыться или съесть того, кто напал.'],kz:['Ханға шах жарияланса, ол не істеуі керек?','Құтылу: кету, жабылу немесе шабуыл жасағанды жеу.']}},
+   {pos:'wkh2 bqf4 bkg8',marks:[['h2','atk'],['g1','ok']],
+    t:{ru:'Шах! Хан уходит. Шах! Хан снова уходит. Шах, шах, шах… Чёрная ханша объявила 74 шаха подряд! Эту партию Тим Краббе, который собирает шахматные рекорды, записал в свою коллекцию.',kz:'Шах! Хан кетеді. Шах! Хан тағы кетеді. Шах, шах, шах... Қара ханым қатарынан 74 шах жариялады! Шахмат рекордтарын жинайтын Тим Краббе бұл партияны өз жинағына енгізді.'},
+    q:{ru:['Кто объявил 74 шаха подряд?','Чёрная ханша — самая сильная фигура.'],kz:['Қатарынан 74 шахты кім жариялады?','Қара ханым — ең күшті фигура.']}},
+   {pos:'wkg1 bqd4 bkg8',
+    t:{ru:'Обе девочки играли очень долго и не сдавались. Представь, сколько нужно терпения, чтобы 74 раза подряд найти шах. И чтобы 74 раза от него уйти!',kz:'Екі қыз да ұзақ ойнап, берілмеді. Қатарынан 74 рет шах табу үшін де, 74 рет одан құтылу үшін де қаншама шыдам керек!'},
+    q:{ru:['Что важнее в долгой партии: спешить или быть терпеливым?','Быть терпеливым и внимательно искать лучший ход.'],kz:['Ұзақ партияда не маңызды: асығу ма, шыдамды болу ма?','Шыдамды болып, ең жақсы жүрісті мұқият іздеу.']}}]},
+ {id:'checks141',icon:'rook',src:{ru:'Вегнер — Йонсен, Гаусдал, 1991 (по сборнику рекордов Тима Краббе). Схемы на доске упрощены.',kz:'Вегнер — Йонсен, Гаусдал, 1991 (Тим Краббенің рекордтар жинағы бойынша). Тақтадағы сызбалар жеңілдетілген.'},
+  name:{ru:'141 шах в одной партии',kz:'Бір партияда 141 шах'},sub:{ru:'Самая «шаховая» партия, 1991',kz:'Ең көп шахты партия, 1991'},
+  pages:[
+   {pos:'wqd5 wkg1 bqe4 bkg7',
+    t:{ru:'В 1991 году в норвежском городке Гаусдал двое шахматистов, Вегнер и Йонсен, сыграли очень-очень длинную партию — целых 200 ходов!',kz:'1991 жылы Норвегияның Гаусдал қалашығында Вегнер мен Йонсен деген екі шахматшы өте-өте ұзақ партия ойнады — 200 жүріс!'},
+    q:{ru:['Что больше: 200 ходов или 20 ходов?','200 — в десять раз больше!'],kz:['Қайсысы көп: 200 жүріс пе, 20 жүріс пе?','200 — он есе көп!']}},
+   {pos:'wqd7 wkg1 bqb4 bkg7',marks:[['g7','atk']],
+    t:{ru:'Ханши летали по доске и объявляли шахи то одному хану, то другому. Всего в партии был 141 шах, и 98 из них объявили белые. Это тоже рекорд из коллекции Краббе.',kz:'Ханымдар тақта бойымен ұшып, бірде бір ханға, бірде екіншісіне шах жариялады. Партияда барлығы 141 шах болды, оның 98-ін ақтар жариялады. Бұл да Краббе жинағындағы рекорд.'},
+    q:{ru:['Белые объявили 98 шахов из 141. Сколько объявили чёрные?','141 − 98 = 43. Хитрая задачка в стиле Алдара!'],kz:['141 шахтың 98-ін ақтар жариялады. Қаралар нешеуін жариялады?','141 − 98 = 43. Алдарша айлалы есеп!']}},
+   {pos:'wqd5 wkg1 bqe4 bkg7',
+    t:{ru:'200 ходов — это несколько часов за доской. Попробуй как-нибудь посчитать, сколько ходов длится твоя партия.',kz:'200 жүріс — тақта басында бірнеше сағат. Бір күні өз партияң неше жүріске созылатынын санап көр.'},
+    q:{ru:['Чему учат такие долгие партии?','Терпению и выдержке.'],kz:['Мұндай ұзақ партиялар неге үйретеді?','Шыдамдылық пен төзімділікке.']}}]}
+];
+let legSet=0;
+const LSET=()=>legSet?HLEG:LEG;
+let legI=0,legP=0,legPromo=null; const legDone=new Set();
+try{const a=JSON.parse(localStorage.getItem('tb-leg')||'[]');if(Array.isArray(a))a.forEach(x=>{if(LEG.some(l=>l.id===x)||HLEG.some(l=>l.id===x))legDone.add(x);});}catch(e){}
+const saveLeg=()=>{try{localStorage.setItem('tb-leg',JSON.stringify([...legDone]));}catch(e){}};
+const PROMO_T={queen:'Q',rook:'R',bishop:'B',knight:'N'};
+function renderLegends(){
+  const T_=t();
+  const LS=LSET();
+  app.innerHTML=`<div class="sheet paper"><h1>${T_.legT}</h1>
+   <div class="tabs" role="tablist">${T_.legTabs.map((x,i)=>`<button type="button" role="tab" data-ls="${i}" ${i===legSet?'aria-current="true" aria-selected="true"':'aria-selected="false"'}>${x}</button>`).join('')}</div>
+   <p class="lead">${legSet?T_.hlegLead:T_.legLead}</p>
+   <div class="lgrid">${LS.map((lg,i)=>{const d=legDone.has(lg.id);
+     return `<button type="button" class="lcard ${d?'done':''}" data-l="${i}"><svg viewBox="-46 -212 92 218" aria-hidden="true">${PIECE[lg.icon].art()}</svg><b>${i+1}. ${lg.name[L]}</b><small>${lg.sub[L]}</small><span class="lst">${d?T_.legRead:T_.legOpen+' →'}</span></button>`;}).join('')}</div></div>`;
+  app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-ls]');if(b){legSet=+b.dataset.ls;renderLegends();}};
+  app.querySelector('.lgrid').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;legI=+b.dataset.l;legP=0;legPromo=null;view='legend';render();window.scrollTo({top:0});};
+}
+function drawLegBoard(){
+  const pg=LSET()[legI].pages[legP],c=TB.s/8;
+  let pcs=P_(pg.pos);
+  if(pg.act==='promo'&&legPromo){pcs=pcs.filter(p=>p.t!=='P');const [cc,r]=sq('e8');pcs.push({t:PROMO_T[legPromo],w:true,c:cc,r});}
+  $('pcs').innerHTML=pcs.slice().sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
+  $('hl').innerHTML=(pg.marks||[]).map(([s2,k])=>{const [cc,r]=sq(s2),x=TB.x+cc*c,y=TB.y+r*c;
+    if(k==='atk')return `<rect x="${x+2}" y="${y+2}" width="${c-4}" height="${c-4}" rx="4" fill="#E0584A" fill-opacity=".5" stroke="${C.red}" stroke-width="3"/>`;
+    if(k==='x')return `<rect x="${x+3}" y="${y+3}" width="${c-6}" height="${c-6}" rx="5" fill="#E0584A" fill-opacity=".3" stroke="${C.red}" stroke-width="2.5"/><path d="M${x+c/2-8},${y+c/2-8} l16,16 M${x+c/2+8},${y+c/2-8} l-16,16" stroke="${C.red}" stroke-width="4" stroke-linecap="round"/>`;
+    return `<circle cx="${x+c/2}" cy="${y+c/2}" r="${c*.3}" fill="#7FD6C9" fill-opacity=".6" stroke="${C.teal}" stroke-width="3" stroke-dasharray="6 4"/>`;}).join('');
+  if(pg.act==='promo'&&legPromo){const [cc,r]=sq('e8');$('fx2').innerHTML=`<polygon class="burst" points="${starPts(TB.x+cc*c+c/2,TB.y+r*c+c/2,c*.4,c*.18)}" fill="${C.goldL}" ${SW(2)}/>`;}
+}
+function renderLegend(){
+  const T_=t(),lg=LSET()[legI],pg=lg.pages[legP],N=lg.pages.length,last=legP===N-1,q=pg.q[L];
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
+   <section class="page paper" aria-live="polite">
+    <div class="head">${medal(legI+1)}<div class="meta">${T_.legPage(legP+1,N)}</div><button type="button" class="btn btn-sm closeX" id="legClose">${T_.legBack}</button></div>
+    <h1>${lg.name[L]}</h1>
+    <div class="who">${T_.says}</div>
+    <div class="tale"><p>${pg.t[L]}</p></div>
+    ${pg.act==='promo'?`<div><p class="note" style="margin-bottom:8px">${T_.promoPick}</p><div class="opts" id="legPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm${legPromo===k?' btn-gold':''}" data-pk="${k}" aria-pressed="${legPromo===k}">${n[L]}</button>`).join('')}</div></div>`:''}
+    <div class="ask"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.asks}</b><span class="qtext">${q[0]}</span><br><button type="button" class="reveal" id="rev">${T_.ans}</button><span class="ans" id="ansT" hidden>${q[1]}</span></div></div>
+    ${last?`<div class="row"><button type="button" class="btn btn-red" id="legDone">${T_.legDone} ✓</button></div>`:''}
+    ${lg.src?`<p class="note">${T_.srcL} ${lg.src[L]}</p>`:''}
+    <nav class="pager"><button type="button" class="btn" id="lPrev" ${legP===0?'disabled':''}>${T_.prev}</button>
+     <div class="dots">${lg.pages.map((_,i)=>`<button type="button" class="dot" aria-label="${i+1}" ${i===legP?'aria-current="true"':''} data-p="${i}"></button>`).join('')}</div>
+     ${last?'':`<button type="button" class="btn btn-red" id="lNext">${T_.nextP}</button>`}</nav>
+   </section></div>`;
+  drawLegBoard();
+  $('legClose').onclick=()=>{view='legends';render();};
+  $('rev').onclick=()=>{$('ansT').hidden=false;$('rev').hidden=true;};
+  $('lPrev').onclick=()=>{if(legP>0){legP--;renderLegend();}};
+  if($('lNext'))$('lNext').onclick=()=>{legP++;renderLegend();};
+  app.querySelector('.dots').onclick=e=>{const b=e.target.closest('[data-p]');if(b){legP=+b.dataset.p;renderLegend();}};
+  if($('legPromo'))$('legPromo').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;legPromo=b.dataset.pk;renderLegend();};
+  if($('legDone'))$('legDone').onclick=()=>{const first=!legDone.has(lg.id);legDone.add(lg.id);saveLeg();if(first)step();view='legends';render();};
+}
+
+/* --- курс Алдара: 8 сказок с баем --- */
+const AT=(lv,v,q,o,a,h,e)=>({lv,v,q,o,a,h,e});
+const ALES=[
+ {id:'count',name:{ru:'Счёт: Алдар пасёт овец',kz:'Санау: Алдар қой бағады'},
+  pages:[{v:'🐑🐑🐑',t:{ru:'Жадный бай нанял Алдара пасти овец. «Каждый вечер пересчитывай! Если одной не хватит — не заплачу!» Алдар засмеялся: «Считать я умею лучше всех в степи».',kz:'Сараң бай Алдарды қой бағуға жалдады. «Әр кеш сайын санап шық! Біреуі жетпесе — ақы төлемеймін!» Алдар күлді: «Санауды далада менен жақсы ешкім білмейді».'}},
+         {v:'🐑🐑🐑🐑🐑',t:{ru:'Алдар считает так: каждую овцу трогает по одной и называет число. Один, два, три, четыре, пять! Главное — никого не пропустить и никого не посчитать два раза.',kz:'Алдар былай санайды: әр қойды бір-бірден ұстап, санын атайды. Бір, екі, үш, төрт, бес! Ең бастысы — ешкімді өткізіп алмау және ешкімді екі рет санамау.'}}],
+  phys:{ru:'Считаем вместе! Хлопните в ладоши десять раз и считайте вслух: раз, два, три… до десяти!',kz:'Бірге санайық! Алақандарыңды он рет соғып, дауыстап санаңдар: бір, екі, үш... онға дейін!'},
+  tasks:[AT(0,'🐑🐑🐑🐑🐑🐑🐑',{ru:'Сколько овец пригнал Алдар вечером?',kz:'Алдар кешке неше қой айдап әкелді?'},['6','7','8'],1,{ru:'Показывай пальцем на каждую овцу и считай по одной.',kz:'Әр қойды саусағыңмен көрсетіп, бір-бірден сана.'},{ru:'Семь овец! Все на месте, бай должен заплатить.',kz:'Жеті қой! Бәрі орнында, бай ақы төлеуі керек.'}),
+         AT(0,'CCCCCCCCC',{ru:'Бай заплатил Алдару монетами. Сколько монет?',kz:'Бай Алдарға тиынмен төледі. Неше тиын?'},['8','9','10'],1,{ru:'Считай по рядам: сначала верхний, потом нижний.',kz:'Қатармен сана: алдымен жоғарғысын, сосын төменгісін.'},{ru:'Девять монет: пять сверху и четыре снизу.',kz:'Тоғыз тиын: жоғарыда бес, төменде төрт.'})]},
+ {id:'compare',name:{ru:'Больше и меньше: два мешка',kz:'Көп пен аз: екі қап'},
+  pages:[{v:{t:'5   ?   8'},t:{ru:'Бай принёс два мешка: «В одном 5 монет, в другом 8. Выбирай любой, Алдар!» И подмигнул: он думал, что Алдар не умеет сравнивать.',kz:'Бай екі қап әкелді: «Біреуінде 5 тиын, екіншісінде 8. Қалағаныңды ал, Алдар!» — деп көзін қысты: ол Алдар салыстыра алмайды деп ойлады.'}},
+         {v:{t:'8 > 5'},t:{ru:'Алдар знает: чем дальше число при счёте, тем оно больше. 8 идёт после 5, значит 8 больше. Это записывают так: 8 > 5. Клювик знака всегда смотрит на меньшее число.',kz:'Алдар біледі: санағанда сан неғұрлым кейін келсе, соғұрлым үлкен. 8 саны 5-тен кейін келеді, демек 8 үлкен. Мұны былай жазады: 8 > 5. Белгінің тұмсығы әрқашан кіші санға қарайды.'}}],
+  phys:{ru:'«Большой!» — тянемся вверх на носочках. «Маленький!» — приседаем. Ещё раз, быстрее!',kz:'«Үлкен!» — аяқтың ұшына тұрып, жоғары созыламыз. «Кішкентай!» — отырамыз. Тағы бір рет, тезірек!'},
+  tasks:[AT(0,{t:'7   ?   4'},{ru:'Какой знак поставить между 7 и 4?',kz:'7 мен 4-тің арасына қай белгіні қою керек?'},['>','<','='],0,{ru:'Клювик смотрит на меньшее число. Какое меньше: 7 или 4?',kz:'Тұмсық кіші санға қарайды. Қайсысы кіші: 7 ме, 4 пе?'},{ru:'7 > 4: семь больше четырёх, клювик смотрит на 4.',kz:'7 > 4: жеті төрттен үлкен, тұмсық 4-ке қарайды.'}),
+         AT(0,'🐎🐎🐎🐑🐑🐑🐑🐑',{ru:'Кого у бая больше: коней или овец?',kz:'Байда кім көп: аттар ма, қойлар ма?'},{ru:['Коней','Овец','Поровну'],kz:['Аттар','Қойлар','Тең']},1,{ru:'Посчитай отдельно коней и овец.',kz:'Аттар мен қойларды бөлек сана.'},{ru:'Коней 3, овец 5. 5 > 3 — овец больше.',kz:'Ат 3, қой 5. 5 > 3 — қой көп.'})]},
+ {id:'add',name:{ru:'Сложение: монеты в кошель',kz:'Қосу: тиындар қалтаға'},
+  pages:[{v:'CCC',t:{ru:'Утром бай дал Алдару 3 монеты за работу. А вечером Алдар перехитрил бая в споре и получил ещё 2.',kz:'Таңертең бай Алдарға жұмысы үшін 3 тиын берді. Ал кешке Алдар дауда байды алдап, тағы 2 тиын алды.'}},
+         {v:{t:'3 + 2 = 5'},t:{ru:'Когда к одному добавляют другое, это сложение. Знак «плюс» похож на два скрещённых копья. 3 монеты плюс 2 монеты — получается 5. Можно досчитать: три… четыре, пять!',kz:'Біреуіне екіншісін қосқанда, бұл — қосу. «Қосу» белгісі айқасқан екі найзаға ұқсайды. 3 тиынға 2 тиынды қоссаң — 5 болады. Әрі қарай санауға болады: үш... төрт, бес!'}}],
+  phys:{ru:'«Плюс!» — шаг вперёд. «Ещё плюс!» — ещё шаг. И ещё! Сколько шагов сделали? Посчитайте вместе!',kz:'«Қосу!» — алға бір қадам. «Тағы қосу!» — тағы қадам. Және тағы! Неше қадам жасадық? Бірге санаңдар!'},
+  tasks:[AT(0,'CCCC',{ru:'У Алдара 4 монеты. Друг дал ему ещё 3. Сколько стало?',kz:'Алдарда 4 тиын бар. Досы тағы 3 берді. Неше болды?'},['6','7','8'],1,{ru:'Начни с 4 и досчитай ещё три: пять, шесть, семь.',kz:'4-тен бастап, тағы үшті сана: бес, алты, жеті.'},{ru:'4 + 3 = 7 монет.',kz:'4 + 3 = 7 тиын.'}),
+         AT(0,'🐑🐑🐑🐑🐑',{ru:'На лугу паслись 5 овец. Прибежали ещё 5. Сколько овец на лугу?',kz:'Шалғында 5 қой жайылып жүрді. Тағы 5 қой жүгіріп келді. Шалғында неше қой?'},['9','10','11'],1,{ru:'Пять и ещё пять — посчитай на пальцах двух рук.',kz:'Бес және тағы бес — екі қолыңның саусағымен сана.'},{ru:'5 + 5 = 10. Как пальцев на двух руках!',kz:'5 + 5 = 10. Екі қолдың саусағындай!'})]},
+ {id:'sub',name:{ru:'Вычитание: овцы убежали',kz:'Алу: қойлар қашып кетті'},
+  pages:[{v:'🐑🐑🐑🐑🐑',t:{ru:'Однажды Алдар задремал под деревом, а 3 овцы из 5 убежали за холм. Сколько осталось на лугу?',kz:'Бірде Алдар ағаштың түбінде мызғып кетті, ал 5 қойдың 3-еуі төбенің арғы жағына қашып кетті. Шалғында нешеуі қалды?'}},
+         {v:{t:'5 − 3 = 2'},t:{ru:'Когда что-то убирают, это вычитание. Знак «минус» — как прямая палка пастуха. Было 5, убежали 3, осталось 2. Проверка: 2 + 3 = 5 — все овцы снова вместе!',kz:'Бірдеңені алып тастағанда, бұл — алу. «Алу» белгісі — малшының түзу таяғындай. 5 болды, 3-еуі қашты, 2 қалды. Тексеру: 2 + 3 = 5 — барлық қой қайта бірге!'}}],
+  phys:{ru:'«Минус!» — шаг назад. Делаем три шага вперёд и один назад. Где мы теперь? А теперь два вперёд и два назад!',kz:'«Алу!» — артқа бір қадам. Алға үш қадам, артқа бір қадам жасаймыз. Енді қайдамыз? Ал енді алға екі, артқа екі!'},
+  tasks:[AQ.math[0],AQ.math[2]]},
+ {id:'mul',name:{ru:'Умножение: юрты в ауле',kz:'Көбейту: ауылдағы киіз үйлер'},
+  pages:[{v:'YYY',t:{ru:'В ауле у бая 3 юрты, и в каждой живут по 2 человека. Бай спросил: «Сколько людей кормить?» Алдар не стал считать каждого по одному.',kz:'Байдың ауылында 3 киіз үй бар, әрқайсысында 2 адамнан тұрады. Бай сұрады: «Қанша адамды тамақтандыру керек?» Алдар әрқайсысын бір-бірден санамады.'}},
+         {v:{t:'2 + 2 + 2 = 3 × 2'},t:{ru:'Если одно и то же число складывают много раз, это умножение. Три раза по два: 2 + 2 + 2 = 6. Короче записывают так: 3 × 2 = 6. Так быстрее, и Алдар это знает.',kz:'Бір санды көп рет қосқанда, бұл — көбейту. Екіден үш рет: 2 + 2 + 2 = 6. Қысқаша былай жазады: 3 × 2 = 6. Бұлай жылдамырақ, Алдар мұны біледі.'}}],
+  phys:{ru:'Прыгаем тройками: прыг-прыг-прыг — пауза! И так четыре раза. Сколько всего прыжков?',kz:'Үштен секіреміз: секір-секір-секір — үзіліс! Осылай төрт рет. Барлығы неше секіріс?'},
+  tasks:[AQ.math[5],AQ.math[4],AQ.math[6]]},
+ {id:'div',name:{ru:'Деление: делим поровну',kz:'Бөлу: тең бөлеміз'},
+  pages:[{v:'CCCCCC',t:{ru:'Алдар заработал 6 монет и решил честно поделиться с другом. Жадный бай нашёптывал: «Возьми себе 5, а ему дай 1!» Но Алдар так не делает.',kz:'Алдар 6 тиын тауып, досымен әділ бөлісуді шешті. Сараң бай: «Өзіңе 5-еуін ал, оған 1-еуін бер!» — деп сыбырлады. Бірақ Алдар олай істемейді.'}},
+         {v:{t:'6 : 2 = 3'},t:{ru:'Делить — значит раздавать поровну. Алдар раскладывает монеты по одной: себе, другу, себе, другу… У каждого по 3. Записывают так: 6 : 2 = 3.',kz:'Бөлу — тең таратып беру. Алдар тиындарды бір-бірден салады: өзіне, досына, өзіне, досына... Әрқайсысында 3-тен. Былай жазады: 6 : 2 = 3.'}}],
+  phys:{ru:'Встаньте парами! А теперь тройками! Ер Төстік проверяет: всем хватило пары? Кто остался один — машет рукой!',kz:'Жұп-жұбымен тұрыңдар! Енді үштен! Ер Төстік тексереді: бәріне жұп жетті ме? Жалғыз қалған — қол бұлғайды!'},
+  tasks:[AQ.math[1],AT(1,{t:'8 : 4 = ?'},{ru:'8 баурсаков разделили поровну между 4 детьми. Сколько баурсаков у каждого?',kz:'8 бауырсақты 4 балаға тең бөлді. Әрқайсысында неше бауырсақ?'},['2','3','4'],0,{ru:'Раздавай по одному каждому, пока баурсаки не закончатся.',kz:'Бауырсақ біткенше әрқайсысына бір-бірден тарат.'},{ru:'8 : 4 = 2. Каждому по два баурсака.',kz:'8 : 4 = 2. Әрқайсысына екі бауырсақтан.'})]},
+ {id:'pattern',name:{ru:'Узоры: караван Алдара',kz:'Өрнектер: Алдардың керуені'},
+  pages:[{v:'🐎🐑🐎🐑',t:{ru:'Бай задумал проверить Алдара: «Угадай, кто пойдёт дальше в моём караване!» А Алдар заметил секрет: всё повторяется.',kz:'Бай Алдарды тексергісі келді: «Керуенімде әрі қарай кім жүретінін тап!» Ал Алдар құпияны байқады: бәрі қайталанады.'}},
+         {v:{t:'2   4   6   8'},t:{ru:'Узор — это то, что повторяется по правилу. В караване: конь, овца, конь, овца. В числах тоже: 2, 4, 6, 8 — каждый раз плюс 2. Найди правило — и угадаешь, что дальше!',kz:'Өрнек — ереже бойынша қайталанатын нәрсе. Керуенде: ат, қой, ат, қой. Сандарда да: 2, 4, 6, 8 — әр жолы қосу 2. Ережені тап — әрі қарай не болатынын білесің!'}}],
+  phys:{ru:'Хлоп — топ — хлоп — топ… Продолжаем узор вместе! А теперь новый: хлоп-хлоп — топ, хлоп-хлоп — топ!',kz:'Шапалақ — тарс — шапалақ — тарс... Өрнекті бірге жалғастырамыз! Енді жаңасы: шапалақ-шапалақ — тарс, шапалақ-шапалақ — тарс!'},
+  tasks:[AQ.logic[1],AQ.math[3],AQ.math[7]]},
+ {id:'logic',name:{ru:'Логика: думай как Алдар',kz:'Логика: Алдарша ойла'},
+  pages:[{v:'YYY',t:{ru:'Алдара любят за смекалку: он никогда не спешит с ответом. Сначала думает, что известно, а потом отбрасывает лишнее.',kz:'Алдарды тапқырлығы үшін жақсы көреді: ол жауап беруге асықпайды. Алдымен не белгілі екенін ойлайды, сосын артығын алып тастайды.'}},
+         {v:null,t:{ru:'Секрет Алдара: прочитай вопрос медленно, найди подвох и проверь ответ. Бай любит вопросы с подвохом. Алдар их тоже любит, особенно отвечать на них.',kz:'Алдардың құпиясы: сұрақты баяу оқы, қулығын тап, жауабыңды тексер. Бай қулығы бар сұрақтарды жақсы көреді. Алдар да оларды жақсы көреді, әсіресе жауап бергенді.'}}],
+  phys:{ru:'Игра «Да — нет»: Ер Төстік говорит, а вы прыгаете, если это правда, и приседаете, если нет. «У коня четыре ноги!» «Орёл умеет плавать!» «Зимой идёт снег!»',kz:'«Иә — жоқ» ойыны: Ер Төстік айтады, шын болса — секіресіңдер, жоқ болса — отырасыңдар. «Аттың төрт аяғы бар!» «Бүркіт жүзе алады!» «Қыста қар жауады!»'},
+  tasks:[AQ.logic[0],AQ.logic[2],AQ.logic[4],AQ.logic[5]]}
+];
+let alc=0,alStep=0,alPage=0,alTask=0,alS={ok:false,msg:'',hint:false};
+const aprog=new Set();
+try{const a=JSON.parse(localStorage.getItem('tb-aprog')||'[]');if(Array.isArray(a))a.forEach(x=>{if(ALES.some(l=>l.id===x))aprog.add(x);});}catch(e){}
+const saveAprog=()=>{try{localStorage.setItem('tb-aprog',JSON.stringify([...aprog]));}catch(e){}};
+const aNext=()=>{const i=ALES.findIndex(l=>!aprog.has(l.id));return i<0?null:i;};
+function amapSVG(){
+  let s=land('day')+sun(700,70,26)+cloud(120,70,.7)+cloud(560,54,.5);
+  s+=`<path d="M452,330 L452,412 M708,330 L708,412" stroke="${C.wood}" stroke-width="10" stroke-linecap="round"/>
+   <rect x="420" y="100" width="320" height="236" rx="16" fill="${C.wood}" ${SW(3)}/>
+   <rect x="436" y="116" width="288" height="204" rx="10" fill="#2F4A3A" ${SW(2)}/>
+   <text x="580" y="168" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="34" fill="${C.cream}">1 · 2 · 3 · 4 · 5</text>
+   <text x="580" y="222" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="34" fill="${C.goldL}">3 + 2 = 5</text>
+   <text x="580" y="276" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="34" fill="${C.cream}">3 × 2 = 6</text>`;
+  s+=aCoin(330,412,15)+aCoin(362,418,15)+aCoin(346,397,15);
+  s+=G(190,432,1.75,aldarFig());
+  return s;
+}
+function renderAmap(){
+  const T_=t(),n=ALES.length,d=ALES.filter(l=>aprog.has(l.id)).length,nx=aNext();
+  app.innerHTML=`<div class="mapwrap"><div class="scene">${svg(amapSVG(),T_.amapT)}</div>
+   <aside class="side paper">
+    <h1>${T_.amapT}</h1>
+    <p class="tale" style="margin:0">${T_.amapLead}</p>
+    <div class="prog"><div class="bar"><span style="width:${d/n*100}%"></span></div><b style="font-variant-numeric:tabular-nums">${d}/${n}</b></div>
+    <p class="note" style="margin:0">${T_.pathMini(RANKS[rankIdx(path)][1],path)}</p>
+    <button type="button" class="pathlink" id="korLink">${T_.korLink}</button>
+    <ol class="lessons">${ALES.map((l,i)=>{const dn=aprog.has(l.id),now=i===nx;
+      return `<li><button type="button" data-a="${i}" class="${dn?'done':now?'now':''}"><span class="n">${i+1}</span>${l.name[L]}<span class="st">${dn?T_.done:now?T_.now:''}</span></button></li>`;}).join('')}</ol>
+    <div class="row" style="margin-top:auto"><button type="button" class="btn btn-red" id="aGo">${nx==null?T_.again:T_.go} →</button><button type="button" class="btn" id="aTrain">${T_.navTrain}</button></div>
+   </aside></div>`;
+  app.querySelector('.lessons').onclick=e=>{const b=e.target.closest('[data-a]');if(b)openAles(+b.dataset.a);};
+  $('aGo').onclick=()=>openAles(nx==null?0:nx);
+  $('aTrain').onclick=()=>{view='aldar';render();};
+  $('korLink').onclick=()=>{view='korkyt';render();};
+}
+function openAles(i){view='alesson';alc=i;alStep=0;alPage=0;alTask=0;alS={ok:false,msg:'',hint:false};render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
+function alScene(v,ok,ert){
+  let s=land('day')+cloud(140,70,.6)+cloud(700,60,.5);
+  s+=G(150,432,1.3,ert?ertFig():aldarFig());
+  s+=`<rect x="308" y="44" width="454" height="330" rx="22" fill="${C.ink}" opacity=".25" transform="translate(4,6)"/>
+   <rect x="308" y="44" width="454" height="330" rx="22" fill="${C.cream}" stroke="${ok?C.gold:C.ink}" stroke-width="${ok?6:3}"/>
+   <rect x="322" y="58" width="426" height="302" rx="14" fill="none" stroke="${C.gold}" stroke-width="2" stroke-dasharray="4 5"/>`;
+  s+=ert?`<text x="535" y="236" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="64" fill="${C.felt||C.red}">1 · 2 · 3!</text>`:aVis(v,ok);
+  return svg(s,t().amapT);
+}
+function renderAlesson(){
+  const T_=t(),Ls=ALES[alc],n=ALES.length;
+  let body='',v=null,ok=false;
+  if(alStep===0){
+    const pg=Ls.pages[alPage],lastP=alPage===Ls.pages.length-1;v=pg.v;
+    body=`<div class="who">${T_.aldWho}</div><div class="tale"><p>${pg.t[L]}</p></div>
+     <nav class="pager"><button type="button" class="btn" id="apPrev" ${alPage===0?'disabled':''}>${T_.prev}</button>
+      <div class="dots">${Ls.pages.map((_,i)=>`<button type="button" class="dot" aria-label="${i+1}" ${i===alPage?'aria-current="true"':''} data-ap="${i}"></button>`).join('')}</div>
+      ${lastP?`<button type="button" class="btn btn-red" data-ago="1">${T_.toPhys}</button>`:`<button type="button" class="btn btn-red" id="apNext">${T_.nextP}</button>`}</nav>`;
+  } else if(alStep===1){
+    body=physHTML(Ls.phys[L])+`<div class="row"><button type="button" class="btn btn-red" data-ago="2">${T_.toTasks}</button></div>`;
+  } else {
+    const z=Ls.tasks[alTask],op=Array.isArray(z.o)?z.o:z.o[L],lastT=alTask===Ls.tasks.length-1;v=z.v;ok=alS.ok;
+    body=`<div class="row" style="gap:6px">${Ls.tasks.map((_,i)=>`<span class="pzn ${i===alTask?'on':''} ${i<alTask||(i===alTask&&ok)?'ok':''}" style="display:grid;place-items:center">${i+1}</span>`).join('')}</div>
+     <div class="row" style="gap:10px"><span class="chip">${T_.lvl[z.lv]}</span><span class="who" style="margin:0">${T_.aldWho}</span></div>
+     <div class="tale" style="font-size:1.14rem"><p>${z.q[L]}</p></div>
+     <div class="opts" id="alOpts">${op.map((o,k)=>`<button type="button" class="btn${ok&&k===z.a?' ok':''}" data-o="${k}" ${ok?'aria-disabled="true"':''}>${o}</button>`).join('')}</div>
+     <div class="msg" id="msg">${alS.msg}</div>
+     ${alS.hint&&!ok?`<p class="lead" style="font-weight:700;color:var(--indigo)">💡 ${z.h[L]}</p>`:''}
+     ${ok?`<p class="lead">${z.e[L]}</p>${feelHTML('done')}`:''}
+     <div class="row">${!ok&&!alS.hint?`<button type="button" class="btn btn-sm" id="alHint">💡 ${T_.hint}</button>`:''}
+      ${ok?(lastT?`<button type="button" class="btn btn-red" id="alFinish">${T_.aFinish} →</button>`:`<button type="button" class="btn btn-red btn-sm" id="alNextT">${T_.aNextTask}</button>`):''}</div>`;
+  }
+  app.innerHTML=`<div class="spread"><div class="scene" id="aScene">${alScene(v,ok,alStep===1)}</div>
+   <section class="page paper" id="alpage" aria-live="polite">
+    <div class="head">${medal(alc+1)}<div class="meta">${T_.aLessonOf(alc+1,n)}</div><button type="button" class="btn btn-sm closeX" id="toAmap">${T_.toAmap}</button></div>
+    <h1>${Ls.name[L]}</h1>
+    <ol class="steps">${T_.aSteps.map((x,i)=>`<li><button type="button" data-ago="${i}" class="${i<alStep?'ok':''}" ${i===alStep?'aria-current="step"':''}><i>${i<alStep?'✓':i+1}</i>${x}</button></li>`).join('')}</ol>
+    ${body}
+   </section></div>`;
+  const pg=$('alpage');
+  pg.onclick=e=>{const b=e.target.closest('[data-ago]');if(b){clearTimers();alStep=+b.dataset.ago;renderAlesson();}};
+  $('toAmap').onclick=()=>{view='amap';render();};
+  if(alStep===0){
+    $('apPrev').onclick=()=>{if(alPage>0){alPage--;renderAlesson();}};
+    if($('apNext'))$('apNext').onclick=()=>{alPage++;renderAlesson();};
+    pg.querySelector('.dots').onclick=e=>{const b=e.target.closest('[data-ap]');if(b){e.stopPropagation();alPage=+b.dataset.ap;renderAlesson();}};
+  }
+  if(alStep===1)wirePhys();
+  if(alStep===2){
+    const z=Ls.tasks[alTask];
+    $('alOpts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||alS.ok)return;
+      if(+b.dataset.o===z.a){alS={ok:true,msg:T_.aOk,hint:alS.hint};renderAlesson();}
+      else{alS.msg=T_.aWrong;alS.hint=true;renderAlesson();const m=$('msg');m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');}};
+    if($('alHint'))$('alHint').onclick=()=>{alS.hint=true;renderAlesson();};
+    if($('alNextT'))$('alNextT').onclick=()=>{alTask++;alS={ok:false,msg:'',hint:false};renderAlesson();};
+    if($('alFinish'))$('alFinish').onclick=()=>aComplete(alc);
+  }
+}
+function aComplete(i){
+  const T_=t(),l=ALES[i],last=i===ALES.length-1;
+  if(!aprog.has(l.id)){aprog.add(l.id);saveAprog();}
+  step();
+  const ov=$('ov');
+  ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="aovh"><svg viewBox="-56 -150 112 156" aria-hidden="true" style="width:130px">${aldarFig()}</svg>
+    <h2 id="aovh">${T_.aDoneH}</h2><p><b>${T_.aDoneT(l.name[L])}</b></p><p>${T_.aDoneP}</p>${feelHTML('done')}
+    <div class="row" style="justify-content:center;margin-top:6px"><button type="button" class="btn" id="aovMap">${T_.toTrail}</button>
+    ${last?'':`<button type="button" class="btn btn-red" id="aovNext">${T_.nextTale} →</button>`}</div></div>`;
+  ov.hidden=false;
+  const close=()=>{ov.hidden=true;ov.innerHTML='';};
+  $('aovMap').onclick=()=>{close();view='amap';render();};
+  if($('aovNext')){$('aovNext').onclick=()=>{close();openAles(i+1);};$('aovNext').focus();} else $('aovMap').focus();
+}
+
+/* ================= Сказки Қорқыт ата: введение во вселенную Тайбурыла ================= */
+Object.assign(T.ru,{
+  kBanT:'Начни со сказок Қорқыт ата',kBanD:'Старый сказитель расскажет, откуда взялись шахматы и кто такие Қобыланды, Құртқа, Алдар Көсе, Ер Төстік и Кенжекей.',kBanGo:'Слушать',
+  korT:'Сказки Қорқыт ата',korLead:'Қорқыт ата играет на кобызе и знает все старые сказки. С него и начнём.',
+  korWho:'Рассказывает Қорқыт ата',korPage:(i,n)=>`Страница ${i} из ${n}`,korBack:'✕ К сказкам',korToHome:'← К тропам',korLink:'Сказки Қорқыт ата →',
+  korPages:n=>`${n} ${ruPl(n,'страница','страницы','страниц')}`
+});
+Object.assign(T.kz,{
+  kBanT:'Қорқыт ата ертегілерінен баста',kBanD:'Қарт жырау шахматтың қайдан шыққанын және Қобыланды, Құртқа, Алдар Көсе, Ер Төстік пен Кенжекейдің кім екенін айтып береді.',kBanGo:'Тыңдау',
+  korT:'Қорқыт ата ертегілері',korLead:'Қорқыт ата қобыз тартады, барлық көне ертегіні біледі. Содан бастайық.',
+  korWho:'Қорқыт ата айтады',korPage:(i,n)=>`Бет ${i}/${n}`,korBack:'✕ Ертегілерге',korToHome:'← Соқпақтарға',korLink:'Қорқыт ата ертегілері →',
+  korPages:n=>`${n} бет`
+});
+
+/* ---------- мелкие помощники ---------- */
+const LL=(ru,kz)=>L==='kz'?kz:ru;
+const TX=(x,y,s,fs,col,anc)=>`<text x="${x}" y="${y}" text-anchor="${anc||'middle'}" font-family="Nunito, sans-serif" font-weight="900" font-size="${fs}" fill="${col||C.ink}" stroke="#FFFDF6" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${s}</text>`;
+const note=(x,y,s,col)=>`<text x="${x}" y="${y}" font-family="Nunito, sans-serif" font-weight="900" font-size="${s}" fill="${col}" stroke="#FFFDF6" stroke-width="3" paint-order="stroke">♪</text>`;
+const wind=(x,y,s)=>G(x,y,s||1,`<path d="M0,0 C30,-10 50,8 80,-2 C96,-8 100,-24 88,-26 M10,18 C40,10 64,26 104,14" fill="none" stroke="#FFFDF6" stroke-width="4" stroke-linecap="round" opacity=".9"/>`);
+const arrowP=(d,col)=>`<path d="${d}" fill="none" stroke="${col||C.red}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10"/>`;
+const arrowH=(x,y,rot,col)=>`<path transform="translate(${x},${y}) rotate(${rot})" d="M-10,-9 L6,0 L-10,9 Z" fill="${col||C.red}" ${SW(1.5)}/>`;
+const shadow=(x,y,rx)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx*.16}" fill="${C.ink}" opacity=".18"/>`;
+function upArm(sx,robe,trim){
+  const d=`M${17*sx},-80 C${28*sx},-92 ${34*sx},-110 ${34*sx},-124`;
+  return `<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${robe}" stroke-width="9.5" stroke-linecap="round"/>
+   <path d="M${34*sx},-118 L${34*sx},-124" stroke="${trim}" stroke-width="10.5"/><ellipse cx="${34*sx}" cy="-130" rx="5.8" ry="6" fill="${C.skin}" ${SW(2)}/>`;
+}
+function kalpak(col){
+  return `<path d="M-16,-109 C-14,-128 -6,-137 0,-137 C6,-137 14,-128 16,-109 Z" fill="${col||'#F4F0E6'}" ${SW(2)}/>
+   <path d="M-6,-131 Q0,-121 6,-131" fill="none" stroke="${C.gold}" stroke-width="1.6"/>
+   <path d="M-18,-107 L-16,-116 L-1,-114 L-1,-107 Z M18,-107 L16,-116 L1,-114 L1,-107 Z" fill="${C.ink}"/>`;
+}
+const hair=girl=>{
+  const hc='#2B1A14';
+  if(!girl)return `<path d="M-16.5,-102 Q-17,-119 0,-120 Q17,-119 16.5,-102 Q9,-111 0,-110 Q-9,-111 -16.5,-102 Z" fill="${hc}"/>`;
+  let s=`<path d="M-17.4,-98 C-19,-116 -8,-121 0,-120 C8,-121 19,-116 17.4,-98 C15,-107 9,-112 1.5,-111.5 L0,-106 L-1.5,-111.5 C-9,-112 -15,-107 -17.4,-98 Z" fill="${hc}" stroke="${C.ink}" stroke-width="1.4" stroke-linejoin="round"/>
+   <path d="M-9,-116 q6,-3 11,-2" stroke="#fff" stroke-width="1.6" opacity=".3" fill="none" stroke-linecap="round"/>`;
+  [-1,1].forEach(sx=>{
+    for(let i=0;i<5;i++){const x=sx*(16.5+i*.7),y=-93+i*6.6;
+      s+=`<ellipse cx="${x}" cy="${y}" rx="3.6" ry="4" fill="${hc}" stroke="${C.ink}" stroke-width="1.2"/><path d="M${x-sx*3},${y-1.2} q${sx*3},2.6 ${sx*6},0" stroke="#5A3A2A" stroke-width="1" fill="none"/>`;}
+    const ex=sx*19.6,ey=-58.5;
+    s+=`<path d="M${ex-3.2},${ey} l6.4,0 l-1,3.6 l-4.4,0 Z" fill="${C.red}" stroke="${C.ink}" stroke-width="1"/>
+     <path d="M${ex-2.2},${ey+3.6} Q${ex},${ey+10} ${ex+2.2},${ey+3.6} Z" fill="${hc}" stroke="${C.ink}" stroke-width="1"/>`;
+  });
+  return s;
+};
+const kidFig=(robe,girl)=>G(0,0,.93,child(girl
+  ?{girl:true,style:'dress',top:robe,trim:C.goldL,under:'#FFFDF6',hair:'long',hairC:'#5A3424',hat:'band',hatC:robe===C.red?C.gold:C.red,expr:'smile',pose:'stand'}
+  :{style:'kamzol',top:robe,trim:C.goldL,under:'#FFFDF6',bottom:'#3A2E4A',hair:'short',expr:'smile',pose:'stand'}));
+/* женское лицо поверх person(): ресницы, губы, пряди */
+function fem(locks){
+  return `<ellipse cx="0" cy="-86.6" rx="6.2" ry="3.8" fill="${C.skin}"/>
+   <path d="M-4.2,-88 Q0,-84.2 4.2,-88 Q0,-86.8 -4.2,-88 Z" fill="#D0605A" stroke="${C.ink}" stroke-width="1" stroke-linejoin="round"/>
+   <path d="M-8.2,-101.8 l-2.6,-2.2 M-7,-102.9 l-1.3,-2.8 M8.2,-101.8 l2.6,-2.2 M7,-102.9 l1.3,-2.8" stroke="${C.ink}" stroke-width="1.4" stroke-linecap="round"/>`
+   +(locks?`<path d="M-15.5,-108 C-19.5,-100 -18.5,-90 -14.5,-83 L-12.4,-85.5 C-14.4,-93 -14.4,-101 -11.4,-108 Z M15.5,-108 C19.5,-100 18.5,-90 14.5,-83 L12.4,-85.5 C14.4,-93 14.4,-101 11.4,-108 Z" fill="#2B1A14" stroke="${C.ink}" stroke-width="1.2" stroke-linejoin="round"/>`:'');
+}
+const lady=o=>person(o)+fem(true);
+const man=(robe,hat)=>person({robe,trim:C.gold})+kalpak(hat);
+function womanFig(robe,trim){ /* жаулық-кимешек */
+  return `<path d="M-21,-98 C-24,-124 24,-124 21,-98 L22,-76 Q0,-68 -22,-76 Z" fill="#FFFDF6" ${SW(2)}/>`
+   +person({robe,trim:trim||C.gold,young:true})
+   +fem(false)+`<path d="M-17.5,-104 Q-19,-125 0,-127 Q19,-125 17.5,-104 Q0,-111 -17.5,-104 Z" fill="#FFFDF6" ${SW(2)}/><path d="M-15,-113 Q0,-118 15,-113" fill="none" stroke="${C.red}" stroke-width="2.5"/>`;
+}
+function dombra(){
+  return `<path d="M6,-40 L66,-118" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/><path d="M6,-40 L66,-118" stroke="${C.wood}" stroke-width="4" stroke-linecap="round"/>
+   <path d="M-8,-20 C-24,-28 -20,-54 0,-58 C18,-60 26,-40 14,-26 C6,-16 0,-14 -8,-20 Z" fill="#A86A34" ${SW(2.2)}/><circle cx="2" cy="-38" r="4" fill="${C.ink}"/>`;
+}
+function miniBoard(x,y,size,n,dark){
+  n=n||8;const c=size/n;let s=`<rect x="${x-5}" y="${y-5}" width="${size+10}" height="${size+10}" rx="4" fill="${C.wood}" ${SW(2.5)}/>`;
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)s+=`<rect x="${x+k*c}" y="${y+r*c}" width="${c}" height="${c}" fill="${(r+k)%2?(dark||'#B8783E'):'#F1DDAF'}"/>`;
+  return s+`<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="none" ${SW(1.5)}/>`;
+}
+function river(){
+  return `<path d="M0,326 C160,306 300,350 470,328 C620,308 720,334 800,322 L800,352 C720,364 620,338 470,360 C300,382 160,338 0,358 Z" fill="#5FA8C8" ${SW(2.5)}/>
+   <path d="M60,338 q20,-5 40,0 M300,350 q20,-5 40,0 M560,334 q20,-5 40,0 M700,340 q16,-4 32,0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
+}
+
+/* ---------- герои и звери ---------- */
+function kobyz(){
+  return `<path d="M-3.5,-56 L-4.5,-118 Q-4,-127 1,-129 Q7,-127 6,-118 L4.5,-56 Z" fill="${C.wood}" ${SW(2)}/>
+  <path d="M-14,-4 C-20,-22 -16,-48 0,-57 C16,-48 20,-22 14,-4 Q0,4 -14,-4 Z" fill="#8B5A2B" ${SW(2.2)}/>
+  <path d="M-12,-24 C-12,-12 -8,-6 0,-5 C8,-6 12,-12 12,-24 Q0,-30 -12,-24 Z" fill="#E8D5B0" ${SW(1.6)}/>
+  <path d="M-1.6,-118 L-1.6,-10 M1.6,-118 L1.6,-10" stroke="#F3E3C3" stroke-width="1"/>
+  ${horn(0,-41,.6,C.goldL,0)}`;
+}
+function korkytFig(noK){
+  return (noK?'':G(40,0,1,kobyz()))+person({robe:'#5B3F7A',trim:C.gold,elder:true})
+   +`<path d="M-16,-107 Q-14,-138 0,-145 Q14,-138 16,-107 Z" fill="#F4EEE0" ${SW(2)}/>
+   <path d="M-6,-131 Q-4,-122 -5,-112" stroke="#fff" stroke-width="2" opacity=".6" fill="none" stroke-linecap="round"/>
+   <path d="M-18,-105 L-16,-114 L-1,-112 L-1,-105 Z M18,-105 L16,-114 L1,-112 L1,-105 Z" fill="${C.ink}"/>
+   <path d="M-6,-135 Q0,-127 6,-135" fill="none" stroke="${C.gold}" stroke-width="1.8"/>`;
+}
+function baiFig(o){
+  o=o||{};const r=o.robe||'#7A2E5A',t=o.trim||C.gold;
+  const arm=sx=>{const d=`M${17*sx},-80 C${33*sx},-74 ${38*sx},-56 ${22*sx},-46`;
+    return `<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${r}" stroke-width="9.5" stroke-linecap="round"/><ellipse cx="${21*sx}" cy="-46" rx="6" ry="6" fill="${C.skin}" ${SW(2)}/>`;};
+  let s=person({robe:r,trim:t,armL:false,armR:false});
+  s+=`<path d="M-26,-70 C-40,-56 -40,-24 -28,-10 L28,-10 C40,-24 40,-56 26,-70 Z" fill="${r}" ${SW(2.5)}/>
+   <path d="M-8,-70 C-13,-50 -13,-26 -10,-10 L10,-10 C13,-26 13,-50 8,-70 Z" fill="#FFFDF6" ${SW(1.5)}/>
+   <path d="M-37,-38 Q0,-26 37,-38" fill="none" stroke="${C.ink}" stroke-width="10" stroke-linecap="round"/><path d="M-37,-38 Q0,-26 37,-38" fill="none" stroke="${t}" stroke-width="6.5" stroke-linecap="round"/>
+   <rect x="-5.5" y="-37" width="11" height="10" rx="2" fill="${C.goldL}" ${SW(1.5)}/>`+arm(-1)+arm(1);
+  if(o.laugh)s+=`<ellipse cx="-5.8" cy="-100" rx="3.4" ry="3.8" fill="${C.skin}"/><ellipse cx="5.8" cy="-100" rx="3.4" ry="3.8" fill="${C.skin}"/>
+   <path d="M-9,-99 q3.2,-3.4 6.4,0 M2.6,-99 q3.2,-3.4 6.4,0" stroke="${C.ink}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  s+=`<path d="M-1,-93.5 Q-8,-96 -13,-87 Q-9,-90.5 -1,-90.6 Z M1,-93.5 Q8,-96 13,-87 Q9,-90.5 1,-90.6 Z" fill="${C.ink}"/>
+   <path d="M-6,-86 Q0,-68 6,-86 Q0,-83 -6,-86 Z" fill="${C.ink}"/>
+   <path d="M-14,-110 Q-13,-136 0,-140 Q13,-136 14,-110 Z" fill="${r}" ${SW(2)}/><circle cx="0" cy="-141" r="3" fill="${C.goldL}" ${SW(1.2)}/>
+   <path d="M-21,-101 Q-23,-117 -14,-119 Q0,-124 14,-119 Q23,-117 21,-101 Q0,-108 -21,-101 Z" fill="#5A3A22" ${SW(2)}/>
+   <path d="M-15,-112 q2,-2.6 4,0 M-5,-115 q2,-2.6 4,0 M5,-115 q2,-2.6 4,0 M13,-112 q2,-2.6 4,0" stroke="#8A6040" stroke-width="1.4" fill="none"/>`;
+  return s;
+}
+function animal(k,o){
+  o=o||{};const goat=k==='kid'||k==='goat',small=k==='kid'||k==='lamb',thin=!!o.thin;
+  const wool=goat?(k==='kid'?'#EADFCB':'#D6C8AE'):'#F7F1E3',face=goat?'#8A6A4A':'#3A2E2A';
+  const rx=k==='ram'?32:24,ry=k==='ram'?19:(thin?11:15),by=k==='ram'?-34:-28;
+  let s=[-rx*.6,-rx*.3,rx*.35,rx*.62].map((x,i)=>`<path d="M${x},${by+ry-6} L${x+(i%2?1:-1)},-3" stroke="${C.ink}" stroke-width="${thin?3.6:4.6}" stroke-linecap="round"/><path d="M${x+(i%2?1:-1)-2.6},-3 h5.4 v3 h-5.4 Z" fill="${C.ink}"/>`).join('');
+  if(k==='ram')s+=`<path d="M${-rx+2},${by-4} C${-rx-16},${by-2} ${-rx-16},${by+20} ${-rx+4},${by+16} Z" fill="${wool}" ${SW(2)}/>`;
+  if(goat)s+=`<path d="M${-rx+3},${by-6} l-9,-12 l5,13 Z" fill="${wool}" ${SW(1.8)}/>`;
+  if(goat)s+=`<ellipse cx="0" cy="${by}" rx="${rx}" ry="${ry}" fill="${wool}" ${SW(2.2)}/>`;
+  else{
+    s+=`<ellipse cx="0" cy="${by}" rx="${rx}" ry="${ry}" fill="${wool}" ${SW(2.2)}/>`;
+    for(let i=0;i<7;i++){const a=Math.PI*(1.08+i*.14);s+=`<circle cx="${(Math.cos(a)*rx*.88).toFixed(1)}" cy="${(by+Math.sin(a)*ry*.85).toFixed(1)}" r="${ry*.42}" fill="${wool}" ${SW(1.8)}/>`;}
+    s+=`<ellipse cx="0" cy="${by+2}" rx="${rx-5}" ry="${ry-5}" fill="${wool}"/>`;
+  }
+  if(thin)s+=`<path d="M-6,${by-4} q-3,7 0,12 M2,${by-5} q-3,8 0,13 M10,${by-4} q-3,7 0,11" fill="none" stroke="#B9A98A" stroke-width="1.8" stroke-linecap="round"/>`;
+  const hx=rx+3,hy=by-ry+(o.sad?4:-4);
+  s+=`<g transform="translate(${hx},${hy}) rotate(${o.sad?40:20})">
+    <ellipse cx="-4" cy="-4" rx="${goat?4:5}" ry="${goat?9:7}" transform="rotate(${o.sad?60:-50})" fill="${face}" ${SW(1.6)}/>
+    <ellipse cx="4" cy="0" rx="${small?7:8.5}" ry="${small?9.5:11.5}" fill="${face}" ${SW(2)}/>
+    <circle cx="6.5" cy="-3" r="2.4" fill="#fff"/><circle cx="7" cy="-3" r="1.3" fill="${C.ink}"/>`;
+  if(k==='ram')s+=`<path d="M-2,-8 C-14,-14 -16,6 -4,6 C2,6 2,-2 -4,-2" fill="none" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/><path d="M-2,-8 C-14,-14 -16,6 -4,6 C2,6 2,-2 -4,-2" fill="none" stroke="#C9A36A" stroke-width="4" stroke-linecap="round"/>`;
+  if(k==='goat')s+=`<path d="M0,-10 C-4,-22 -12,-24 -16,-20" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><path d="M0,-10 C-4,-22 -12,-24 -16,-20" fill="none" stroke="#B9A98A" stroke-width="2.6" stroke-linecap="round"/>`;
+  if(goat)s+=`<path d="M4,10 l-2,8 l5,-6 Z" fill="${face}" ${SW(1.2)}/>`;
+  s+='</g>';
+  return G(0,0,small?.72:1,s);
+}
+function camel(pack){
+  const b='#C9A36A',S=SW(2.2);
+  let s=[-30,-18,22,34].map((x,i)=>`<path d="M${x},-60 L${x+(i%2?2:-2)},-24 L${x},-2" fill="none" stroke="${C.ink}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M${x},-60 L${x+(i%2?2:-2)},-24 L${x},-2" fill="none" stroke="${i%2?b:'#B08A52'}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  s+=`<circle cx="-16" cy="-86" r="16" fill="${b}" ${S}/><circle cx="16" cy="-86" r="16" fill="${b}" ${S}/>
+   <path d="M-44,-66 C-46,-82 -30,-88 0,-86 C30,-88 44,-82 44,-66 C44,-54 30,-50 0,-52 C-30,-50 -44,-54 -44,-66 Z" fill="${b}" ${S}/>
+   <path d="M-46,-70 q-10,10 -6,22" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/>
+   <path d="M36,-72 C52,-74 54,-100 64,-112" fill="none" stroke="${C.ink}" stroke-width="18" stroke-linecap="round"/><path d="M36,-72 C52,-74 54,-100 64,-112" fill="none" stroke="${b}" stroke-width="13" stroke-linecap="round"/>
+   <path d="M44,-80 q-4,6 -2,12 M50,-92 q-4,6 -2,12" fill="none" stroke="#9A7646" stroke-width="2.2" stroke-linecap="round"/>
+   <ellipse cx="72" cy="-114" rx="15" ry="9" fill="${b}" ${S}/><path d="M62,-122 l-3,-6 l6,2 Z" fill="${b}" ${SW(1.5)}/>
+   <circle cx="72" cy="-117" r="1.8" fill="${C.ink}"/><path d="M84,-110 q2,2 0,4" stroke="${C.ink}" stroke-width="1.5" fill="none"/>`;
+  if(pack)s+=`<path d="M-34,-92 Q0,-110 34,-92 L36,-64 Q0,-58 -36,-64 Z" fill="${C.red}" ${S}/>
+   <path d="M-30,-84 Q0,-98 30,-84" fill="none" stroke="${C.goldL}" stroke-width="3"/>${[-22,0,22].map(x=>horn(x,-74,.5,C.goldL,0)).join('')}
+   <rect x="-44" y="-74" width="16" height="24" rx="5" fill="${C.teal}" ${SW(2)}/><rect x="28" y="-74" width="16" height="24" rx="5" fill="${C.teal}" ${SW(2)}/>`;
+  return s;
+}
+function elephant(col){
+  const b=col||'#9C9AA8',S=SW(2.4);
+  let s=[-30,-12,16,32].map(x=>`<rect x="${x-8}" y="-40" width="16" height="40" rx="5" fill="${b}" ${S}/>`).join('');
+  s+=`<ellipse cx="0" cy="-58" rx="46" ry="32" fill="${b}" ${S}/>
+   <path d="M-46,-60 q-10,8 -8,20" fill="none" stroke="${C.ink}" stroke-width="2.5" stroke-linecap="round"/>
+   <circle cx="44" cy="-66" r="22" fill="${b}" ${S}/>
+   <path d="M58,-58 C70,-48 66,-22 72,-14 C76,-10 82,-12 80,-18" fill="none" stroke="${C.ink}" stroke-width="13" stroke-linecap="round"/><path d="M58,-58 C70,-48 66,-22 72,-14 C76,-10 82,-12 80,-18" fill="none" stroke="${b}" stroke-width="8.5" stroke-linecap="round"/>
+   <path d="M56,-52 q10,6 16,2" fill="none" stroke="#FFFDF6" stroke-width="5" stroke-linecap="round"/>
+   <ellipse cx="34" cy="-64" rx="13" ry="18" fill="#85839A" ${S}/>
+   <circle cx="52" cy="-72" r="2.4" fill="${C.ink}"/>`;
+  if(!col)s+=`<path d="M-26,-86 Q0,-98 26,-86 L28,-60 Q0,-54 -28,-60 Z" fill="${C.red}" ${S}/><path d="M-26,-62 Q0,-56 26,-62" fill="none" stroke="${C.goldL}" stroke-width="3"/>
+   <rect x="-16" y="-110" width="32" height="20" rx="4" fill="${C.gold}" ${S}/><path d="M-18,-110 Q0,-126 18,-110 Z" fill="${C.teal}" ${S}/>`;
+  return s;
+}
+function chariot(){
+  return `<path d="M-40,-30 L-40,-66 Q-20,-72 0,-66 L4,-30 Z" fill="${C.red}" ${SW(2.4)}/><path d="M-36,-58 L0,-58" stroke="${C.goldL}" stroke-width="3"/>
+   <path d="M4,-34 L58,-46" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/><path d="M4,-34 L58,-46" stroke="${C.wood}" stroke-width="3.5" stroke-linecap="round"/>
+   <circle cx="-18" cy="-26" r="25" fill="none" stroke="${C.ink}" stroke-width="9"/><circle cx="-18" cy="-26" r="25" fill="none" stroke="${C.wood}" stroke-width="5"/>
+   ${[0,45,90,135].map(a=>`<path d="M-18,-26 l${(25*Math.cos(a*Math.PI/180)).toFixed(1)},${(25*Math.sin(a*Math.PI/180)).toFixed(1)} M-18,-26 l${(-25*Math.cos(a*Math.PI/180)).toFixed(1)},${(-25*Math.sin(a*Math.PI/180)).toFixed(1)}" stroke="${C.ink}" stroke-width="2.5"/>`).join('')}
+   <circle cx="-18" cy="-26" r="5" fill="${C.goldL}" ${SW(1.5)}/>`;
+}
+function eagleFly(){
+  return `<path d="M-4,0 C-30,-30 -60,-30 -78,-14 C-60,-16 -46,-8 -40,2 C-30,-4 -16,0 -4,6 Z" fill="#6B4528" ${SW(2)}/>
+   <path d="M4,0 C30,-30 60,-30 78,-14 C60,-16 46,-8 40,2 C30,-4 16,0 4,6 Z" fill="#6B4528" ${SW(2)}/>
+   <path d="M-66,-16 l-4,8 M-56,-20 l-3,9 M66,-16 l4,8 M56,-20 l3,9" stroke="#A87B4C" stroke-width="2" stroke-linecap="round"/>
+   <ellipse cx="0" cy="4" rx="11" ry="16" fill="#7A5230" ${SW(2)}/><path d="M-7,18 L0,30 L7,18 Z" fill="#5E3E22" ${SW(1.8)}/>
+   <circle cx="0" cy="-12" r="8" fill="#C99A5B" ${SW(1.8)}/><path d="M6,-14 C12,-14 12,-7 8,-6 L6,-9 Z" fill="#E3B23C" ${SW(1.3)}/><circle cx="2.5" cy="-14" r="1.6" fill="${C.ink}"/>`;
+}
+function samrukBig(){
+  const S=SW(2.4);
+  const feather=(d,c)=>`<path d="${d}" fill="${c}" ${S}/>`;
+  let s=feather('M-20,20 C-60,50 -110,60 -150,40 C-110,40 -80,28 -40,6 Z',C.red)
+   +feather('M-10,26 C-40,70 -80,96 -120,94 C-84,82 -50,58 -26,18 Z',C.teal)
+   +feather('M0,28 C-6,80 -30,120 -60,134 C-40,110 -24,70 -14,24 Z',C.gold);
+  const wing=sx=>{const P=(x,y)=>`${(x*sx).toFixed(1)},${y}`;
+    const tr=[[190,-92],[168,-58],[140,-40],[110,-26],[80,-14],[50,-2],[22,8]];let d=`M${P(14,-22)} C${P(60,-70)} ${P(120,-104)} ${P(190,-92)}`;
+    for(let i=1;i<tr.length;i++){const [x0,y0]=tr[i-1],[x1,y1]=tr[i];d+=` Q${P((x0+x1)/2+6,(y0+y1)/2+22)} ${P(x1,y1)}`;}
+    let f='';for(let i=1;i<tr.length-1;i++){const [x,y]=tr[i];f+=`<path d="M${P(x,y)} L${P(x*.62,y*.62-26)}" stroke="#B8701E" stroke-width="2" stroke-linecap="round"/>`;}
+    return `<path d="${d} Z" fill="${C.gold}" ${S}/>`+f+`<path d="M${P(20,-26)} C${P(60,-62)} ${P(110,-84)} ${P(160,-86)}" fill="none" stroke="${C.goldL}" stroke-width="7" stroke-linecap="round"/>`
+     +`<path d="M${P(30,-30)} C${P(60,-52)} ${P(90,-64)} ${P(120,-66)}" fill="none" stroke="${C.red}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;};
+  s+=wing(-1)+wing(1)+`
+   <ellipse cx="0" cy="0" rx="30" ry="40" fill="#E8902E" ${S}/>
+   <path d="M-14,-22 C-20,6 -10,26 0,32 C10,26 20,6 14,-22 Q0,-16 -14,-22 Z" fill="${C.goldL}" ${SW(1.6)}/>
+   ${[-8,4,16].map(y=>`<path d="M-8,${y} q4,4 8,0 q4,4 8,0" fill="none" stroke="${C.gold}" stroke-width="2"/>`).join('')}
+   <path d="M-6,-62 C-14,-86 -4,-92 -2,-74 C0,-96 12,-96 6,-72 C14,-88 24,-80 10,-60 Z" fill="${C.red}" ${SW(2)}/>
+   <circle cx="0" cy="-50" r="19" fill="#E8902E" ${S}/>
+   <path d="M15,-54 C30,-54 32,-40 22,-38 L16,-44 Z" fill="${C.goldL}" ${SW(2)}/>
+   <circle cx="6" cy="-54" r="4.4" fill="#fff" ${SW(1.4)}/><circle cx="7.2" cy="-54" r="2.4" fill="${C.ink}"/>`;
+  return s;
+}
+const chick=(x,y)=>`<circle cx="${x}" cy="${y}" r="11" fill="${C.goldL}" ${SW(2)}/><path d="M${x+6},${y-4} l11,-2 l-9,5 l9,3 l-11,-1 Z" fill="${C.red}" ${SW(1.2)}/><circle cx="${x+2}" cy="${y-5}" r="1.7" fill="${C.ink}"/><path d="M${x-3},${y-11} q2,-6 5,-1" fill="none" stroke="${C.ink}" stroke-width="1.6"/>`;
+const nest=(x,y,w)=>`<path d="M${x-w},${y-6} Q${x},${y+26} ${x+w},${y-6} Q${x},${y+6} ${x-w},${y-6} Z" fill="#8A5A34" ${SW(2.4)}/><path d="M${x-w+8},${y} l${w*.6},8 M${x+w-8},${y} l-${w*.6},8 M${x-w*.4},${y+8} l${w*.8},-4" stroke="#C9A36A" stroke-width="2"/>`;
+const goldEgg=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r*1.9}" fill="url(#glow)" opacity=".7"/><ellipse cx="${x}" cy="${y}" rx="${r*.8}" ry="${r}" fill="${C.goldL}" ${SW(2.4)}/><ellipse cx="${x-r*.28}" cy="${y-r*.35}" rx="${r*.2}" ry="${r*.3}" fill="#fff" opacity=".7"/>`;
+function dragon(){
+  const d='M0,0 C50,-6 70,-46 40,-80 C10,-112 46,-150 96,-142 C130,-136 144,-160 132,-186';
+  let s=`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="30" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#4E8A3A" stroke-width="24" stroke-linecap="round"/>
+   <path d="${d}" fill="none" stroke="#9DBF5A" stroke-width="7" stroke-linecap="round" stroke-dasharray="6 6" transform="translate(4,3)"/>`;
+  [[28,-14,-30],[58,-48,-80],[30,-100,-150],[80,-150,-100],[124,-150,-50]].forEach(([x,y,r])=>s+=`<path transform="translate(${x},${y}) rotate(${r})" d="M-6,0 L0,-16 L6,0 Z" fill="${C.red}" ${SW(1.6)}/>`);
+  s+=`<g transform="translate(132,-192) rotate(-20)">
+   <path d="M-8,-12 L-18,-34 L-2,-16 M6,-14 L4,-38 L14,-14" fill="${C.goldL}" ${SW(2)}/>
+   <path d="M-18,6 C-22,-14 -4,-22 16,-16 C30,-12 40,-6 42,4 L18,4 L40,14 C30,22 6,22 -18,6 Z" fill="#4E8A3A" ${SW(2.4)}/>
+   <path d="M20,6 l4,6 l4,-6 M30,6 l3,5 l3,-5" fill="#fff" ${SW(1)}/>
+   <path d="M40,10 L62,8 M62,8 l8,-5 M62,8 l8,5" stroke="${C.red}" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="10" cy="-8" r="5" fill="${C.goldL}" ${SW(1.6)}/><path d="M10,-12 L10,-4" stroke="${C.ink}" stroke-width="2.2"/></g>`;
+  return s;
+}
+function jalmauyz(){
+  return `<path d="M44,2 L46,-118 Q48,-130 40,-134" fill="none" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/><path d="M44,2 L46,-118 Q48,-130 40,-134" fill="none" stroke="#5A4030" stroke-width="3.6" stroke-linecap="round"/>
+   <path d="M-28,0 C-34,-40 -26,-84 -4,-100 C14,-110 30,-98 32,-82 C36,-54 34,-24 30,0 Z" fill="#4B3B5C" ${SW(2.5)}/>
+   <path d="M-20,-10 L24,-10" stroke="#2F2540" stroke-width="5"/>
+   <path d="M-14,-96 C-30,-86 -36,-56 -34,-30 M-8,-102 C-26,-96 -28,-70 -26,-50 M-2,-106 C-18,-104 -18,-84 -16,-70" fill="none" stroke="#D8D2C4" stroke-width="5" stroke-linecap="round"/>
+   <path d="M22,-78 C32,-74 40,-72 44,-70" fill="none" stroke="${C.ink}" stroke-width="12" stroke-linecap="round"/><path d="M22,-78 C32,-74 40,-72 44,-70" fill="none" stroke="#4B3B5C" stroke-width="8" stroke-linecap="round"/>
+   <circle cx="45" cy="-70" r="5.5" fill="#B9AE8E" ${SW(1.8)}/>
+   <circle cx="14" cy="-104" r="16" fill="#B9AE8E" ${SW(2.4)}/>
+   <path d="M26,-104 C40,-100 40,-90 30,-92" fill="#B9AE8E" ${SW(2)}/>
+   <circle cx="16" cy="-108" r="3" fill="#fff" ${SW(1)}/><circle cx="17" cy="-108" r="1.5" fill="${C.red}"/>
+   <path d="M10,-114 l10,3" stroke="${C.ink}" stroke-width="2.2" stroke-linecap="round"/>
+   <path d="M14,-94 Q20,-90 26,-95" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linecap="round"/><path d="M19,-93 l1.5,5 l1.5,-4.5" fill="#F3E3A0" ${SW(1)}/>
+   <path d="M-4,-112 C-6,-128 18,-132 30,-118 C22,-122 6,-122 -4,-112 Z" fill="#D8D2C4" ${SW(1.8)}/>`;
+}
+function ertUp(){ /* Ер Төстік: меч вверх, беркут на руке */
+  const r=ERT.robe;
+  return person(as(ERT,{armR:false,armL:false}))+upArm(-1,r,ERT.trim)
+   +`<path d="M-34,-136 L-40,-196" stroke="${C.ink}" stroke-width="8" stroke-linecap="round"/><path d="M-34,-136 L-40,-196" stroke="${C.steel}" stroke-width="4.5" stroke-linecap="round"/><path d="M-44,-136 L-24,-138" stroke="${C.gold}" stroke-width="5" stroke-linecap="round"/>`
+   +upArm(1,r,ERT.trim)+`<g transform="translate(36,-134)">${eagle()}</g>`;
+}
+const SHAL={body:'#8A4E2A',mane:'#2A1E1A',cloth:C.teal};
+function baiterekTower(){
+  let s=`<rect x="-60" y="-10" width="120" height="14" rx="4" fill="#D9CDB4" ${SW(2.2)}/>
+   <path d="M-22,-10 L-10,-250 L10,-250 L22,-10 Z" fill="#F4F1EA" ${SW(2.4)}/>`;
+  for(let y=-30;y>-240;y-=26)s+=`<path d="M${-20+(-y)*.04},${y} L${18-(-y)*.04},${y-24} M${20-(-y)*.04},${y} L${-18+(-y)*.04},${y-24}" stroke="#C9C1B0" stroke-width="2"/>`;
+  [[-70,-300],[-50,-330],[-24,-344],[24,-344],[50,-330],[70,-300],[-82,-270],[82,-270]].forEach(([x,y])=>{
+    const d=`M0,-246 C${x*.3},${-260} ${x*.8},${y+40} ${x},${y}`;
+    s+=`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#F4F1EA" stroke-width="4.5" stroke-linecap="round"/>`;});
+  s+=`<circle cx="0" cy="-306" r="70" fill="url(#glow)" opacity=".6"/><circle cx="0" cy="-306" r="40" fill="${C.goldL}" ${SW(2.6)}/>
+   <path d="M-40,-306 Q0,-292 40,-306 M-34,-326 Q0,-314 34,-326 M-34,-286 Q0,-274 34,-286" fill="none" stroke="${C.gold}" stroke-width="2.2"/>
+   <ellipse cx="-14" cy="-322" rx="8" ry="12" fill="#fff" opacity=".6"/>`;
+  return s;
+}
+function lifeTree(){
+  let s=`<path d="M-34,0 C-20,-70 -30,-150 -10,-210 L12,-210 C30,-150 20,-70 34,0 Z" fill="${C.wood}" ${SW(2.6)}/>
+   <path d="M-8,-30 q6,-30 0,-60 M10,-60 q-6,-30 2,-60" fill="none" stroke="#5A3418" stroke-width="2.5"/>`;
+  [[-110,-250],[110,-250],[-70,-300],[70,-300],[0,-320]].forEach(([x,y])=>{const d=`M0,-200 C${x*.3},-230 ${x*.7},${y+30} ${x},${y}`;
+    s+=`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${C.wood}" stroke-width="9" stroke-linecap="round"/>`;});
+  [[-120,-250,40],[-80,-300,44],[0,-326,46],[80,-300,44],[120,-250,40],[-40,-268,36],[40,-268,36]].forEach(([x,y,r])=>s+=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.62}" fill="${C.leaf}" ${SW(2.2)}/><ellipse cx="${x-r*.3}" cy="${y-r*.2}" rx="${r*.4}" ry="${r*.2}" fill="#6E9A48"/>`);
+  return s;
+}
+function roots(){
+  return `<rect x="0" y="388" width="800" height="62" fill="#5A3A22"/><path d="M0,388 L800,388" stroke="${C.ink}" stroke-width="3"/>
+   ${['M400,388 C380,410 340,420 300,440','M400,388 C420,414 470,420 510,446','M400,388 C396,420 404,436 398,450','M400,388 C360,398 320,396 270,404','M400,388 C440,400 500,396 540,404'].map(d=>`<path d="${d}" fill="none" stroke="#8A5A34" stroke-width="7" stroke-linecap="round"/>`).join('')}`;
+}
+function memorial(){
+  const stele=sx=>`<g transform="scale(${sx},1)"><path d="M14,0 C10,-40 30,-70 46,-80 C56,-110 48,-150 34,-190 C30,-204 40,-214 50,-210 C70,-200 78,-150 74,-110 C70,-80 82,-50 90,0 Z" fill="#E4DCCB" ${SW(2.6)}/>
+   ${[-30,-50,-70].map(y=>`<ellipse cx="${56+(y+30)*-.05}" cy="${y}" rx="4" ry="7" fill="#7A7468"/>`).join('')}
+   <path d="M52,-200 C62,-190 66,-160 64,-130" fill="none" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round"/></g>`;
+  return `<ellipse cx="0" cy="4" rx="130" ry="16" fill="#CFC4AC" ${SW(2.4)}/>${stele(-1)}${stele(1)}`;
+}
+function ivorySet(){
+  const iv='#EFE3C8';
+  return G(-120,0,.5,elephant(iv))+G(-10,0,.62,horse({body:iv,mane:'#D8C9A6'}))+G(90,0,.52,person({robe:iv,trim:'#D8C9A6',kind:'sarbaz'}))
+   +G(170,0,.46,`<path d="M-26,0 L-20,-70 Q0,-84 20,-70 L26,0 Z" fill="${iv}" ${SW(2.4)}/><circle cx="0" cy="-84" r="14" fill="${iv}" ${SW(2.4)}/>`);
+}
+function kzFlag(){
+  return `<path d="M0,0 L0,-150" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>
+   <path d="M2,-150 Q40,-160 80,-150 Q120,-140 150,-150 L150,-90 Q120,-80 80,-90 Q40,-100 2,-90 Z" fill="#00AFCA" ${SW(2.2)}/>
+   <circle cx="80" cy="-124" r="13" fill="${C.goldL}"/>${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<path d="M${(80+17*Math.cos(a)).toFixed(1)},${(-124+17*Math.sin(a)).toFixed(1)} L${(80+22*Math.cos(a)).toFixed(1)},${(-124+22*Math.sin(a)).toFixed(1)}" stroke="${C.goldL}" stroke-width="3"/>`;}).join('')}
+   <path d="M64,-104 q16,8 32,0" fill="none" stroke="${C.goldL}" stroke-width="3"/>`;
+}
+const trophy=`<path d="M-20,-60 L20,-60 L16,-30 Q0,-16 -16,-30 Z" fill="${C.goldL}" ${SW(2.4)}/><path d="M-20,-54 q-14,0 -12,12 q2,8 10,8 M20,-54 q14,0 12,12 q-2,8 -10,8" fill="none" stroke="${C.ink}" stroke-width="3"/>
+ <path d="M-4,-24 L-6,-10 L6,-10 L4,-24 Z" fill="${C.gold}" ${SW(2)}/><rect x="-14" y="-10" width="28" height="10" rx="2" fill="${C.wood}" ${SW(2)}/><path d="M-6,-50 q-2,10 2,18" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`;
+function palace(){
+  return `<rect x="-90" y="-90" width="180" height="90" fill="#F3E1C2" ${SW(2.4)}/>
+   ${[-60,0,60].map(x=>`<path d="M${x-18},0 L${x-18},-40 Q${x},-62 ${x+18},-40 L${x+18},0 Z" fill="#C98A55" ${SW(2)}/>`).join('')}
+   <path d="M-46,-90 C-46,-130 -10,-140 0,-170 C10,-140 46,-130 46,-90 Z" fill="#F3E1C2" ${SW(2.4)}/><path d="M0,-170 L0,-186" stroke="${C.ink}" stroke-width="3"/><circle cx="0" cy="-188" r="4" fill="${C.gold}" ${SW(1.2)}/>
+   ${[-80,80].map(x=>`<path d="M${x-10},-90 L${x-10},-120 Q${x},-140 ${x+10},-120 L${x+10},-90 Z" fill="#F3E1C2" ${SW(2)}/>`).join('')}`;
+}
+const raja=()=>person({robe:'#E0A030',trim:C.red,kind:'khan'});
+const sage=()=>person({robe:'#F4EEE0',trim:C.teal,elder:true,staff:true})+`<path d="M-17,-104 Q-18,-124 0,-126 Q18,-124 17,-104 Q0,-112 -17,-104 Z" fill="#F4EEE0" ${SW(2)}/>`;
+const grains=(x,y,n,w)=>{let s='';for(let i=0;i<n;i++){const a=i*2.4,rr=Math.sqrt(i)*w;s+=`<ellipse cx="${(x+rr*Math.cos(a)).toFixed(1)}" cy="${(y+rr*Math.sin(a)).toFixed(1)}" rx="2.6" ry="1.8" fill="${C.gold}" stroke="${C.ink}" stroke-width=".6"/>`;}return s;};
+function aulBack(dark){return yurt(90,330,.55,false)+yurt(170,342,.62,!!dark)+yurt(690,334,.58,true);}
+function speed(x,y){return `<path d="M${x},${y} h-50 M${x+6},${y+16} h-70 M${x},${y+32} h-46" stroke="#FFFDF6" stroke-width="4" stroke-linecap="round" opacity=".9"/>`;}
+
+/* ---------- сцены: по одной на страницу ---------- */
+const KSC={
+ /* Қорқыт ата */
+ korGreet:()=>land('day')+sun(670,86,30)+cloud(200,70,.7)+river()+aulBack()+G(380,430,1.75,korkytFig())+note(520,190,46,C.redD)+note(560,250,34,C.teal)+flowers([[620,430],[700,420,1],[130,434,1]]),
+ korTravel:()=>land('eve')+sun(150,110,34)+cloud(560,70,.6)
+   +G(470,420,1.4,camel(false)+G(0,-84,.62,korkytFig(true))+`<path d="M-30,-96 Q0,-108 30,-96 L32,-70 Q0,-64 -32,-70 Z" fill="${C.red}" ${SW(2)}/>`)
+   +`<g transform="translate(700,110)"><circle r="46" fill="${C.cream}" ${SW(3)}/><circle r="38" fill="none" stroke="${C.gold}" stroke-width="2" stroke-dasharray="3 5"/>
+     <path d="M0,-40 L7,-7 L40,0 L7,7 L0,40 L-7,7 L-40,0 L-7,-7 Z" fill="${C.goldL}" ${SW(2)}/>
+     <path d="M0,-40 L7,-7 L-7,-7 Z" fill="${C.red}" ${SW(1.5)}/><path d="M-22,-22 L0,-6 L22,22 L0,6 Z" fill="${C.teal}" opacity=".55"/><circle r="5" fill="${C.ink}"/></g>`
+   +`<path d="M600,210 C520,150 380,170 300,230" fill="none" stroke="${C.red}" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>`
+   +TX(470,170,LL('Желмая','Желмая'),26,C.redD)+`<path d="M200,404 h-40 M230,418 h-60" stroke="#FFFDF6" stroke-width="4" stroke-linecap="round"/>`,
+ korThink:()=>land('eve')+sun(660,120,30)+G(200,430,1.5,korkytFig())
+   +G(462,430,1,ERA({expr:'wow'}))+G(528,430,.95,ARU({expr:'smile',pose:'stand'}))+G(600,430,1.5,man('#2C6E8E'))+G(680,430,1.5,womanFig('#7A2E5A'))
+   +`<path d="M300,150 C360,110 440,110 500,150" fill="none" stroke="${C.gold}" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>`
+   +TX(400,120,'♫ ✦ ♫',36,C.redD),
+ korKobyz:()=>land('day')+cloud(160,70,.6)+G(160,430,1.3,korkytFig())
+   +`<rect x="300" y="50" width="460" height="320" rx="22" fill="${C.cream}" ${SW(3)}/>`
+   +G(470,350,2.3,kobyz())
+   +`<path d="M560,300 Q640,250 700,120" fill="none" stroke="${C.ink}" stroke-width="6" stroke-linecap="round"/><path d="M560,300 Q640,250 700,120" fill="none" stroke="${C.wood}" stroke-width="3" stroke-linecap="round"/><path d="M566,296 L700,124" stroke="#F3E3C3" stroke-width="2"/>`
+   +TX(380,130,LL('дерево','ағаш'),24,C.wood)+arrowP('M410,140 L456,200',C.wood)
+   +TX(610,330,LL('смычок','ысқыш'),24,C.ink)
+   +TX(380,250,LL('конский волос','жылқы қылы'),22,C.redD)+arrowP('M420,262 L464,290',C.redD),
+ korRiver:()=>land('eve')+sun(400,150,40)+river()+G(250,420,1.6,korkytFig())+note(360,210,44,C.redD)+note(420,170,36,C.teal)+note(480,230,30,C.gold)
+   +G(560,430,.95,horse(WH))+G(676,430,1,ERA({expr:'grin'}))+G(738,430,.95,ARU({pose:'wave',expr:'grin'}))+birds([[540,120,.8],[580,100,.7]]),
+ korMemorial:()=>land('day')+cloud(160,60,.7)+river()+G(400,410,1.25,memorial())+wind(100,170,1)+wind(560,130,1)+note(520,110,40,C.redD)+note(270,120,34,C.teal)
+   +G(636,430,.9,ARU({expr:'wow',pose:'stand'}))+G(700,430,.92,ERA({expr:'grin',pose:'point'}))+TX(400,170,LL('Кызылорда','Қызылорда'),24,C.ink),
+ /* шахматы */
+ chIndia:()=>land('day')+sun(680,80,30)+G(400,300,1,palace())+G(200,430,1.4,raja())+G(600,430,1.4,sage())+miniBoard(350,340,100)
+   +bubble(440,160,LL('Чатуранга!','Чатуранга!'),40),
+ chArmy:()=>land('day')+cloud(150,70,.6)+G(140,420,1.15,elephant())+G(330,420,1.3,horse(WH))+G(500,420,1.3,chariot())+G(660,424,1.25,person(as(WHITE,{kind:'sarbaz'})))
+   +TX(140,250,LL('слон','піл'),26)+TX(330,250,LL('конь','ат'),26)+TX(490,250,LL('колесница','арба'),26)+TX(660,230,LL('пехота','жаяу'),26),
+ chGrain:()=>{let s=land('day')+G(130,430,1.3,raja())+G(680,430,1.3,sage())+miniBoard(260,150,280);
+   const c=35;[1,2,4,8,16,32].forEach((n,i)=>{s+=grains(260+c*i+c/2,150+c*7+c/2,n,2.6);});
+   s+=TX(400,128,'1 · 2 · 4 · 8 · 16 · 32 …',28,C.redD);return s;},
+ chGrain2:()=>land('day')+G(130,430,1.3,raja())
+   +`<path d="M300,430 C340,250 420,170 520,160 C620,170 700,250 760,430 Z" fill="${C.goldL}" ${SW(3)}/>`+grains(520,300,90,9)
+   +G(330,430,1,man('#2C6E8E'))+G(420,430,.9,man('#7A2E5A'))+TX(520,120,LL('Сколько зерна!','Қанша дән!'),34,C.redD),
+ chCaravan:()=>land('eve')+sun(660,110,34)
+   +`<path d="M520,280 l0,-40 q20,-30 40,0 l0,40 Z M580,280 l0,-60 q24,-36 48,0 l0,60 Z M640,280 l0,-30 q16,-22 32,0 l0,30 Z" fill="#B07A50" opacity=".8"/>`
+   +G(150,420,.95,camel(true))+G(330,410,.9,camel(true))+G(480,400,.8,camel(true))+G(250,430,1,man('#7A2E5A','#D9A53A'))
+   +TX(600,320,LL('Отрар','Отырар'),24)+TX(120,170,LL('Шёлковый путь','Жібек жолы'),30,C.redD,'start'),
+ chIvory:()=>land('day')+`<rect x="80" y="300" width="640" height="150" fill="#7A2E5A"/><path d="M80,300 L720,300" stroke="${C.goldL}" stroke-width="5"/>`
+   +G(400,400,1.6,ivorySet())
+   +`<circle cx="640" cy="200" r="54" fill="#fff" fill-opacity=".35" stroke="${C.ink}" stroke-width="8"/><path d="M680,240 L730,290" stroke="${C.ink}" stroke-width="14" stroke-linecap="round"/><path d="M680,240 L730,290" stroke="${C.wood}" stroke-width="8" stroke-linecap="round"/>`
+   +TX(220,150,LL('≈ 1300 лет','≈ 1300 жыл'),40,C.redD)+TX(220,196,LL('Самарканд, 1977','Самарқанд, 1977'),24),
+ chMat:()=>land('day')+cloud(160,70,.6)+miniBoard(120,190,200)
+   +G(220,300,.9,person(as(WHITE,{kind:'khan',elder:true})))+G(160,420,.55,person(as(BLACK,{kind:'khansha'})))+G(290,420,.55,tower(true))
+   +TX(220,150,'Шах мат!',38,C.redD)
+   +G(515,430,1.2,ARU({expr:'grin',pose:'hip'}))+`<rect x="570" y="370" width="60" height="60" fill="${C.wood}" ${SW(2.4)}/>`+G(600,370,1.2,trophy)+TX(560,250,LL('Следующая чемпионка?','Келесі чемпион — сен бе?'),26,C.redD)+G(680,430,.8,kzFlag()),
+ /* Қобыланды */
+ kbSing:()=>land('eve')+sun(660,150,26)+aulBack(true)+G(400,420,1.55,man('#2C6E8E')+G(0,0,.8,dombra()))
+   +G(214,430,.95,ARU({expr:'smile',pose:'stand'}))+G(282,430,.98,ERA({expr:'wow'}))+G(540,430,.95,kidFig('#5B3F7A'))+G(600,430,.9,kidFig(C.gold,true))
+   +note(480,200,40,C.redD)+note(320,180,32,C.teal),
+ kbFoal:()=>land('day')+sun(670,90,28)+yurt(140,350,.8,false)+G(330,430,1.6,lady({robe:'#2C6E8E',trim:C.goldL,kind:'khansha',heart:true}))
+   +G(520,430,.95,horse(TAI))+flowers([[620,430],[700,420,1]])+`<path d="M470,330 q12,-14 24,0 q-12,-4 -24,0 Z" fill="#E0846F"/>`,
+ kbGrown:()=>land('day')+cloud(180,70,.7)+G(220,430,1.55,lady({robe:'#2C6E8E',trim:C.goldL,kind:'khansha'}))+G(420,430,2,horse(TAI))+G(640,430,1.55,person(KOB))
+   +bubble(120,120,LL('Он не подведёт!','Ол сені тастамайды!'),80),
+ kbRide:()=>land('day')+cloud(600,60,.6)+river()+G(400,350,2.2,horse(TAI,rider()),false,-12)+speed(220,250)+speed(250,300)
+   +`<path d="M520,370 l8,-10 l4,12 M560,380 l10,-6 l0,12" stroke="${C.goldL}" stroke-width="3" stroke-linecap="round"/>`,
+ kbJump:()=>{let s=land('day')+miniBoard(90,100,280);const c=35;
+   s+=G(90+c*2.5,100+c*6,.3,horse(TAI))+`<path d="M${90+c*2.5},${100+c*5.6} L${90+c*2.5},${100+c*3.5} L${90+c*3.5},${100+c*3.5}" fill="none" stroke="${C.red}" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 10"/>`
+   +`<circle cx="${90+c*3.5}" cy="${100+c*3.5}" r="11" fill="${C.goldL}" ${SW(2)}/>`+G(90+c*2.5,100+c*5,.22,person(as(WHITE,{kind:'sarbaz'})))+G(90+c*2.5,100+c*4,.22,person(as(BLACK,{kind:'sarbaz'})));
+   s+=`<path d="M440,420 L540,250 L640,420 Z" fill="#8FA2C8" ${SW(2.5)}/><path d="M520,284 L540,250 L560,284 Z" fill="#F7F3E8"/>`
+   +G(560,300,1.1,horse(TAI),false,-20)+`<path d="M420,380 C460,160 620,160 700,380" fill="none" stroke="${C.red}" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/>`+TX(600,140,LL('Прыг!','Секір!'),34,C.redD);return s;},
+ kbLegends:()=>land('eve')+sun(680,120,28)+G(230,430,1.6,person(KOB))+miniBoard(380,220,150)
+   +G(455,300,.55,person(as(WHITE,{kind:'khan',elder:true})))+G(596,430,.98,ARU({expr:'wow',pose:'stand'}))+G(668,430,1,ERA({expr:'grin'}))
+   +TX(455,190,'141 × ✦',30,C.redD),
+ /* Алдар Көсе */
+ alIntro:()=>land('day')+sun(670,86,28)+aulBack()+G(400,430,1.7,aldarFig())+bubble(470,110,LL('Сәлем!','Сәлем!'),30)+flowers([[560,430],[250,428,1]]),
+ alBai:()=>{let s=land('day')+cloud(600,60,.6)+yurt(150,340,1,false);
+   [[440,370],[510,360],[580,374],[650,362],[720,376],[470,410],[550,420],[630,414],[710,420]].forEach(([x,y],i)=>s+=G(x,y,1.05,animal(i%3===0?'goat':'ram')));
+   return s+G(290,430,1.6,baiFig())+G(80,430,1.2,aldarFig())+G(110,360,.8,aCoin(0,0,14)+aCoin(26,0,14));},
+ alKid:()=>land('day')+yurt(660,330,.8,false)+G(220,430,1.6,aldarFig())+G(560,430,1.6,baiFig())+G(395,430,1.9,animal('kid',{thin:true,sad:true}),true)
+   +G(500,340,1,aCoin(0,0,15)+aCoin(30,0,15))+bubble(110,110,LL('Продай козлёнка!','Лақ сат!'),60),
+ alLamb:()=>land('day')+yurt(660,330,.8,false)+G(200,430,1.6,aldarFig())+G(580,430,1.6,baiFig())
+   +G(450,430,1.8,animal('kid',{thin:true,sad:true}),true)+G(320,430,1.8,animal('lamb',{thin:true}))+G(560,330,1,aCoin(0,0,15)+aCoin(30,0,15))
+   +arrowP('M330,300 C370,250 420,250 450,300')+arrowH(452,304,60)+arrowP('M440,240 C400,200 360,210 330,250',C.teal)+arrowH(328,254,120,C.teal)+TX(390,200,LL('обмен','айырбас'),24,C.teal),
+ alGoat:()=>land('day')+yurt(660,330,.8,false)+G(190,430,1.6,aldarFig())+G(590,430,1.6,baiFig({laugh:true}))
+   +G(460,430,1.8,animal('lamb',{thin:true}),true)+G(320,430,1.5,animal('goat',{thin:true}))+G(570,330,1,aCoin(0,0,15)+aCoin(30,0,15))
+   +arrowP('M330,280 C370,230 420,230 460,290')+arrowH(462,294,60)+arrowP('M450,250 C400,210 360,210 330,240',C.teal)+arrowH(328,244,120,C.teal),
+ alRam:()=>land('day')+cloud(160,70,.6)+G(220,430,1.65,G(0,-58,1,animal('ram'))+aldarFig())+G(560,430,1.6,baiFig({laugh:true}))
+   +G(420,430,1.5,animal('kid',{thin:true}),true)+G(690,430,1.4,animal('lamb',{thin:true}))+G(750,436,1.2,animal('goat',{thin:true}))
+   +bubble(470,100,LL('Ха-ха! Глупец!','Ха-ха! Ақымақ!'),50),
+ alCount:()=>{let s=land('day')+`<rect x="70" y="40" width="660" height="350" rx="22" fill="${C.cream}" ${SW(3)}/><path d="M400,90 L400,370" stroke="${C.gold}" stroke-width="3" stroke-dasharray="4 6"/>`;
+   s+=TX(235,82,LL('Было у бая','Байда болды'),28)+TX(565,82,LL('Стало у бая','Байда қалды'),28);
+   s+=G(165,220,1.35,animal('ram'))+G(305,220,1.5,animal('kid',{thin:true}))+G(165,350,1.5,animal('lamb',{thin:true}))+G(305,350,1.2,animal('goat',{thin:true}));
+   s+=G(495,220,1.5,animal('kid',{thin:true}))+G(635,220,1.5,animal('lamb',{thin:true}))+G(495,350,1.2,animal('goat',{thin:true}))+aCoin(612,318,22)+aCoin(660,318,22);
+   s+=`<rect x="100" y="120" width="130" height="114" rx="16" fill="none" stroke="${C.red}" stroke-width="5"/><rect x="578" y="284" width="116" height="68" rx="16" fill="none" stroke="${C.red}" stroke-width="5"/>`
+     +`<path d="M462,350 L440,350 M462,220 L440,220 M600,220 L640,220" stroke="none"/>`
+     +TX(400,250,'↺',44,C.teal)
+     +TX(400,430,LL('1 баран = 2 монеты','1 қошқар = 2 тиын'),32,C.redD);
+   return s;},
+ alMoral:()=>land('day')+sun(670,86,28)+aulBack()+G(300,430,1.7,G(0,-58,1,animal('ram'))+aldarFig())
+   +`<rect x="470" y="120" width="250" height="130" rx="18" fill="${C.cream}" ${SW(3)}/>`+TX(595,175,'1 + 1 = 2',40,C.redD)+TX(595,222,LL('Считай!','Сана!'),30)
+   +G(556,430,.95,ERA({expr:'wink',pose:'wave'}))+G(624,430,.92,ARU({expr:'grin',pose:'stand'})),
+ /* Ер Төстік */
+ etBrothers:()=>land('eve')+sun(150,130,26)+yurt(140,350,.8,true)+G(260,430,1.45,man('#7A5A3A','#F4F0E6'))+G(330,430,1.35,womanFig('#5B3F7A'))
+   +[[520,330],[580,325],[640,330],[700,322]].map(([x,y])=>G(x,y,.55,horse(as(WH,{body:'#C9A36A'}),rider()))).join('')
+   +[[560,350],[620,352],[680,348],[740,350]].map(([x,y])=>G(x,y,.4,animal('ram'))).join('')
+   +`<path d="M240,250 q6,10 0,16" stroke="#5FA8C8" stroke-width="3" fill="none"/>`,
+ etGrow:()=>land('day')+sun(670,86,28)+G(180,430,.7,kidFig(ERT.robe))+G(360,430,1.05,kidFig(ERT.robe))+G(570,430,1.65,ertFig())
+   +arrowP('M220,330 L300,300')+arrowH(306,298,-20)+arrowP('M410,290 L490,250')+arrowH(496,246,-25),
+ etReturn:()=>land('day')+sun(160,86,28)+yurt(700,340,.9,false)+G(620,430,1.3,man('#7A5A3A'))+G(680,430,1.25,womanFig('#5B3F7A'))
+   +G(170,420,1.2,horse(TAI))+G(330,430,1.4,ertFig())+[[220,350],[270,345],[400,350],[450,345]].map(([x,y])=>G(x,y,.8,man(['#2C6E8E','#7A2E5A','#4E7A30','#8A4E2A'][x%4]))).join('')
+   +[[480,420],[530,428],[420,430]].map(([x,y])=>G(x,y,.6,animal('ram'))).join(''),
+ etHorse:()=>land('day')+cloud(160,70,.6)+G(200,430,1.6,lady({robe:'#3F7A4A',trim:C.goldL,kind:'khansha'}))
+   +G(460,430,1.9,horse(SHAL))+`<path d="M410,360 C380,380 370,410 380,430 C392,412 398,396 412,384 Z" fill="${C.ink}"/>`+G(650,430,1.5,ertFig())
+   +TX(460,180,'Шалқұйрық',32,C.redD)+arrowP('M250,250 C300,210 360,220 400,260'),
+ etWitch:()=>land('eve')+`<path d="M300,430 C320,380 360,370 420,372 C480,370 520,390 530,430 Z" fill="#1E1E44" ${SW(3)}/><path d="M340,430 C360,400 400,394 440,396 C480,396 500,410 506,430 Z" fill="#0E0E24"/>`
+   +G(180,430,1.5,jalmauyz())+G(450,380,1.2,ertFig(),false,25)+`<path d="M560,330 q10,-20 20,0 M590,300 q10,-20 20,0" stroke="${C.ink}" stroke-width="3" fill="none"/>`,
+ etFriends:()=>`<rect width="800" height="450" fill="#2A2A55"/><path d="M0,0 L800,0 L800,90 C700,130 640,80 560,110 C480,140 400,90 300,120 C200,150 120,100 0,130 Z" fill="#1A1A3A"/>
+   <path d="M0,330 C160,310 300,340 480,320 C620,306 720,330 800,320 L800,450 L0,450 Z" fill="#4A3A5A"/>`
+   +G(150,430,1.4,ertFig())+G(330,430,1.35,person({robe:'#C98A55',trim:C.goldL})+kalpak())+speed(290,350)+speed(270,390)
+   +G(500,430,1.35,person({robe:'#8A4E2A',trim:C.goldL,armL:false,armR:false})+upArm(-1,'#8A4E2A',C.goldL)+upArm(1,'#8A4E2A',C.goldL)+hair()+`<ellipse cx="0" cy="-152" rx="46" ry="26" fill="#8C8698" ${SW(2.5)}/><path d="M-20,-160 q10,-6 20,0" stroke="#B5AFC2" stroke-width="3" fill="none"/>`)
+   +G(670,430,1.35,person({robe:'#2C6E8E',trim:C.goldL})+kalpak('#C9A36A')+`<circle cx="-11" cy="-92" r="6" fill="${C.skin}" ${SW(1.5)}/><circle cx="11" cy="-92" r="6" fill="${C.skin}" ${SW(1.5)}/>`)
+   +`<ellipse cx="610" cy="420" rx="34" ry="8" fill="#5FA8C8" ${SW(2)}/><path d="M640,410 q10,-30 24,-60" fill="none" stroke="#5FA8C8" stroke-width="5" stroke-dasharray="3 6" stroke-linecap="round"/>`
+   +TX(330,200,'Желаяқ',24,C.goldL)+TX(500,200,'Таусоғар',24,C.goldL)+TX(680,200,'Көлтауысар',24,C.goldL),
+ etChicks:()=>`<rect width="800" height="450" fill="#33366A"/><path d="M0,360 C200,340 400,370 800,350 L800,450 L0,450 Z" fill="#4A3A5A"/>`
+   +G(540,450,1,lifeTree())+nest(540,180,60)+chick(510,170)+chick(540,164)+chick(570,170)
+   +G(780,450,1.05,dragon(),true)+G(260,430,1.5,ertUp())+G(420,200,.9,eagleFly()),
+ etHome:()=>`<rect width="800" height="450" fill="url(#skday)"/>`+cloud(160,70,.6)+cloud(600,90,.5)
+   +`<path d="M0,370 C200,350 400,380 800,360 L800,450 L0,450 Z" fill="#C29C4E"/>`+yurt(640,380,.7,false)+G(700,430,1.3,lady({robe:'#3F7A4A',trim:C.goldL,kind:'khansha'}))
+   +G(340,220,1.1,samrukBig()+G(0,-20,.5,ertFig()))+speed(160,280),
+ /* Самұрық */
+ smTree:()=>`<rect width="800" height="450" fill="url(#skday)"/>`+sun(680,80,28)+cloud(140,70,.6)+`<path d="M0,330 C200,310 400,340 800,320 L800,388 L0,388 Z" fill="#C29C4E"/>`+roots()
+   +G(400,388,1,lifeTree())+yurt(160,370,.6,false)+G(640,384,.7,horse(WH))+birds([[300,60,.8],[500,50,.7]])
+   +TX(70,60,LL('небо','аспан'),22,C.ink,'start')+TX(70,350,LL('люди','адамдар'),22,C.ink,'start')+TX(70,416,LL('подземный мир','жер асты'),22,C.goldL,'start'),
+ smBird:()=>`<rect width="800" height="450" fill="url(#skeve)"/>`+sun(700,320,46)+G(400,520,1.1,lifeTree())+G(400,170,1.25,samrukBig())+birds([[120,80,.8],[160,60,.6]]),
+ smEgg:()=>`<rect width="800" height="450" fill="url(#skday)"/>`+G(400,620,1.4,lifeTree())+nest(400,300,110)+goldEgg(400,250,46)+chick(320,280)+chick(480,280),
+ smHelp:()=>`<rect width="800" height="450" fill="url(#skday)"/>`+cloud(150,80,.7)+cloud(640,70,.6)+mountains(140,'day')
+   +G(400,230,1.15,samrukBig()+G(0,-20,.5,ertFig())),
+ smTower:()=>land('day')+cloud(140,80,.6)+`<path d="M560,420 l0,-120 l40,0 l0,120 Z M610,420 l0,-160 l30,0 l0,160 Z M150,420 l0,-90 l46,0 l0,90 Z M90,420 l0,-60 l40,0 l0,60 Z" fill="#9BA9C8" ${SW(2)}/>`
+   +G(380,430,1,baiterekTower())+`<path d="M500,430 L500,100" stroke="${C.ink}" stroke-width="3"/><path d="M490,100 h20 M490,430 h20" stroke="${C.ink}" stroke-width="3"/>`
+   +TX(560,260,LL('105 м','105 м'),40,C.redD)+G(700,430,1,ARU({pose:'wave',expr:'wow'})),
+ smInside:()=>`<rect width="800" height="450" fill="url(#skday)"/>`+cloud(200,90,.7)+cloud(600,70,.5)
+   +`<path d="M0,380 L0,330 L60,330 L60,290 L110,290 L110,320 L180,320 L180,260 L220,260 L220,330 L300,330 L300,300 L360,300 L360,340 L460,340 L460,280 L510,280 L510,320 L600,320 L600,270 L640,270 L640,330 L720,330 L720,300 L800,300 L800,380 Z" fill="#9BA9C8" ${SW(2)}/>`
+   +`<rect x="0" y="380" width="800" height="70" fill="#E8DCC0" ${SW(2.5)}/><path d="M0,372 L800,372" stroke="${C.ink}" stroke-width="6"/><path d="M0,372 L800,372" stroke="${C.gold}" stroke-width="3"/>`
+   +`<circle cx="400" cy="300" r="470" fill="none" stroke="${C.ink}" stroke-width="96"/><circle cx="400" cy="300" r="470" fill="none" stroke="${C.goldL}" stroke-width="88"/>`
+   +[150,280,400,520,650].map(x=>`<path d="M${x},0 Q${400+(x-400)*.7},200 ${x},372" fill="none" stroke="${C.gold}" stroke-width="5" opacity=".7"/>`).join('')
+   +G(320,440,1.3,ERA({expr:'wow'}))+G(470,440,1.25,ARU({pose:'point',expr:'grin'}))+G(600,150,.42,samrukBig())
+};
+const KOR=[
+ {id:'korkyt',icon:'korkyt',name:{ru:'Кто такой Қорқыт ата',kz:'Қорқыт ата кім'},sub:{ru:'Сказитель, который искал вечное',kz:'Мәңгілікті іздеген жырау'},
+  pages:[
+   {sc:'korGreet',t:{ru:'Здравствуй! Меня зовут Қорқыт ата. Я жил больше тысячи лет назад на берегу Сырдарьи. Знал много историй и играл на кобызе, поэтому меня и звали сказителем.',kz:'Сәлем, балақай! Менің атым — Қорқыт ата. Мен мың жылдан астам уақыт бұрын Сырдария жағасында өмір сүрдім. Көп әңгіме білдім, қобыз тарттым, сондықтан халық мені жырау деп атады.'},
+    q:{ru:['Как зовут сказителя?','Қорқыт ата.'],kz:['Жыраудың аты кім?','Қорқыт ата.']}},
+   {sc:'korTravel',t:{ru:'Когда я был молодым, мне очень хотелось, чтобы всё хорошее никогда не кончалось. Я сел на свою быструю верблюдицу Желмая и поехал искать край, где всё живёт вечно. Я ехал на север и на юг, на восток и на запад.',kz:'Жас кезімде барлық жақсылық ешқашан бітпесе екен деп армандадым. Жүйрік інгенім Желмаяға мініп, бәрі мәңгі жасайтын жерді іздеп шықтым. Солтүстікке де, оңтүстікке де, шығысқа да, батысқа да бардым.'},
+    q:{ru:['На ком путешествовал Қорқыт ата?','На быстрой верблюдице Желмая.'],kz:['Қорқыт ата неге мініп сапар шекті?','Жүйрік інгені Желмаяға.']}},
+   {sc:'korThink',t:{ru:'Но куда бы я ни приехал, везде говорили одно: всё на свете когда-нибудь кончается. Я долго об этом думал. А потом заметил: песню, которую люди любят, поют и через сто лет. Бабушки помнят её и учат внуков.',kz:'Бірақ қайда барсам да, бәрі бір сөзді айтты: дүниеде бәрі бір күні бітеді. Мен бұл туралы ұзақ ойландым. Сосын байқадым: халық сүйген әнді жүз жылдан кейін де айтады. Оны әжелер есте сақтап, немерелеріне үйретеді.'},
+    q:{ru:['Что люди помнят и через сто лет?','Любимые песни и сказки.'],kz:['Халық жүз жылдан кейін де нені есте сақтайды?','Сүйікті ән мен ертегіні.']}},
+   {sc:'korKobyz',t:{ru:'И я сделал кобыз. Его вырезают из цельного куска дерева, а струны делают из конского волоса. Смычок похож на маленький лук. Ведёшь смычком по струнам — и кобыз поёт то тихо, как ручей, то громко, как ветер в степи.',kz:'Сөйтіп мен қобыз жасадым. Оны тұтас ағаштан ояды, ал ішектерін жылқы қылынан жасайды. Ысқышы кішкентай садаққа ұқсайды. Ысқышты ішектен тартсаң, қобыз бірде бұлақтай сыңғырлайды, бірде дала желіндей гүрілдейді.'},
+    q:{ru:['Из чего делают струны кобыза?','Из конского волоса.'],kz:['Қобыздың ішегін неден жасайды?','Жылқы қылынан.']}},
+   {sc:'korRiver',t:{ru:'Я вернулся на берег Сырдарьи и стал играть. Люди, кони и птицы останавливались и слушали. Говорят, мой кобыз умел играть даже сам. Күи, которые называют моим именем, исполняют и сейчас.',kz:'Мен Сырдарияның жағасына оралып, қобыз тарта бастадым. Адамдар да, жылқылар да, құстар да тоқтап тыңдады. Менің қобызым өздігінен де ойнай алатын деседі. Менің атыммен аталатын күйлер әлі күнге дейін орындалады.'},
+    q:{ru:['Кто слушал кобыз Қорқыт ата?','Люди, кони и птицы.'],kz:['Қорқыттың қобызын кім тыңдады?','Адамдар, жылқылар және құстар.']}},
+   {sc:'korMemorial',t:{ru:'Сейчас в Кызылординской области, у Сырдарьи, стоит памятник мне. Он похож на четыре больших кобыза. Внутри металлические трубы, и когда дует ветер, памятник гудит, как орган. А теперь расскажу, откуда к нам пришли шахматы и кто такие наши герои.',kz:'Қазір Қызылорда облысында, Сырдария бойында маған арналған ескерткіш тұр. Ол төрт үлкен қобызға ұқсайды. Ішінде темір құбырлар бар, жел соққанда ескерткіш органдай гуілдейді. Ал енді шахматтың бізге қайдан келгенін және батырларымыздың кім екенін айтып берейін.'},
+    q:{ru:['Что делает памятник, когда дует ветер?','Гудит, будто поёт.'],kz:['Жел соққанда ескерткіш не істейді?','Ән салғандай гуілдейді.']}}]},
+ {id:'chesshist',icon:'story',name:{ru:'Как шахматы пришли в степь',kz:'Шахмат далаға қалай келді'},sub:{ru:'Индия, зёрнышки и Шёлковый путь',kz:'Үндістан, дәндер және Жібек жолы'},
+  pages:[
+   {sc:'chIndia',t:{ru:'Давным-давно, примерно полторы тысячи лет назад, в Индии жил раджа — так там называли царя. Однажды мудрец принёс ему новую игру — чатурангу. Раджа удивился: на доске стояло настоящее маленькое войско!',kz:'Ерте-ерте заманда, шамамен бір жарым мың жыл бұрын, Үндістанда раджа — патша өмір сүріпті. Бірде дана оған жаңа ойын — чатуранганы әкеліпті. Раджа таңғалды: тақтада кішкентай нағыз әскер тұр!'},
+    q:{ru:['Как называлась самая первая игра, похожая на шахматы?','Чатуранга.'],kz:['Шахматқа ұқсас ең алғашқы ойын қалай аталды?','Чатуранга.']}},
+   {sc:'chArmy',t:{ru:'В войске чатуранги было четыре рода: пехота, конница, слоны и колесницы. Пехота стала пешками, у нас это сарбазы. Конница стала конём — нашим Тайбурылом. А слон так и остался слоном: по-казахски эта фигура до сих пор называется «піл», а по-русски — «слон». У нас эта фигура — лучник.',kz:'Чатуранга әскерінде төрт түрі болды: жаяу әскер, атты әскер, пілдер және арбалар. Жаяу әскер пешкаға айналды, бізде бұлар — сарбаздар. Атты әскер атқа айналды — бұл біздің Тайбурыл. Ал піл піл болып қалды: қазақша бұл фигура әлі күнге «піл» деп аталады. Бізде бұл фигура — садақшы.'},
+    q:{ru:['Как по-казахски называется шахматный слон?','Піл.'],kz:['Шахматтағы піл орысша қалай аталады?','Слон.']}},
+   {sc:'chGrain',t:{ru:'Есть легенда. Раджа сказал мудрецу: «Проси любую награду!» Мудрец ответил: «Положи на первую клетку доски одно зёрнышко, на вторую — два, на третью — четыре, и на каждую следующую — вдвое больше». Раджа засмеялся: «Какая маленькая просьба!»',kz:'Мынадай аңыз бар. Раджа данаға: «Қалаған сыйыңды сұра!» — депті. Дана: «Тақтаның бірінші көзіне бір дән, екіншісіне екі, үшіншісіне төрт, әр келесісіне екі есе көп сал», — депті. Раджа күліпті: «Қандай кішкентай тілек!»'},
+    q:{ru:['Сколько зёрнышек на четвёртой клетке?','Восемь: 1, 2, 4, 8.'],kz:['Төртінші көзде неше дән?','Сегіз: 1, 2, 4, 8.']}},
+   {sc:'chGrain2',t:{ru:'Слуги стали считать — и не смогли собрать столько зерна! Для последней клетки нужно было больше, чем выросло на всей Земле. Вот как быстро растут числа, если каждый раз удваивать. Раджа понял, что мудрец его перехитрил.',kz:'Қызметшілер санай бастады — бірақ сонша дән жинай алмады! Соңғы көзге бүкіл Жерде өскеннен де көп дән керек болды. Әр жолы екі еселесең, сандар осылай тез өседі. Раджа дананың өзінен асып түскенін түсінді.'},
+    q:{ru:['Почему раджа не смог отдать награду?','Зерна нужно было больше, чем есть на всей Земле.'],kz:['Раджа неге сыйды бере алмады?','Бүкіл Жердегіден де көп дән керек болды.']}},
+   {sc:'chCaravan',t:{ru:'Из Индии игра пришла в Персию, где её назвали «шатрандж». А потом шахматы поехали с караванами верблюдов по Великому шёлковому пути — через города Отрар и Тараз, через нашу степь. Купцы играли в них на привалах у костра.',kz:'Үндістаннан ойын Парсыға келіп, онда «шатрандж» деп аталды. Кейін шахмат түйе керуендерімен Ұлы Жібек жолы арқылы — Отырар мен Тараз қалалары арқылы, біздің дала арқылы сапар шекті. Саудагерлер аялдамада от басында ойнайтын.'},
+    q:{ru:['С кем шахматы путешествовали по степи?','С караванами верблюдов по Шёлковому пути.'],kz:['Шахмат даламен кіммен бірге саяхаттады?','Жібек жолындағы түйе керуендерімен.']}},
+   {sc:'chIvory',t:{ru:'В 1977 году под Самаркандом учёные нашли семь маленьких фигурок из слоновой кости: слона, всадника на коне, воина… Им около 1300 лет! Это одни из самых древних шахматных фигур на свете. Самарканд недалеко от Казахстана, так что и в наших краях в шахматы играли очень давно.',kz:'1977 жылы Самарқандтың маңынан ғалымдар піл сүйегінен жасалған жеті кішкентай фигура тапты: піл, атты жауынгер, сарбаз… Олардың жасы шамамен 1300 жыл! Бұл — әлемдегі ең көне шахмат фигураларының бірі. Самарқанд Қазақстанға жақын, демек, біздің өлкеде де шахматты ерте ойнаған.'},
+    q:{ru:['Из чего были сделаны древние фигурки?','Из слоновой кости.'],kz:['Көне фигуралар неден жасалған?','Піл сүйегінен.']}},
+   {sc:'chMat',t:{ru:'Слово «шах» по-персидски значит «царь», а «шах мат» — «царь беспомощен». Так говорят, когда хану некуда уйти. А теперь про наших. Бибисара Асаубаева из Актау три раза становилась чемпионкой мира по блицу, так называют очень быстрые шахматы. А Жансая Абдумалик первой из казахстанок получила мужское звание гроссмейстера. Интересно, чьё имя будет следующим?',kz:'«Шах» сөзі парсыша «патша» дегенді, ал «шах мат» — «патша дәрменсіз» дегенді білдіреді. Ханның барар жері қалмағанда осылай айтамыз. Ал енді біздікілер туралы. Ақтаулық Бибісара Асаубаева блицтен, яғни өте жылдам шахматтан, үш рет әлем чемпионы атанды. Ал Жансая Әбдімәлік ерлер арасындағы гроссмейстер атағын алған алғашқы қазақстандық қыз болды. Келесі кімнің есімі шығады екен?'},
+    q:{ru:['Что значит «шах мат»?','«Царь беспомощен».'],kz:['«Шах мат» нені білдіреді?','«Патша дәрменсіз».']}}]},
+ {id:'kobylandy',icon:'kob',name:{ru:'Қобыланды батыр и Тайбурыл',kz:'Қобыланды батыр мен Тайбурыл'},sub:{ru:'Как Құртқа вырастила тұлпара',kz:'Құртқа тұлпарды қалай баптады'},
+  pages:[
+   {sc:'kbSing',t:{ru:'Тёплым вечером в ауле дети садились вокруг жыршы — певца-сказителя. Он брал домбру и пел жыр — длинную песню-сказание. Самый любимый жыр — о Қобыланды батыре, смелом защитнике своего народа.',kz:'Жылы кеште ауылдың балалары жыршыны қоршап отыратын. Ол домбырасын алып, жыр айтатын. Ең сүйікті жыр — өз халқының батыл қорғаушысы Қобыланды батыр туралы.'},
+    q:{ru:['Как называется певец-сказитель?','Жыршы.'],kz:['Жыр айтатын адам қалай аталады?','Жыршы.']}},
+   {sc:'kbFoal',t:{ru:'У Қобыланды была жена, Құртқа. Однажды она заметила в табуне неказистого серого жеребёнка. Все проходили мимо, а Құртқа сказала: «Из него вырастет тұлпар». И сама стала его растить: кормила, поила, укрывала от ветра.',kz:'Қобыландының жары Құртқа еді. Бірде ол үйірден көзге қораш боз құлынды байқады. Басқалар елемей өтіп кетті, ал Құртқа: «Мұнан тұлпар шығады», — деді. Сөйтіп оны өзі баптай бастады: жемдеді, суарды, желден қорғады.'},
+    q:{ru:['Кто растил жеребёнка?','Құртқа.'],kz:['Құлынды кім баптады?','Құртқа.']}},
+   {sc:'kbGrown',t:{ru:'Жеребёнок вырос и стал могучим конём по имени Тайбурыл. Когда Қобыланды собрался в дальний поход защищать народ, Құртқа вывела ему коня: «Вот твой верный друг. Он не подведёт тебя ни в горах, ни в пустыне».',kz:'Құлын өсіп, Тайбурыл атты алып тұлпарға айналды. Қобыланды халқын қорғау үшін алыс жорыққа аттанғанда, Құртқа оған атты алып шықты: «Міне, сенің адал досың. Ол сені тауда да, шөлде де тастамайды».'},
+    q:{ru:['Как звали коня Қобыланды?','Тайбурыл.'],kz:['Қобыландының атының аты кім?','Тайбурыл.']}},
+   {sc:'kbRide',t:{ru:'Тайбурыл мчался быстрее ветра. В жыре поётся, что он перелетал через реки и горы, а из-под копыт летели искры. Батыру даже не нужно было ничего говорить: Тайбурыл понимал его и так.',kz:'Тайбурыл желден де жүйрік шапты. Жырда ол өзен мен таудан ұшып өтіп, тұяғынан от шашқаны айтылады. Батырға сөйлеудің де қажеті жоқ еді: Тайбурыл оны сөзсіз түсінетін.'},
+    q:{ru:['Как понимали друг друга батыр и конь?','Без слов, как настоящие друзья.'],kz:['Батыр мен ат бірін-бірі қалай түсінді?','Сөзсіз, нағыз достардай.']}},
+   {sc:'kbJump',t:{ru:'Поэтому у нас шахматный конь — это Тайбурыл. Он ходит особенной буквой «Г»: два шага прямо и один в сторону. И только он умеет перепрыгивать через другие фигуры — как через горы!',kz:'Сондықтан бізде шахмат аты — Тайбурыл. Ол ерекше «Г» әрпімен жүреді: екі қадам тура және бір қадам бүйірге. Басқа фигуралардың үстінен тек ол ғана секіре алады — таулардың үстінен секіргендей!'},
+    q:{ru:['Какая фигура умеет перепрыгивать через другие?','Конь — Тайбурыл.'],kz:['Басқа фигуралардан қай фигура секіре алады?','Ат — Тайбурыл.']}},
+   {sc:'kbLegends',t:{ru:'А сам Қобыланды теперь рассказывает шахматные легенды. Загляни в раздел «Легенды»: там вечный шах, хан, который прошёл через всю доску, и партия, где был 141 шах.',kz:'Ал Қобыландының өзі енді шахмат аңыздарын айтады. «Аңыздар» бөліміне кір: онда мәңгі шах, бүкіл тақтадан өткен хан және 141 шах болған партия бар.'},
+    q:{ru:['Где Қобыланды рассказывает легенды?','В разделе «Легенды».'],kz:['Қобыланды аңыздарды қай жерде айтады?','«Аңыздар» бөлімінде.']}}]},
+ {id:'aldarkose',icon:'aldar',name:{ru:'Алдар Көсе и жадный бай',kz:'Алдар Көсе мен сараң бай'},sub:{ru:'Как две монеты превратились в барана',kz:'Екі тиын қалай қошқарға айналды'},
+  pages:[
+   {sc:'alIntro',t:{ru:'Алдар Көсе — самый хитрый и весёлый герой казахских сказок. «Көсе» значит «безбородый»: на подбородке у него всего пара волосков. Алдар беден, зато находчив. Бедных он не трогает, а жадных баев проучивает при каждом удобном случае.',kz:'Алдар Көсе — қазақ ертегілеріндегі ең айлакер әрі көңілді кейіпкер. «Көсе» — сақалы жоқ деген сөз: иегінде бірер тал ғана түк бар. Алдар кедей, есесіне тапқыр. Кедейге тиіспейді, ал сараң байларға реті келсе сабақ береді.'},
+    q:{ru:['Кого любит проучить Алдар?','Жадных баев.'],kz:['Алдар кімге сабақ бергенді жақсы көреді?','Сараң байларға.']}},
+   {sc:'alBai',t:{ru:'В одном ауле жил Шығайбай. У него были тысячи овец, коз и баранов, но он был очень жадным: даже соседу зимой ни одного ягнёнка не давал. «Проучу-ка я его», — подумал Алдар и пошёл к баю. В кармане у него было всего две монеты.',kz:'Бір ауылда Шығайбай тұрыпты. Оның мыңдаған қойы, ешкісі, қошқары бар еді, бірақ ол өте сараң болатын: қыста көршісіне бір қозы да бермейтін. «Бұған сабақ берейін», — деп ойлады Алдар да, байға барды. Қалтасында небәрі екі тиын бар еді.'},
+    q:{ru:['Сколько монет было у Алдара?','Две.'],kz:['Алдарда неше тиын болды?','Екі.']}},
+   {sc:'alKid',t:{ru:'«Бай-ага, вот две монеты. Продай мне козлёнка!» Жадный бай взял монеты и выбрал самого худого и больного козлёнка. «Держи, — сказал он, — и спасибо скажи».',kz:'«Бай аға, міне екі тиын. Маған бір лақ сатыңызшы!» Сараң бай тиынды алып, ең арық, ауру лақты таңдады. «Ал, ала ғой, — деді ол, — рахмет айт».'},
+    q:{ru:['Какого козлёнка дал бай?','Самого худого и больного.'],kz:['Бай қандай лақ берді?','Ең арық, ауру лақты.']}},
+   {sc:'alLamb',t:{ru:'Алдар почесал затылок: «Знаешь, бай-ага, козлёнок мне не нужен. Возьми его обратно, а дай мне ягнёнка». Бай обрадовался: монеты остались у него, и козлёнок вернулся! И он отдал самого маленького ягнёнка.',kz:'Алдар желкесін қасыды: «Бай аға, лақ маған керек емес екен. Оны қайта алып, маған қозы беріңізші». Бай қуанды: тиын өзінде қалды, лақ та қайтып келді! Сөйтіп ол ең кішкентай қозыны берді.'},
+    q:{ru:['Что вернулось к баю?','Козлёнок. А монеты так и остались у него.'],kz:['Байға не қайтып келді?','Лақ. Ал тиындар онда қалды.']}},
+   {sc:'alGoat',t:{ru:'«Нет, ягнёнок слишком маленький, — сказал Алдар. — Забери его и дай мне козу». Бай снова получил ягнёнка обратно и отдал самую тощую козу. «Какой глупый этот Алдар!» — посмеивался он.',kz:'«Жоқ, қозы тым кішкентай екен, — деді Алдар. — Оны алып, маған ешкі беріңіз». Бай қозысын тағы қайтып алып, ең арық ешкіні берді. «Мына Алдар қандай ақымақ!» — деп күлді ол.'},
+    q:{ru:['Что Алдар получил в третий раз?','Тощую козу.'],kz:['Алдар үшінші рет не алды?','Арық ешкі.']}},
+   {sc:'alRam',t:{ru:'«Ладно, бай-ага, последний раз! Забери козу, а мне дай одного барана — только я сам его выберу». Бай махнул рукой: «Бери!» Алдар выбрал самого большого и жирного барана, взвалил его на плечи и ушёл. А бай хохотал: «Глупец! Мне досталось две монеты, козлёнок, ягнёнок и коза, а я отдал всего одного барана!»',kz:'«Жарайды, бай аға, соңғы рет! Ешкіні алып, маған бір қошқар беріңіз — бірақ оны өзім таңдаймын». Бай қолын сілтеді: «Ал!» Алдар ең үлкен, ең семіз қошқарды таңдап, иығына салып кетті. Ал бай қарқылдап күлді: «Ақымақ! Маған екі тиын, лақ, қозы және ешкі қалды, ал мен бір ғана қошқар бердім!»'},
+    q:{ru:['Какого барана выбрал Алдар?','Самого большого и жирного.'],kz:['Алдар қандай қошқар таңдады?','Ең үлкен, ең семізін.']}},
+   {sc:'alCount',t:{ru:'Давай посчитаем, как Алдар! Козлёнок, ягнёнок и коза и так были бая: они только ушли и вернулись обратно. Новое у бая — только две монеты. Значит, бай продал своего лучшего барана всего за две монеты — по цене больного козлёнка! В этом и была хитрость.',kz:'Алдар сияқты санап көрейік! Лақ, қозы және ешкі бұрыннан байдікі еді: олар тек кетіп, қайтып келді. Байдағы жаңа нәрсе — тек екі тиын. Демек, бай ең жақсы қошқарын небәрі екі тиынға — ауру лақтың бағасына сатты! Айла осында болды.'},
+    q:{ru:['Что бай на самом деле получил за барана?','Только две монеты.'],kz:['Бай қошқар үшін шын мәнінде не алды?','Тек екі тиын.']}},
+   {sc:'alMoral',t:{ru:'А бай так ничего и не понял. Он думал только о том, как бы взять побольше, и забыл посчитать. Другие истории про Алдара ждут на его тропе. Задачки там же.',kz:'Ал бай ештеңе түсінбеді. Ол тек көбірек алуды ойлап, санауды ұмытты. Алдар туралы басқа ертегілер оның соқпағында. Есептер де сонда.'},
+    q:{ru:['Почему бай остался в дураках?','Он не посчитал, что получил на самом деле.'],kz:['Бай неге алданып қалды?','Ол шын мәнінде не алғанын санамады.']}}]},
+ {id:'ertostik',icon:'ert',name:{ru:'Ер Төстік',kz:'Ер Төстік'},sub:{ru:'Путешествие в подземный мир',kz:'Жер астына саяхат'},
+  pages:[
+   {sc:'etBrothers',t:{ru:'Жил-был старик Ерназар. У него было восемь сыновей и большое хозяйство. Однажды выдался трудный год, и сыновья угнали скот далеко-далеко искать хорошие пастбища. Долго они не возвращались, и старики очень скучали.',kz:'Ерте заманда Ерназар деген қарт болыпты. Оның сегіз ұлы және мол малы бар еді. Бір жылы қиын жұт болып, ұлдары малды алысқа, жайлау іздеп айдап кетті. Олар ұзақ уақыт оралмады, қарттар қатты сағынды.'},
+    q:{ru:['Сколько сыновей ушло со скотом?','Восемь.'],kz:['Малмен неше ұл кетті?','Сегіз.']}},
+   {sc:'etGrow',t:{ru:'А потом у Ерназара родился ещё один сын — Төстік. Он рос не по дням, а по часам и стал сильным и смелым. Узнав, что где-то далеко у него есть восемь братьев, Төстік сказал: «Я их найду!»',kz:'Кейін Ерназардың тағы бір ұлы — Төстік дүниеге келді. Ол күн санап емес, сағат санап өсіп, күшті әрі батыл болды. Алыста сегіз ағасы бар екенін біліп, Төстік: «Мен оларды табамын!» — деді.'},
+    q:{ru:['Как быстро рос Төстік?','Не по дням, а по часам.'],kz:['Төстік қалай өсті?','Күн санап емес, сағат санап.']}},
+   {sc:'etReturn',t:{ru:'Долго искал Төстік братьев — и нашёл! Он привёл их домой вместе со всем скотом. Как же обрадовались старики! С тех пор его зовут Ер Төстік. «Ер» значит «храбрый молодец».',kz:'Төстік ағаларын ұзақ іздеп, ақыры тапты! Оларды бүкіл малымен бірге үйге алып келді. Қарттар қатты қуанды! Сол кезден бастап оны Ер Төстік деп атайды. «Ер» — батыл жігіт деген сөз.'},
+    q:{ru:['Что значит «ер»?','Храбрый молодец.'],kz:['«Ер» деген не?','Батыл жігіт.']}},
+   {sc:'etHorse',t:{ru:'Ер Төстік женился на Кенжекей. Она умела думать наперёд. Когда пришло время выбирать коня, Кенжекей прошла мимо самых красивых и показала на Шалқұйрыка: «Этот не подведёт». Так и вышло: Шалқұйрық потом не раз спасал батыра. А у нас рядом с Ер Төстіком всегда его беркут.',kz:'Ер Төстік Кенжекейге үйленді. Ол алдын ала ойлай білетін. Ат таңдайтын кез келгенде, Кенжекей ең сұлу аттардың қасынан өтіп кетіп, Шалқұйрықты көрсетті: «Мынау сені тастамайды». Солай болды да: Шалқұйрық кейін батырды талай рет құтқарды. Ал бізде Ер Төстіктің қасында әрқашан бүркіті жүреді.'},
+    q:{ru:['Кто выбрал коня Шалқұйрық?','Кенжекей.'],kz:['Шалқұйрықты кім таңдады?','Кенжекей.']}},
+   {sc:'etWitch',t:{ru:'Но в тех краях жила злая колдунья Жалмауыз кемпір. Она хитростью заманила Ер Төстіка к глубокой расщелине, и он провалился в подземный мир. Там темно, там живут чудища, и выбраться оттуда очень трудно.',kz:'Бірақ ол өлкеде зұлым Жалмауыз кемпір тұратын. Ол айламен Ер Төстікті терең жарға алып келді, батыр жер астына құлап кетті. Онда қараңғы, онда құбыжықтар тұрады, ол жерден шығу өте қиын.'},
+    q:{ru:['Кто заманил Ер Төстіка?','Колдунья Жалмауыз кемпір.'],kz:['Ер Төстікті кім алдады?','Жалмауыз кемпір.']}},
+   {sc:'etFriends',t:{ru:'В подземном мире Ер Төстік встретил чудесных друзей. Желаяқ бегал быстрее ветра. Таусоғар был таким сильным, что мог свернуть гору. А Көлтауысар мог выпить целое озеро! Вместе они прошли там, где один ни за что бы не прошёл.',kz:'Жер астында Ер Төстік ғажайып достар тапты. Желаяқ желден де жүйрік жүгіретін. Таусоғар тауды қопара алатындай күшті еді. Ал Көлтауысар бір көлді түгел іше алатын! Бірге олар жалғыз адам ешқашан өте алмайтын жерден өтті.'},
+    q:{ru:['Кто из друзей бегал быстрее ветра?','Желаяқ.'],kz:['Достардың қайсысы желден жүйрік еді?','Желаяқ.']}},
+   {sc:'etChicks',t:{ru:'Однажды Ер Төстік увидел огромное дерево, а на нём — гнездо великой птицы Самұрық с птенцами. К гнезду подползало страшное чудище! Батыр не испугался: вместе с беркутом он прогнал чудище и спас птенцов.',kz:'Бірде Ер Төстік алып ағашты, ал оның басында ұлы Самұрық құстың балапандары бар ұяны көрді. Ұяға қорқынышты құбыжық жорғалап келе жатыр еді! Батыр қорықпады: бүркітімен бірге құбыжықты қуып, балапандарды құтқарды.'},
+    q:{ru:['Кого спас Ер Төстік?','Птенцов птицы Самұрық.'],kz:['Ер Төстік кімді құтқарды?','Самұрық құстың балапандарын.']}},
+   {sc:'etHome',t:{ru:'Самұрық вернулась и узнала, кто спас её птенцов. Она посадила Ер Төстіка себе на крылья и вынесла из подземного мира. А дома батыра ждала Кенжекей.',kz:'Самұрық оралып, балапандарын кім құтқарғанын білді. Ол Ер Төстікті қанатына мінгізіп, жер астынан алып шықты. Ал үйде батырды Кенжекей күтіп отыр еді.'},
+    q:{ru:['Как Самұрық отблагодарила батыра?','Вынесла его из подземного мира на крыльях.'],kz:['Самұрық батырға қалай алғыс айтты?','Оны қанатымен жер астынан алып шықты.']}}]},
+ {id:'samruk',icon:'samruk',name:{ru:'Самұрық — птица счастья',kz:'Самұрық — бақыт құсы'},sub:{ru:'Дерево Бәйтерек и золотое яйцо',kz:'Бәйтерек ағашы және алтын жұмыртқа'},
+  pages:[
+   {sc:'smTree',t:{ru:'В старинных сказаниях посреди мира растёт великое дерево — Бәйтерек. Его корни уходят в подземный мир, ствол стоит в мире людей и зверей, а крона касается неба. Так дерево соединяет три мира.',kz:'Көне аңыздарда әлемнің ортасында ұлы ағаш — Бәйтерек өседі. Оның тамыры жер астына кетеді, діңі адамдар мен аңдар әлемінде тұрады, ал басы аспанға тиеді. Осылайша ағаш үш әлемді жалғайды.'},
+    q:{ru:['Сколько миров соединяет Бәйтерек?','Три: подземный, мир людей и небо.'],kz:['Бәйтерек неше әлемді жалғайды?','Үшеуін: жер асты, адамдар әлемі және аспан.']}},
+   {sc:'smBird',t:{ru:'На самой вершине Бәйтерека живёт Самұрық — огромная волшебная птица счастья. Говорят, одним крылом она закрывает небо, а другим встречает солнце на рассвете.',kz:'Бәйтеректің ең басында Самұрық — алып сиқырлы бақыт құсы тұрады. Ол бір қанатымен аспанды жауып, екінші қанатымен таң шапағында күнді қарсы алады деседі.'},
+    q:{ru:['Где живёт Самұрық?','На вершине дерева Бәйтерек.'],kz:['Самұрық қайда тұрады?','Бәйтерек ағашының басында.']}},
+   {sc:'smEgg',t:{ru:'В гнезде Самұрық лежит золотое яйцо. Оно сияет, как маленькое солнце. Это яйцо — знак жизни, которая всегда начинается заново: после ночи приходит утро, после зимы — весна.',kz:'Самұрықтың ұясында алтын жұмыртқа жатыр. Ол кішкентай күндей жарқырайды. Бұл жұмыртқа — әрдайым қайта басталатын өмірдің белгісі: түннен кейін таң, қыстан кейін көктем келеді.'},
+    q:{ru:['Что означает золотое яйцо?','Жизнь, которая всегда начинается заново.'],kz:['Алтын жұмыртқа нені білдіреді?','Әрдайым қайта басталатын өмірді.']}},
+   {sc:'smHelp',t:{ru:'Самұрық помогает тем, у кого доброе сердце. Помнишь Ер Төстіка? Он спас её птенцов, и птица вынесла его из подземного мира на своих крыльях. Самұрық никогда не забывает добра.',kz:'Самұрық жүрегі мейірімді адамдарға көмектеседі. Ер Төстік есіңде ме? Ол оның балапандарын құтқарды, ал құс оны қанатымен жер астынан алып шықты. Самұрық жақсылықты ешқашан ұмытпайды.'},
+    q:{ru:['Кому помогает Самұрық?','Тем, у кого доброе сердце.'],kz:['Самұрық кімге көмектеседі?','Жүрегі мейірімді адамдарға.']}},
+   {sc:'smTower',t:{ru:'В Астане люди построили башню Бәйтерек — как то сказочное дерево. Её высота — 105 метров, это примерно тридцать юрт, поставленных друг на друга! А наверху — огромный золотистый шар. Это яйцо Самұрық.',kz:'Астанада адамдар сол ертегідегі ағаш сияқты Бәйтерек мұнарасын салды. Оның биіктігі — 105 метр, бұл бірінің үстіне бірі қойылған шамамен отыз киіз үй! Ал басында — алып алтын түсті шар. Бұл — Самұрықтың жұмыртқасы.'},
+    q:{ru:['Какой высоты башня Бәйтерек?','105 метров.'],kz:['Бәйтерек мұнарасының биіктігі қанша?','105 метр.']}},
+   {sc:'smInside',t:{ru:'Внутри шара есть смотровая площадка. Туда поднимает быстрый лифт, и оттуда виден весь город — как с крыла Самұрық! Стекло шара меняет цвет от солнечного света. Будешь в Астане — поднимись наверх и посмотри на город сверху, как Самұрық.',kz:'Шардың ішінде көру алаңы бар. Оған жылдам лифт көтереді, ол жерден бүкіл қала көрінеді — Самұрықтың қанатынан қарағандай! Шардың шынысы күн сәулесінен түсін өзгертеді. Астанаға барсаң, жоғары көтеріліп, қаланы Самұрық сияқты биіктен көр.'},
+    q:{ru:['Что находится внутри шара?','Смотровая площадка, откуда видно весь город.'],kz:['Шардың ішінде не бар?','Бүкіл қала көрінетін көру алаңы.']}}]}
+];
+let korI=0,korP=0; const korDone=new Set();
+try{const a=JSON.parse(localStorage.getItem('tb-kor')||'[]');if(Array.isArray(a))a.forEach(x=>{if(KOR.some(k=>k.id===x))korDone.add(x);});}catch(e){}
+const saveKor=()=>{try{localStorage.setItem('tb-kor',JSON.stringify([...korDone]));}catch(e){}};
+function korIcon(k){
+  if(k==='korkyt')return `<svg viewBox="-46 -175 108 180" aria-hidden="true">${korkytFig()}</svg>`;
+  if(k==='kob')return `<svg viewBox="-62 -128 124 132" aria-hidden="true">${horse(TAI,rider())}</svg>`;
+  if(k==='aldar')return `<svg viewBox="-46 -160 92 166" aria-hidden="true">${aldarFig()}</svg>`;
+  if(k==='ert')return `<svg viewBox="-40 -172 100 178" aria-hidden="true">${ertFig()}</svg>`;
+  if(k==='samruk')return `<svg viewBox="-200 -110 400 250" aria-hidden="true">${samrukBig()}</svg>`;
+  return `<svg viewBox="-46 -212 92 218" aria-hidden="true">${PIECE[k].art()}</svg>`;
+}
+function korScene(pg){return svg(KSC[pg.sc](),t().korT);}
+function renderKorkyt(){
+  const T_=t();
+  app.innerHTML=`<div class="sheet paper">
+   <div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1 1 300px"><h1>${T_.korT}</h1><p class="lead" style="margin-top:6px">${T_.korLead}</p></div>
+    <button type="button" class="btn btn-sm" id="korHome">${T_.korToHome}</button></div>
+   <div class="lgrid">${KOR.map((k,i)=>{const d=korDone.has(k.id);
+     return `<button type="button" class="lcard ${d?'done':''}" data-k="${i}">${korIcon(k.icon)}<b>${i+1}. ${k.name[L]}</b><small>${k.sub[L]} · ${T_.korPages(k.pages.length)}</small><span class="lst">${d?T_.legRead:T_.legOpen+' →'}</span></button>`;}).join('')}</div></div>`;
+  $('korHome').onclick=()=>{view='home';render();};
+  app.querySelector('.lgrid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;korI=+b.dataset.k;korP=0;view='ktale';render();window.scrollTo({top:0});};
+}
+function renderKtale(){
+  const T_=t(),k=KOR[korI],pg=k.pages[korP],N=k.pages.length,last=korP===N-1,q=pg.q[L];
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${korScene(pg)}</div>
+   <section class="page paper" aria-live="polite">
+    <div class="head">${medal(korI+1)}<div class="meta">${T_.korPage(korP+1,N)}</div><button type="button" class="btn btn-sm closeX" id="korClose">${T_.korBack}</button></div>
+    <h1>${k.name[L]}</h1>
+    <div class="who">${T_.korWho}</div>
+    <div class="tale"><p>${pg.t[L]}</p></div>
+    <div class="ask"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.asks}</b><span class="qtext">${q[0]}</span><br><button type="button" class="reveal" id="rev">${T_.ans}</button><span class="ans" id="ansT" hidden>${q[1]}</span></div></div>
+    ${last?`<div class="row"><button type="button" class="btn btn-red" id="korDone">${T_.legDone} ✓</button></div>`:''}
+    <nav class="pager"><button type="button" class="btn" id="kPrev" ${korP===0?'disabled':''}>${T_.prev}</button>
+     <div class="dots">${k.pages.map((_,i)=>`<button type="button" class="dot" aria-label="${i+1}" ${i===korP?'aria-current="true"':''} data-p="${i}"></button>`).join('')}</div>
+     ${last?'':`<button type="button" class="btn btn-red" id="kNext">${T_.nextP}</button>`}</nav>
+   </section></div>`;
+  const go=p=>{korP=p;renderKtale();const sc=$('scene');if(sc&&sc.getBoundingClientRect().top<0)sc.scrollIntoView({block:'start'});};
+  $('korClose').onclick=()=>{view='korkyt';render();};
+  $('rev').onclick=()=>{$('ansT').hidden=false;$('rev').hidden=true;};
+  $('kPrev').onclick=()=>{if(korP>0)go(korP-1);};
+  if($('kNext'))$('kNext').onclick=()=>go(korP+1);
+  app.querySelector('.dots').onclick=e=>{const b=e.target.closest('[data-p]');if(b)go(+b.dataset.p);};
+  if($('korDone'))$('korDone').onclick=()=>{const first=!korDone.has(k.id);korDone.add(k.id);saveKor();if(first)step();
+    if(korI<KOR.length-1){korI++;korP=0;renderKtale();window.scrollTo({top:0});}else{view='korkyt';render();}};
+}
+function korBanner(T_){
+  return `<div class="kbanner"><svg viewBox="-46 -175 108 180" aria-hidden="true">${korkytFig()}</svg>
+   <div><b>${T_.kBanT}</b><p>${T_.kBanD}</p></div><button type="button" class="btn btn-gold" id="toKor">${T_.kBanGo} →</button></div>`;
+}
+
+const PUZ2=[{"id": "m6", "g": "mate", "lv": 0, "pcs": "bkg8 bpf7 bpg7 bph7 wqe2 wkg1", "sol": [["e2", "e8"]], "hp": "Q", "name": {"ru": "Ханша на краю", "kz": "Шеттегі ханым"}, "say": {"ru": "Чёрный хан снова прячется за сарбазами. Кто из белых достанет его по линии?", "kz": "Қара хан тағы сарбаздарының артына тығылды. Ақтардың қайсысы оған сызықпен жетеді?"}, "why": {"ru": "Ханша встала на последнюю линию и напала на хана. Его сарбазы закрыли ему дорогу вперёд — это мат!", "kz": "Ханым соңғы сызыққа тұрып, ханға шабуыл жасады. Сарбаздары оның алдағы жолын жапты — бұл мат!"}}, {"id": "m7", "g": "mate", "lv": 0, "pcs": "bka8 wkb6 wqc1", "sol": [["c1", "c8"]], "hp": "Q", "name": {"ru": "Хан в углу", "kz": "Бұрыштағы хан"}, "say": {"ru": "Белый хан подошёл вплотную. Найди ход ханши, после которого чёрному хану некуда деться. Осторожно: не оставь его без ходов без шаха — это пат!", "kz": "Ақ хан жақын келді. Қара ханға барар жер қалмайтындай ханымның жүрісін тап. Абайла: шахсыз жүрісін алып қойсаң — пат болады!"}, "why": {"ru": "Ханша нападает по линии, а соседние клетки сторожит белый хан. Мат! Если бы ханша не напала, а просто заперла хана, был бы пат — ничья.", "kz": "Ханым сызық бойымен шабуыл жасайды, ал көрші шаршыларды ақ хан күзетеді. Мат! Ханым шабуыл жасамай, ханды жай қамап қойса, пат — тең ойын болар еді."}}, {"id": "m8", "g": "mate", "lv": 0, "pcs": "bkh8 wkh6 wra1", "sol": [["a1", "a8"]], "hp": "R", "name": {"ru": "Башня и хан", "kz": "Мұнара мен хан"}, "say": {"ru": "Белый хан встал прямо перед чёрным. Теперь дело за башней!", "kz": "Ақ хан қара ханның дәл алдына тұрды. Енді кезек мұнарада!"}, "why": {"ru": "Башня напала по последней линии. Вперёд хан не пройдёт — там белый хан. Это мат!", "kz": "Мұнара соңғы сызықпен шабуыл жасады. Алға хан өте алмайды — онда ақ хан тұр. Бұл мат!"}}, {"id": "m9", "g": "mate", "lv": 0, "pcs": "bkd8 wra7 wrh1 wke1", "sol": [["h1", "h8"]], "hp": "R", "name": {"ru": "Лестница", "kz": "Баспалдақ"}, "say": {"ru": "Одна башня уже держит линию. Куда поставить вторую?", "kz": "Бір мұнара сызықты ұстап тұр. Екіншісін қайда қоясың?"}, "why": {"ru": "Верхняя башня закрыла хану дорогу вперёд, а вторая напала по его линии. Две башни шагают, как по лестнице, — мат!", "kz": "Жоғарғы мұнара ханның алдыңғы жолын жапты, екіншісі оның сызығымен шабуыл жасады. Екі мұнара баспалдақпен жүргендей — мат!"}}, {"id": "m10", "g": "mate", "lv": 1, "pcs": "bka8 brb8 bpa7 bpb7 wne6 wkg1", "sol": [["e6", "c7"]], "hp": "N", "name": {"ru": "Тайбурыл в гостях", "kz": "Тайбурыл қонақта"}, "say": {"ru": "Хан в углу, а вокруг только свои. Кто умеет прыгать через всех?", "kz": "Хан бұрышта, айналасында тек өзінікілер. Бәрінің үстінен кім секіре алады?"}, "why": {"ru": "Тайбурыл прыгнул и напал на хана. Хан не может уйти: все клетки заняли его же друзья. Такой мат называют «спёртым».", "kz": "Тайбурыл секіріп, ханға шабуыл жасады. Хан кете алмайды: барлық шаршыны өз достары алып тұр. Мұндай матты «тұншықтыру» деп атайды."}}, {"id": "m11", "g": "mate", "lv": 1, "pcs": "bkg8 brd8 bpf7 bpg7 bph7 wbb2 wqg4 wkg1", "sol": [["g4", "g7"]], "hp": "Q", "name": {"ru": "Длинная стрела", "kz": "Ұзын жебе"}, "say": {"ru": "Лучник целится издалека по диагонали. Ханша может пойти прямо к хану — лучник её прикроет.", "kz": "Садақшы алыстан қиғашпен көздеп тұр. Ханым ханға тура бара алады — садақшы оны қорғайды."}, "why": {"ru": "Ханша съела сарбаза прямо перед ханом. Хан не может съесть ханшу: её охраняет лучник. Мат!", "kz": "Ханым ханның дәл алдындағы сарбазды жеді. Хан ханымды жей алмайды: оны садақшы қорғайды. Мат!"}}, {"id": "m12", "g": "mate", "lv": 1, "pcs": "bkg8 brf8 bpf7 bpg7 bph7 wng5 wqh5 wkg1", "sol": [["h5", "h7"]], "hp": "Q", "name": {"ru": "Ханша и Тайбурыл", "kz": "Ханым мен Тайбурыл"}, "say": {"ru": "Тайбурыл уже стоит рядом с ханом. Ханша может ворваться — Тайбурыл её прикроет.", "kz": "Тайбурыл ханның қасында тұр. Ханым кіріп бара алады — Тайбурыл оны қорғайды."}, "why": {"ru": "Ханша съела сарбаза у хана. Съесть её нельзя — охраняет Тайбурыл. Убежать некуда: рядом своя башня. Мат!", "kz": "Ханым ханның қасындағы сарбазды жеді. Оны жеуге болмайды — Тайбурыл қорғайды. Қашатын жер жоқ: қасында өз мұнарасы. Мат!"}}, {"id": "m13", "g": "mate", "lv": 1, "pcs": "bka8 wrh7 wrg1 wke1", "sol": [["g1", "g8"]], "hp": "R", "name": {"ru": "Две башни у угла", "kz": "Бұрыштағы екі мұнара"}, "say": {"ru": "Одна башня уже заперла хана сверху. Вторая может закончить дело.", "kz": "Бір мұнара ханды жоғарыдан қамап тастады. Екіншісі істі бітіре алады."}, "why": {"ru": "Башня напала по линии хана, а вторая не даёт ему шагнуть вниз. Мат!", "kz": "Мұнара хан тұрған сызықпен шабуыл жасады, ал екіншісі оған төмен түсуге бермейді. Мат!"}}, {"id": "m14", "g": "mate", "lv": 0, "pcs": "bke8 wke6 wqa1", "sol": [["a1", "h8"], ["a1", "a8"]], "hp": "Q", "name": {"ru": "Хан против хана", "kz": "Хан мен хан"}, "say": {"ru": "Белый хан стоит прямо напротив чёрного. Куда ударит ханша?", "kz": "Ақ хан қара ханның дәл қарсысында тұр. Ханым қайда соғады?"}, "why": {"ru": "Ханша напала по последней линии, а все клетки впереди сторожит белый хан. Мат!", "kz": "Ханым соңғы сызықпен шабуыл жасады, ал алдағы барлық шаршыны ақ хан күзетеді. Мат!"}}, {"id": "m15", "g": "mate", "lv": 1, "pcs": "bkh8 bph7 wbh6 wra1 wkg1", "sol": [["a1", "a8"]], "hp": "R", "name": {"ru": "Лучник и башня", "kz": "Садақшы мен мұнара"}, "say": {"ru": "Лучник уже сторожит одну клетку возле хана. Башне осталось напасть.", "kz": "Садақшы ханның қасындағы бір шаршыны күзетіп тұр. Мұнараға шабуыл жасау ғана қалды."}, "why": {"ru": "Башня напала по линии. Одну клетку закрыла сама башня, другую сторожит лучник. Мат!", "kz": "Мұнара сызықпен шабуыл жасады. Бір шаршыны мұнараның өзі жабады, екіншісін садақшы күзетеді. Мат!"}}, {"id": "m16", "g": "mate", "lv": 2, "pcs": "bkh8 wnf6 wrb7 wkg1", "sol": [["b7", "h7"]], "hp": "R", "name": {"ru": "Степной мат", "kz": "Дала маты"}, "say": {"ru": "Тайбурыл стоит рядом с ханом. Как башне и коню действовать вместе?", "kz": "Тайбурыл ханның қасында тұр. Мұнара мен ат қалай бірге әрекет етеді?"}, "why": {"ru": "Башня встала вплотную к хану, а Тайбурыл её охраняет и сторожит последнюю свободную клетку. Этот мат называют «арабским» — ему больше тысячи лет!", "kz": "Мұнара ханның жанына тұрды, ал Тайбурыл оны қорғап, соңғы бос шаршыны күзетеді. Бұл матты «араб маты» дейді — оған мың жылдан асады!"}}, {"id": "m17", "g": "mate", "lv": 2, "pcs": "bkg8 bpf7 bph7 wpf6 wqh6 wkg1", "sol": [["h6", "g7"]], "hp": "Q", "name": {"ru": "Сарбаз-помощник", "kz": "Көмекші сарбаз"}, "say": {"ru": "Белый сарбаз пробрался к самому хану. Кто может встать рядом с ним?", "kz": "Ақ сарбаз ханның өзіне дейін жетті. Оның қасына кім тұра алады?"}, "why": {"ru": "Ханша встала прямо перед ханом. Съесть её нельзя: её охраняет сарбаз. Даже маленький сарбаз помогает поставить мат!", "kz": "Ханым ханның дәл алдына тұрды. Оны жеуге болмайды: оны сарбаз қорғайды. Кішкентай сарбаз да мат қоюға көмектеседі!"}}, {"id": "w1", "g": "win", "lv": 0, "pcs": "bkg8 brd5 bpg7 wbf3 wkg1", "sol": [["f3", "d5"]], "hp": "B", "name": {"ru": "Беззащитная башня", "kz": "Қорғансыз мұнара"}, "say": {"ru": "Чёрная башня стоит одна, её никто не охраняет. Кто из белых может её съесть?", "kz": "Қара мұнара жалғыз тұр, оны ешкім қорғамайды. Ақтардың қайсысы оны жей алады?"}, "why": {"ru": "Лучник съел башню по диагонали, и в ответ его никто не съест. Фигуру, которую никто не охраняет, можно смело брать.", "kz": "Садақшы мұнараны қиғашпен жеді, оны ешкім қайта жемейді. Ешкім қорғамаған фигураны батыл алуға болады."}}, {"id": "w2", "g": "win", "lv": 0, "pcs": "bkg8 bpg7 bqd7 wnb6 wkg1", "sol": [["b6", "d7"]], "hp": "N", "name": {"ru": "Прыжок за ханшей", "kz": "Ханымға секіріс"}, "say": {"ru": "Чёрная ханша зазевалась. Тайбурыл может до неё допрыгнуть!", "kz": "Қара ханым аңдамай қалды. Тайбурыл оған секіріп жете алады!"}, "why": {"ru": "Тайбурыл прыгнул и съел ханшу — самую сильную фигуру! Никто не может съесть его в ответ.", "kz": "Тайбурыл секіріп, ханымды — ең күшті фигураны жеді! Оны ешкім қайта жей алмайды."}}, {"id": "w3", "g": "win", "lv": 1, "pcs": "bkg8 bpf7 bpg7 bph7 bra8 wqf3 wkg1", "sol": [["f3", "a8"]], "hp": "Q", "name": {"ru": "Что съесть?", "kz": "Нені жеу керек?"}, "say": {"ru": "Ханша может съесть сарбаза у хана или башню в углу. Только одно из них безопасно!", "kz": "Ханым ханның қасындағы сарбазды не бұрыштағы мұнараны жей алады. Тек біреуі ғана қауіпсіз!"}, "why": {"ru": "Башню в углу никто не охраняет — её можно брать. А сарбаза у хана охраняет сам хан: если ханша его съест, хан съест ханшу.", "kz": "Бұрыштағы мұнараны ешкім қорғамайды — оны алуға болады. Ал ханның қасындағы сарбазды ханның өзі қорғайды: ханым оны жесе, хан ханымды жейді."}}, {"id": "w4", "g": "win", "lv": 0, "pcs": "bkg8 bnd5 wpe4 wkg1", "sol": [["e4", "d5"]], "hp": "P", "name": {"ru": "Сарбаз бьёт наискосок", "kz": "Сарбаз қиғаш соғады"}, "say": {"ru": "Вспомни, как бьёт сарбаз. Он может съесть Тайбурыла!", "kz": "Сарбаздың қалай соғатынын еске түсір. Ол Тайбурылды жей алады!"}, "why": {"ru": "Сарбаз ходит прямо, а бьёт наискосок. Он съел коня — фигуру намного сильнее себя!", "kz": "Сарбаз тура жүреді, бірақ қиғаш соғады. Ол өзінен әлдеқайда күшті атты жеді!"}}, {"id": "w5", "g": "win", "lv": 1, "pcs": "bkg8 bpb7 bna6 bbd1 wra1 wkh3 wph2", "sol": [["a1", "d1"]], "hp": "R", "name": {"ru": "Охраняемый конь", "kz": "Қорғалған ат"}, "say": {"ru": "Башня может съесть двоих. Но одного из них сторожит сарбаз. Кого брать?", "kz": "Мұнара екеуін жей алады. Бірақ біреуін сарбаз күзетіп тұр. Қайсысын алу керек?"}, "why": {"ru": "Лучника никто не охраняет — его можно брать. А коня охраняет сарбаз: съешь коня, и сарбаз съест башню.", "kz": "Садақшыны ешкім қорғамайды — оны алуға болады. Ал атты сарбаз қорғайды: атты жесең, сарбаз мұнараны жейді."}}, {"id": "w6", "g": "win", "lv": 0, "pcs": "bkg8 bph7 bqb5 wbe2 wkg1", "sol": [["e2", "b5"]], "hp": "B", "name": {"ru": "Стрела лучника", "kz": "Садақшының жебесі"}, "say": {"ru": "Лучник стреляет по диагонали. Посмотри, кто стоит у него на пути!", "kz": "Садақшы қиғашпен атады. Оның жолында кім тұрғанына қара!"}, "why": {"ru": "Лучник съел чёрную ханшу. Ханша самая сильная, поэтому это большая победа!", "kz": "Садақшы қара ханымды жеді. Ханым — ең күшті фигура, сондықтан бұл үлкен жеңіс!"}}, {"id": "f1", "g": "fork", "lv": 1, "pcs": "bke8 bra8 bpd7 wnb5 wke1", "sol": [["b5", "c7"]], "hp": "N", "name": {"ru": "Вилка Тайбурыла", "kz": "Тайбурылдың айыры"}, "say": {"ru": "Тайбурыл может напасть сразу на двоих: на хана и на башню. Найди такой прыжок!", "kz": "Тайбурыл бірден екеуіне шабуыл жасай алады: ханға да, мұнараға да. Сондай секірісті тап!"}, "why": {"ru": "Тайбурыл напал и на хана, и на башню. Хан должен уйти, а следующим ходом Тайбурыл съест башню. Нападение на двоих сразу называют «вилкой».", "kz": "Тайбурыл ханға да, мұнараға да шабуыл жасады. Хан кетуі керек, ал келесі жүрісте Тайбурыл мұнараны жейді. Бірден екеуіне шабуылды «айыр» деп атайды."}}, {"id": "f2", "g": "fork", "lv": 1, "pcs": "bkg8 bqc8 bpf7 bpg7 bph7 wnd5 wkg1", "sol": [["d5", "e7"]], "hp": "N", "name": {"ru": "Хан и ханша", "kz": "Хан мен ханым"}, "say": {"ru": "Найди прыжок, после которого Тайбурыл нападёт на хана и на ханшу сразу.", "kz": "Тайбурыл ханға да, ханымға да бірден шабуыл жасайтын секірісті тап."}, "why": {"ru": "Шах хану и нападение на ханшу! Хан обязан спасаться, и ханша достанется Тайбурылу.", "kz": "Ханға шах және ханымға шабуыл! Хан құтылуы керек, ал ханым Тайбурылға қалады."}}, {"id": "f3", "g": "fork", "lv": 2, "pcs": "bkb8 bpa7 bqe7 wnd4 wkg1", "sol": [["d4", "c6"]], "hp": "N", "name": {"ru": "Далёкий прыжок", "kz": "Алыс секіріс"}, "say": {"ru": "Хан и ханша стоят далеко друг от друга. Есть клетка, с которой Тайбурыл достанет обоих!", "kz": "Хан мен ханым бір-бірінен алыс тұр. Тайбурыл екеуіне де жететін шаршы бар!"}, "why": {"ru": "С этой клетки Тайбурыл нападает и на хана, и на ханшу. Хан уходит — ханша наша!", "kz": "Осы шаршыдан Тайбурыл ханға да, ханымға да шабуыл жасайды. Хан кетеді — ханым біздікі!"}}, {"id": "f4", "g": "fork", "lv": 2, "pcs": "bkg8 bpg7 bnc5 bre5 wpd3 wkg1", "sol": [["d3", "d4"]], "hp": "P", "name": {"ru": "Вилка сарбаза", "kz": "Сарбаздың айыры"}, "say": {"ru": "Даже маленький сарбаз умеет делать вилку. Куда ему шагнуть?", "kz": "Кішкентай сарбаз да айыр жасай алады. Ол қайда басуы керек?"}, "why": {"ru": "Сарбаз шагнул вперёд и напал сразу на коня и на башню. Обеих не спасти — одну он съест!", "kz": "Сарбаз алға басып, атқа да, мұнараға да бірден шабуыл жасады. Екеуін бірдей құтқару мүмкін емес — біреуін жейді!"}}, {"id": "s1", "g": "save", "lv": 1, "pcs": "wkg1 wpf2 wpg2 wph2 wrd1 bre1 bkg8", "sol": [["d1", "e1"]], "hp": "R", "name": {"ru": "Съешь нападающего", "kz": "Шабуылдаушыны же"}, "say": {"ru": "Шах белому хану! Уйти некуда. Но, может быть, кто-то съест обидчика?", "kz": "Ақ ханға шах! Кететін жер жоқ. Бәлкім, біреу шабуылдаушыны жер?"}, "why": {"ru": "Белая башня съела чёрную, и шаха больше нет. Это третий способ спастись: съесть того, кто нападает.", "kz": "Ақ мұнара қара мұнараны жеді, енді шах жоқ. Бұл құтылудың үшінші тәсілі: шабуыл жасағанды жеу."}}, {"id": "s2", "g": "save", "lv": 1, "pcs": "wkg1 wpf2 wpg2 wph2 wbe3 bra1 bkg8", "sol": [["e3", "c1"]], "hp": "B", "name": {"ru": "Закройся!", "kz": "Жабыл!"}, "say": {"ru": "Чёрная башня напала издалека. Уйти хан не может. Кто встанет между ними?", "kz": "Қара мұнара алыстан шабуыл жасады. Хан кете алмайды. Олардың арасына кім тұрады?"}, "why": {"ru": "Лучник встал между башней и ханом и закрыл его. Это второй способ спастись от шаха.", "kz": "Садақшы мұнара мен ханның арасына тұрып, оны жапты. Бұл шахтан құтылудың екінші тәсілі."}}, {"id": "s3", "g": "save", "lv": 0, "pcs": "wke1 wpd2 wpe2 wpg2 bra1 bkg8", "sol": [["e1", "f2"]], "hp": "K", "name": {"ru": "Отойди в сторону", "kz": "Бүйірге шық"}, "say": {"ru": "Шах! Закрыться нечем, съесть башню нельзя. Найди для хана безопасную клетку.", "kz": "Шах! Жабылатын ешкім жоқ, мұнараны жеуге болмайды. Ханға қауіпсіз шаршы тап."}, "why": {"ru": "Хан ушёл с линии башни на безопасную клетку. Это первый способ спастись — уйти.", "kz": "Хан мұнараның сызығынан қауіпсіз шаршыға кетті. Бұл құтылудың бірінші тәсілі — кету."}}];
+/* --- новые задачи Алдара: математика --- */
+const AQM2=[
+ {lv:0,v:'🍎🍎🍎🍎',q:{ru:'У Алдара 4 яблока. Соседка угостила его ещё тремя. Сколько яблок стало у Алдара?',kz:'Алдарда 4 алма бар. Көрші апай оған тағы үш алма берді. Алдарда неше алма болды?'},
+  o:['6','7','8'],a:1,h:{ru:'К 4 прибавь 3. Можно считать на пальцах: 5, 6, 7…',kz:'4-ке 3-ті қос. Саусақпен санауға болады: 5, 6, 7…'},
+  e:{ru:'4 + 3 = 7. Алдар поделился яблоками с детьми аула.',kz:'4 + 3 = 7. Алдар алмаларды ауыл балаларымен бөлісті.'}},
+ {lv:0,v:'🐑🐑🐑🐑🐑🐑🐑',q:{ru:'Алдар пасёт овец на лугу. Посчитай: сколько их?',kz:'Алдар шалғында қой бағып жүр. Санап көр: неше қой?'},
+  o:['6','7','8'],a:1,h:{ru:'Трогай каждую овцу пальцем и называй число.',kz:'Әр қойды саусағыңмен түртіп, санын ата.'},
+  e:{ru:'Семь овец. Бай пересчитал — все на месте!',kz:'Жеті қой. Бай санап шықты — бәрі орнында!'}},
+ {lv:0,v:'🐎🐎🐎 🐫🐫',q:{ru:'Кого у бая больше: коней или верблюдов?',kz:'Байда кім көп: аттар ма, түйелер ме?'},
+  o:{ru:['Коней','Верблюдов','Поровну'],kz:['Аттар','Түйелер','Тең']},a:0,h:{ru:'Поставь каждому верблюду пару-коня. Кто останется без пары?',kz:'Әр түйеге бір аттан жұп қой. Кім жұпсыз қалады?'},
+  e:{ru:'Коней 3, верблюдов 2. 3 больше, чем 2: один конь остался без пары.',kz:'Ат 3, түйе 2. 3 саны 2-ден көп: бір ат жұпсыз қалды.'}},
+ {lv:0,v:'🥚🥚🥚🥚🥚🥚🥚🥚',q:{ru:'Куры снесли 8 яиц. Алдар сварил 2 на завтрак. Сколько яиц осталось?',kz:'Тауықтар 8 жұмыртқа салды. Алдар таңғы асқа 2-еуін пісірді. Неше жұмыртқа қалды?'},
+  o:['5','6','10'],a:1,h:{ru:'Закрой пальцем 2 яйца и посчитай остальные.',kz:'2 жұмыртқаны саусағыңмен жауып, қалғанын сана.'},
+  e:{ru:'8 − 2 = 6 яиц.',kz:'8 − 2 = 6 жұмыртқа.'}},
+ {lv:0,v:{t:'5 + 5'},q:{ru:'На одной руке у Алдара 5 пальцев. Сколько пальцев на двух руках?',kz:'Алдардың бір қолында 5 саусақ бар. Екі қолында неше саусақ?'},
+  o:['9','10','11'],a:1,h:{ru:'Посмотри на свои руки!',kz:'Өз қолыңа қара!'},
+  e:{ru:'5 + 5 = 10. Вот почему так удобно считать десятками.',kz:'5 + 5 = 10. Сондықтан ондықпен санау ыңғайлы.'}},
+ {lv:0,v:'🍞🍞🍞',q:{ru:'К Алдару пришли 3 гостя. На дастархане 3 лепёшки. Хватит ли каждому гостю по одной?',kz:'Алдарға 3 қонақ келді. Дастарханда 3 нан бар. Әр қонаққа бір наннан жете ме?'},
+  o:{ru:['Да, всем хватит','Нет, не хватит','Одна лишняя'],kz:['Иә, бәріне жетеді','Жоқ, жетпейді','Біреуі артық']},a:0,h:{ru:'Дай каждому гостю одну лепёшку. Осталось что-нибудь?',kz:'Әр қонаққа бір нан бер. Бірдеңе қалды ма?'},
+  e:{ru:'3 гостя и 3 лепёшки — поровну. Каждому по одной.',kz:'3 қонақ және 3 нан — тең. Әрқайсысына біреуден.'}},
+ {lv:0,v:{t:'7 · 8 · 9 · ?'},q:{ru:'Бай считает баранов: 7, 8, 9… Какое число он скажет дальше?',kz:'Бай қошқарларды санайды: 7, 8, 9… Ол келесі қандай санды айтады?'},
+  o:['10','11','90'],a:0,h:{ru:'Каждый раз число становится на один больше.',kz:'Сан әр жолы бірге көбейеді.'},
+  e:{ru:'После 9 идёт 10 — первое «круглое» число.',kz:'9-дан кейін 10 келеді — алғашқы «толық» сан.'}},
+ {lv:0,v:'⭐⭐⭐⭐⭐⭐',q:{ru:'Вечером Аружан насчитала на небе 6 звёзд. Потом зажглись ещё 4. Сколько звёзд стало?',kz:'Кешке Аружан аспаннан 6 жұлдыз санады. Сосын тағы 4 жұлдыз жанды. Неше жұлдыз болды?'},
+  o:['9','10','11'],a:1,h:{ru:'От 6 отсчитай ещё четыре: 7, 8, 9…',kz:'6-дан тағы төртеуін сана: 7, 8, 9…'},
+  e:{ru:'6 + 4 = 10 звёзд.',kz:'6 + 4 = 10 жұлдыз.'}},
+ {lv:0,v:'🧀🧀🧀🧀🧀🧀🧀🧀🧀🧀',q:{ru:'Әже дала Аружан и Ерасылу 10 кусочков курта, поровну. Сколько курта у каждого?',kz:'Әжесі Аружан мен Ерасылға 10 түйір құртты тең бөліп берді. Әрқайсысында неше құрт?'},
+  o:['4','5','6'],a:1,h:{ru:'Раздавай по одному: первому, второму, первому, второму…',kz:'Бір-бірден тарат: біріншіге, екіншіге, біріншіге, екіншіге…'},
+  e:{ru:'10 : 2 = 5. По пять кусочков каждому.',kz:'10 : 2 = 5. Әрқайсысына бес түйірден.'}},
+ {lv:0,v:{t:'7   ?   5'},q:{ru:'Какой знак поставить между числами 7 и 5?',kz:'7 мен 5 сандарының арасына қандай белгі қоямыз?'},
+  o:['>','<','='],a:0,h:{ru:'Знак как открытый рот: он открыт к большему числу, а клювиком смотрит на меньшее.',kz:'Белгі ашық ауыз сияқты: үлкен санға қарай ашылады, ал тұмсығы кіші санға қарайды.'},
+  e:{ru:'7 > 5: семь больше пяти. Рот открыт к 7, клювик смотрит на 5.',kz:'7 > 5: жеті бестен үлкен. Аузы 7-ге ашық, тұмсығы 5-ке қарайды.'}},
+ {lv:0,v:'🐄🐄🐄🐄',q:{ru:'У бая 4 коровы, а у Алдара — ни одной. Сколько коров у них вместе?',kz:'Байда 4 сиыр бар, ал Алдарда бір де біреуі жоқ. Екеуінде барлығы неше сиыр?'},
+  o:['0','4','8'],a:1,h:{ru:'Если прибавить ноль, число не меняется.',kz:'Нөлді қоссаң, сан өзгермейді.'},
+  e:{ru:'4 + 0 = 4. Ноль — это «ничего».',kz:'4 + 0 = 4. Нөл — «ештеңе» деген сөз.'}},
+ {lv:1,v:{t:'5 × 4'},q:{ru:'Алдар купил 5 лепёшек, каждая стоит 4 тиына. Сколько он заплатил?',kz:'Алдар 5 нан сатып алды, әрқайсысы 4 тиын тұрады. Ол қанша төледі?'},
+  o:['9','20','25'],a:1,h:{ru:'4 + 4 + 4 + 4 + 4 = ?',kz:'4 + 4 + 4 + 4 + 4 = ?'},
+  e:{ru:'5 × 4 = 20 тиынов.',kz:'5 × 4 = 20 тиын.'}},
+ {lv:1,v:'🐎🐎🐎🐎🐎🐎',q:{ru:'Кузнец подковал 6 коней, каждому по 4 подковы. Сколько подков он сделал?',kz:'Ұста 6 атты тағалады, әрқайсысына 4 тағадан. Ол неше таға жасады?'},
+  o:['10','24','26'],a:1,h:{ru:'У каждого коня 4 копыта. 6 раз по 4.',kz:'Әр аттың 4 тұяғы бар. 6 рет 4-тен.'},
+  e:{ru:'6 × 4 = 24 подковы.',kz:'6 × 4 = 24 таға.'}},
+ {lv:1,v:{t:'24 : 3'},q:{ru:'24 барана разделили поровну на 3 отары. Сколько баранов в каждой отаре?',kz:'24 қошқарды 3 отарға тең бөлді. Әр отарда неше қошқар?'},
+  o:['6','8','9'],a:1,h:{ru:'Какое число, умноженное на 3, даст 24?',kz:'Қандай санды 3-ке көбейтсе, 24 шығады?'},
+  e:{ru:'24 : 3 = 8, потому что 8 × 3 = 24.',kz:'24 : 3 = 8, өйткені 8 × 3 = 24.'}},
+ {lv:1,v:{t:'8:00 + 3 ч'},q:{ru:'Алдар выехал из аула в 8 часов утра и ехал 3 часа. Во сколько он приехал?',kz:'Алдар ауылдан таңғы 8-де шығып, 3 сағат жүрді. Ол сағат нешеде жетті?'},
+  o:['10:00','11:00','12:00'],a:1,h:{ru:'Отсчитай часы: 9, 10, 11…',kz:'Сағаттарды сана: 9, 10, 11…'},
+  e:{ru:'8 + 3 = 11. Алдар приехал в 11 часов.',kz:'8 + 3 = 11. Алдар сағат 11-де жетті.'}},
+ {lv:1,v:{t:'100 − 35'},q:{ru:'У Алдара 100 тиынов. Он купил тюбетейку за 35. Сколько тиынов у него осталось?',kz:'Алдарда 100 тиын бар. Ол 35 тиынға тақия сатып алды. Оның неше тиыны қалды?'},
+  o:['55','65','75'],a:1,h:{ru:'Сначала отними 30, потом ещё 5.',kz:'Алдымен 30-ды ал, сосын тағы 5-ті.'},
+  e:{ru:'100 − 30 = 70, 70 − 5 = 65.',kz:'100 − 30 = 70, 70 − 5 = 65.'}},
+ {lv:1,v:'CCCCCCCCCCCC',q:{ru:'Алдар разложил 12 монет поровну в 3 кошелька. Потом из одного кошелька потратил 2 монеты. Сколько монет осталось в этом кошельке?',kz:'Алдар 12 тиынды 3 әмиянға тең салды. Сосын бір әмияннан 2 тиын жұмсады. Сол әмиянда неше тиын қалды?'},
+  o:['2','4','10'],a:0,h:{ru:'Сначала узнай, сколько монет в одном кошельке.',kz:'Алдымен бір әмиянда неше тиын барын біл.'},
+  e:{ru:'12 : 3 = 4 монеты в кошельке. 4 − 2 = 2.',kz:'Бір әмиянда 12 : 3 = 4 тиын. 4 − 2 = 2.'}},
+ {lv:1,v:{t:'□ + □ = 14'},q:{ru:'Два одинаковых мешка с зерном вместе весят 14 кг. Сколько весит один мешок?',kz:'Бірдей екі қап астық бірге 14 кг тартады. Бір қап қанша тартады?'},
+  o:['6 кг','7 кг','8 кг'],a:1,h:{ru:'Какое число, сложенное с самим собой, даёт 14?',kz:'Қандай сан өзіне қосылғанда 14 болады?'},
+  e:{ru:'7 + 7 = 14, значит, один мешок — 7 кг.',kz:'7 + 7 = 14, демек, бір қап — 7 кг.'}},
+ {lv:1,v:'🦅',q:{ru:'Беркут пролетает 3 км за минуту. Сколько километров он пролетит за 5 минут?',kz:'Бүркіт минутына 3 км ұшады. Ол 5 минутта неше шақырым ұшады?'},
+  o:['8','15','35'],a:1,h:{ru:'Каждую минуту ещё 3 км: 3, 6, 9…',kz:'Әр минут сайын тағы 3 км: 3, 6, 9…'},
+  e:{ru:'5 × 3 = 15 км.',kz:'5 × 3 = 15 км.'}},
+ {lv:1,v:{t:'1 м = 100 см'},q:{ru:'Верёвка длиной 2 метра. Алдар отрезал от неё 50 см. Сколько сантиметров осталось?',kz:'Жіптің ұзындығы 2 метр. Алдар одан 50 см кесіп алды. Неше сантиметр қалды?'},
+  o:['50 см','150 см','250 см'],a:1,h:{ru:'2 метра — это 200 см.',kz:'2 метр — бұл 200 см.'},
+  e:{ru:'200 − 50 = 150 см.',kz:'200 − 50 = 150 см.'}},
+ {lv:1,v:'🐔🐔🐔🐔🐔',q:{ru:'У Алдара 5 кур. Каждая несёт по 2 яйца в день. Сколько яиц будет за 3 дня?',kz:'Алдардың 5 тауығы бар. Әрқайсысы күніне 2 жұмыртқадан салады. 3 күнде неше жұмыртқа болады?'},
+  o:['10','15','30'],a:2,h:{ru:'Сначала посчитай, сколько яиц за один день.',kz:'Алдымен бір күнде неше жұмыртқа болатынын сана.'},
+  e:{ru:'За день 5 × 2 = 10 яиц. За 3 дня 10 × 3 = 30.',kz:'Бір күнде 5 × 2 = 10 жұмыртқа. 3 күнде 10 × 3 = 30.'}},
+ {lv:1,v:{t:'? − 7 = 8'},q:{ru:'Алдар задумал число, отнял от него 7 и получил 8. Какое число он задумал?',kz:'Алдар бір сан ойлап, одан 7-ні алып, 8 алды. Ол қандай сан ойлады?'},
+  o:['1','15','56'],a:1,h:{ru:'Сделай наоборот: к 8 прибавь 7.',kz:'Керісінше жаса: 8-ге 7-ні қос.'},
+  e:{ru:'8 + 7 = 15. Проверим: 15 − 7 = 8.',kz:'8 + 7 = 15. Тексерейік: 15 − 7 = 8.'}}
+];
+/* --- новые задачи Алдара: логика --- */
+const AQL2=[
+ {lv:0,v:'🐑🐑🐐🐑',q:{ru:'Кто здесь лишний?',kz:'Мұнда кім артық?'},
+  o:{ru:['Овца','Коза','Все одинаковые'],kz:['Қой','Ешкі','Бәрі бірдей']},a:1,h:{ru:'Посмотри на рога и шерсть.',kz:'Мүйізі мен жүніне қара.'},
+  e:{ru:'Три овцы и одна коза. Коза — лишняя.',kz:'Үш қой және бір ешкі. Ешкі — артық.'}},
+ {lv:0,v:'🍎🍐🍎🍐🍎❓',q:{ru:'Алдар выкладывает фрукты по порядку. Что будет дальше?',kz:'Алдар жемістерді ретімен қояды. Келесі не болады?'},
+  o:['🍎','🍐','🍞'],a:1,h:{ru:'Яблоко, груша, яблоко, груша… Что чередуется?',kz:'Алма, алмұрт, алма, алмұрт… Не кезектеседі?'},
+  e:{ru:'Яблоко и груша идут по очереди. После яблока — груша.',kz:'Алма мен алмұрт кезекпен келеді. Алмадан кейін — алмұрт.'}},
+ {lv:0,v:'🐎🐫🐎🐫🐎❓',q:{ru:'Караван идёт по порядку. Кто пойдёт следующим?',kz:'Керуен ретімен жүріп келеді. Келесі кім жүреді?'},
+  o:['🐎','🐫','🐑'],a:1,h:{ru:'Конь, верблюд, конь, верблюд…',kz:'Ат, түйе, ат, түйе…'},
+  e:{ru:'Конь и верблюд чередуются. После коня идёт верблюд.',kz:'Ат пен түйе кезектеседі. Аттан кейін түйе жүреді.'}},
+ {lv:0,v:'🔺🔵🔺🔵🔺❓',q:{ru:'Какая фигура будет следующей?',kz:'Келесі қандай пішін болады?'},
+  o:['🔺','🔵','⭐'],a:1,h:{ru:'Треугольник, круг, треугольник…',kz:'Үшбұрыш, дөңгелек, үшбұрыш…'},
+  e:{ru:'Треугольник и круг идут по очереди. Дальше круг.',kz:'Үшбұрыш пен дөңгелек кезектеседі. Келесісі — дөңгелек.'}},
+ {lv:0,v:null,q:{ru:'Аружан выше Ерасыла, а Ерасыл выше маленькой Айши. Кто самый низкий?',kz:'Аружанның бойы Ерасылдан ұзын, ал Ерасылдың бойы кішкентай Айшадан ұзын. Кімнің бойы ең қысқа?'},
+  o:{ru:['Аружан','Ерасыл','Айша'],kz:['Аружан','Ерасыл','Айша']},a:2,h:{ru:'Поставь всех в ряд от высокого к низкому.',kz:'Бәрін бойы ұзынынан қысқасына қарай қатарға тұрғыз.'},
+  e:{ru:'Аружан → Ерасыл → Айша. Айша самая низкая.',kz:'Аружан → Ерасыл → Айша. Айшаның бойы ең қысқа.'}},
+ {lv:0,v:'🐟🦅🐎',q:{ru:'Кто из них живёт в воде?',kz:'Олардың қайсысы суда тұрады?'},
+  o:['🐟','🦅','🐎'],a:0,h:{ru:'Кто умеет плавать и дышать под водой?',kz:'Кім жүзе алады және су астында тыныс алады?'},
+  e:{ru:'Рыба живёт в воде, беркут — в небе, конь — в степи.',kz:'Балық суда, бүркіт аспанда, ат далада тұрады.'}},
+ {lv:0,v:null,q:{ru:'Ночью Алдар видит луну и звёзды. А что светит ему днём?',kz:'Түнде Алдар айды және жұлдыздарды көреді. Ал күндіз оған не жарқырайды?'},
+  o:{ru:['Солнце','Луна','Звёзды'],kz:['Күн','Ай','Жұлдыздар']},a:0,h:{ru:'Почему днём светло?',kz:'Күндіз неге жарық?'},
+  e:{ru:'Днём светит солнце.',kz:'Күндіз күн жарқырайды.'}},
+ {lv:0,v:{t:'6'},q:{ru:'Аружан перевернула карточку с числом 6 вверх ногами. Какое число получилось?',kz:'Аружан 6 саны жазылған карточканы төңкеріп қойды. Қандай сан шықты?'},
+  o:['6','9','0'],a:1,h:{ru:'Нарисуй 6 на бумаге и переверни лист.',kz:'Қағазға 6 салып, парақты төңкер.'},
+  e:{ru:'Перевёрнутая шестёрка похожа на девятку!',kz:'Төңкерілген алты тоғызға ұқсайды!'}},
+ {lv:0,v:'🐎🐎🐎',q:{ru:'Бай хвастается: «Все мои кони белые!» А Алдар видит в его табуне чёрного коня. Правду ли сказал бай?',kz:'Бай мақтанады: «Менің аттарымның бәрі ақ!» Ал Алдар оның үйірінен қара атты көреді. Бай шындықты айтты ма?'},
+  o:{ru:['Да','Нет'],kz:['Иә','Жоқ']},a:1,h:{ru:'Если хоть один конь не белый, можно ли сказать «все белые»?',kz:'Бір ат болса да ақ емес болса, «бәрі ақ» деуге бола ма?'},
+  e:{ru:'Достаточно одного чёрного коня, чтобы слова «все белые» оказались неправдой.',kz:'«Бәрі ақ» деген сөз жалған болуы үшін бір қара ат жеткілікті.'}},
+ {lv:0,v:null,q:{ru:'Какое слово лишнее: домбра, кобыз, сабля?',kz:'Қай сөз артық: домбыра, қобыз, қылыш?'},
+  o:{ru:['Домбра','Кобыз','Сабля'],kz:['Домбыра','Қобыз','Қылыш']},a:2,h:{ru:'На чём можно сыграть музыку?',kz:'Немен күй ойнауға болады?'},
+  e:{ru:'Домбра и кобыз — музыкальные инструменты, а сабля — оружие.',kz:'Домбыра мен қобыз — музыка аспаптары, ал қылыш — қару.'}},
+ {lv:0,v:null,q:{ru:'Что бывает после зимы?',kz:'Қыстан кейін не болады?'},
+  o:{ru:['Весна','Лето','Осень'],kz:['Көктем','Жаз','Күз']},a:0,h:{ru:'Когда тает снег и прилетают птицы?',kz:'Қар қашан ериді, құстар қашан ұшып келеді?'},
+  e:{ru:'Зима → весна → лето → осень. А весной, 22 марта, празднуют Наурыз!',kz:'Қыс → көктем → жаз → күз. Ал көктемде, 22 наурызда, Наурыз тойланады!'}},
+ {lv:1,v:null,q:{ru:'У колодца очередь. Аружан пятая с начала и третья с конца. Сколько человек в очереди?',kz:'Құдықтың басында кезек тұр. Аружан басынан бесінші, аяғынан үшінші. Кезекте неше адам?'},
+  o:['7','8','9'],a:0,h:{ru:'Нарисуй очередь кружками. Аружан не считай дважды!',kz:'Кезекті дөңгелектермен сал. Аружанды екі рет санама!'},
+  e:{ru:'Перед Аружан 4 человека, за ней 2, и она сама: 4 + 1 + 2 = 7.',kz:'Аружанның алдында 4 адам, артында 2 адам және өзі: 4 + 1 + 2 = 7.'}},
+ {lv:1,v:{t:'▭ → ▭ ▭ ▭ ▭'},q:{ru:'Алдар распилил бревно на 4 части. Сколько распилов он сделал?',kz:'Алдар бөренені аралап, 4 бөлікке бөлді. Ол неше рет аралады?'},
+  o:['3','4','5'],a:0,h:{ru:'Нарисуй бревно и раздели его на 4 части. Посчитай линии.',kz:'Бөренені салып, оны 4 бөлікке бөл. Сызықтарды сана.'},
+  e:{ru:'Чтобы получить 4 части, нужно 3 распила. Распилов всегда на один меньше, чем частей.',kz:'4 бөлік алу үшін 3 рет аралау керек. Аралау әрқашан бөліктен бір кем.'}},
+ {lv:1,v:'🐑🐑🐑🐑🐑🐑🐑',q:{ru:'У бая было 7 овец. Все, кроме трёх, убежали. Сколько овец осталось?',kz:'Байда 7 қой болды. Үшеуінен басқасының бәрі қашып кетті. Неше қой қалды?'},
+  o:['3','4','7'],a:0,h:{ru:'Прочитай ещё раз: «все, кроме трёх»…',kz:'Тағы оқы: «үшеуінен басқасы»…'},
+  e:{ru:'Убежали все, кроме трёх. Значит, три и остались! Хитрый вопрос.',kz:'Үшеуінен басқасы қашты. Демек, үшеуі қалды! Айлалы сұрақ.'}},
+ {lv:1,v:{t:'1 · 3 · 5 · 7 · ?'},q:{ru:'Какое число будет следующим?',kz:'Келесі қандай сан болады?'},
+  o:['8','9','10'],a:1,h:{ru:'На сколько увеличивается число каждый раз?',kz:'Сан әр жолы қаншаға өседі?'},
+  e:{ru:'Каждый раз +2: 7 + 2 = 9. Это нечётные числа.',kz:'Әр жолы +2: 7 + 2 = 9. Бұл — тақ сандар.'}},
+ {lv:1,v:{t:'1 · 2 · 4 · 8 · ?'},q:{ru:'Вспомни легенду о зёрнышках на шахматной доске. Какое число будет дальше?',kz:'Шахмат тақтасындағы дәндер туралы аңызды еске түсір. Келесі қандай сан болады?'},
+  o:['10','12','16'],a:2,h:{ru:'Каждое число вдвое больше предыдущего.',kz:'Әр сан алдыңғысынан екі есе көп.'},
+  e:{ru:'8 × 2 = 16. Так числа растут очень быстро!',kz:'8 × 2 = 16. Сандар осылай өте тез өседі!'}},
+ {lv:1,v:null,q:{ru:'Алдар поставил на огонь 3 котелка рядом. Каждый закипает за 10 минут. Через сколько минут закипят все три?',kz:'Алдар отқа 3 қазанды қатар қойды. Әрқайсысы 10 минутта қайнайды. Үшеуі неше минутта қайнайды?'},
+  o:['10','20','30'],a:0,h:{ru:'Котелки греются по очереди или все вместе?',kz:'Қазандар кезекпен қызады ма, әлде бәрі бірге ме?'},
+  e:{ru:'Они стоят на огне одновременно, поэтому все закипят через 10 минут.',kz:'Олар отта бір мезгілде тұр, сондықтан бәрі 10 минуттан кейін қайнайды.'}},
+ {lv:1,v:null,q:{ru:'Аружан собирается в темноте, чтобы не разбудить младшего брата. В сундуке белые и чёрные носки. Сколько носков взять не глядя, чтобы точно получилась пара одного цвета?',kz:'Аружан інісін оятып алмас үшін қараңғыда киініп жатыр. Сандықта ақ және қара шұлықтар бар. Бір түсті жұп міндетті түрде шығуы үшін қарамай неше шұлық алу керек?'},
+  o:['2','3','4'],a:1,h:{ru:'Представь самый неудачный случай для первых двух носков.',kz:'Алғашқы екі шұлық үшін ең сәтсіз жағдайды елестет.'},
+  e:{ru:'Первые два могут быть разными: белый и чёрный. Третий точно совпадёт с одним из них.',kz:'Алғашқы екеуі әртүрлі болуы мүмкін: ақ және қара. Үшіншісі міндетті түрде біреуімен сәйкес келеді.'}},
+ {lv:1,v:null,q:{ru:'Сегодня среда. Какой день недели будет через 3 дня?',kz:'Бүгін сәрсенбі. 3 күннен кейін аптаның қай күні болады?'},
+  o:{ru:['Пятница','Суббота','Воскресенье'],kz:['Жұма','Сенбі','Жексенбі']},a:1,h:{ru:'Четверг — первый, пятница — второй…',kz:'Бейсенбі — бірінші, жұма — екінші…'},
+  e:{ru:'Четверг, пятница, суббота. Через 3 дня — суббота.',kz:'Бейсенбі, жұма, сенбі. 3 күннен кейін — сенбі.'}},
+ {lv:1,v:'CCC',q:{ru:'Из трёх монет одна фальшивая — она легче. Сколько раз нужно взвесить на чашечных весах, чтобы её найти?',kz:'Үш тиынның біреуі жалған — ол жеңілірек. Оны табу үшін табақты таразыда неше рет өлшеу керек?'},
+  o:['1','2','3'],a:0,h:{ru:'Положи по одной монете на каждую чашу. Что будет, если весы в равновесии?',kz:'Әр табаққа бір тиыннан қой. Тараза тең тұрса, не болады?'},
+  e:{ru:'Кладём две монеты на чаши. Если одна чаша поднялась, фальшивая на ней. Если весы ровные, фальшивая — третья. Хватит одного взвешивания!',kz:'Екі тиынды табақтарға қоямыз. Бір табақ көтерілсе, жалғаны сонда. Тараза тең болса, жалғаны — үшіншісі. Бір өлшеу жеткілікті!'}},
+ {lv:1,v:'🐎🐎🐎',q:{ru:'Шалқұйрық бегает быстрее Тайбурыла, а Тайбурыл быстрее рыжего коня. Кто бегает медленнее всех?',kz:'Шалқұйрық Тайбурылдан жүйрік, ал Тайбурыл жирен аттан жүйрік. Ең баяу жүгіретін кім?'},
+  o:{ru:['Шалқұйрық','Тайбурыл','Рыжий конь'],kz:['Шалқұйрық','Тайбурыл','Жирен ат']},a:2,h:{ru:'Расставь коней от самого быстрого к самому медленному.',kz:'Аттарды ең жүйрігінен ең баяуына қарай қой.'},
+  e:{ru:'Шалқұйрық → Тайбурыл → рыжий конь. Рыжий — самый медленный.',kz:'Шалқұйрық → Тайбурыл → жирен ат. Жирен — ең баяуы.'}},
+ {lv:1,v:null,q:{ru:'У отца Алдара три сына. Первого зовут Асан, второго — Үсен. Как зовут третьего?',kz:'Алдардың әкесінің үш ұлы бар. Біріншісінің аты — Асан, екіншісінің — Үсен. Үшіншісінің аты кім?'},
+  o:{ru:['Есен','Алдар','Бай'],kz:['Есен','Алдар','Бай']},a:1,h:{ru:'Чей это отец?',kz:'Бұл кімнің әкесі?'},
+  e:{ru:'Это же отец Алдара! Значит, третий сын — сам Алдар.',kz:'Бұл Алдардың әкесі ғой! Демек, үшінші ұлы — Алдардың өзі.'}}
+];
+
+/* ================= Задачник, экран родителя, три входа ================= */
+Object.assign(T.ru,{
+  whoKid:'Ребёнку',whoPar:'Родителю',whoTea:'Педагогу',navTasks:'Задачник',
+  tasksT:'Задачник',tasksLead:'Лёгкие задачи для 5–7 лет, трудные для 8–10. Каждая новая решённая задача — шаг на Пути батыра.',
+  tkChess:'Шахматы на доске',tkChessD:'Мат в 1 ход, «съешь фигуру», вилка Тайбурыла и «спаси хана».',
+  tkMath:'Математика Алдара',tkMathD:'Счёт, сложение и вычитание, умножение и деление, деньги, время и длина.',
+  tkLogic:'Логика Алдара',tkLogicD:'Закономерности, лишний предмет, порядок и хитрые вопросы.',
+  tkSolved:(a,b)=>`Решено ${a} из ${b}`,tkOpen:'Решать',tkMore:'Ещё испытания на доске:',tkKnight:'Путь Тайбурыла',tkValue:'Цена фигур',
+  hTasksT:'Задачник',hTasksD:'90 задач: шахматы на доске, математика и логика Алдара. От лёгких до трудных.',hTasksAge:'5–10 лет',
+  grp:{mate:'Мат в 1 ход',win:'Съешь фигуру',fork:'Вилка',save:'Спаси хана'},lvTag:['лёгкая','средняя','трудная'],
+  okWin:'Фигура твоя, и забрать её в ответ никто не может.',okFork:'Вилка! Под ударом сразу двое.',okSave:'Хан спасён!',
+  trLead:'Задачи на доске для детей 5–10 лет. Белые начинают, как велит обычай: старший ходит первым.',
+  parT:'Для родителей',parLead:'Здесь видно, что ребёнок уже прошёл. Прогресс хранится только на этом устройстве, в интернет ничего не отправляется.',
+  parRank:'Звание на Пути батыра',parSteps:n=>`${n} ${ruPl(n,'шаг','шага','шагов')}`,
+  parRows:['Уроки шахмат','Уроки Алдара','Сказки Қорқыт ата','Легенды','Шахматные задачи','Задачи по математике','Задачи по логике'],
+  parNext:'Что дальше',parGo:'Продолжить →',
+  nxChess:n=>`Следующий урок шахмат: «${n}».`,nxAld:n=>`Следующий урок Алдара: «${n}».`,nxKor:n=>`Следующая сказка Қорқыт ата: «${n}».`,nxTasks:'Все уроки пройдены! Теперь задачник: решайте задачи посложнее.',
+  parTipsT:'Как помочь ребёнку',
+  parTips:['15 минут в день лучше, чем час раз в неделю.','Сыграйте настоящую партию на доске и отметьте её на Пути батыра: за доведённую до конца игру шаг даётся даже при проигрыше.','После партии спросите, как ребёнку игралось, а не только кто выиграл.','Хвалите за старание и за доигранную партию, а не только за победу.','Читайте сказки вслух вместе: вопрос Тайбурыла в конце страницы — повод поговорить.'],
+  parNote:'Сменили устройство или браузер? Прогресс начнётся заново: так мы не собираем данные о детях.'
+});
+Object.assign(T.kz,{
+  whoKid:'Балаға',whoPar:'Ата-анаға',whoTea:'Педагогке',navTasks:'Есептер',
+  tasksT:'Есептер жинағы',tasksLead:'Жеңіл есептер 5–7 жасқа, қиындары 8–10 жасқа. Әр жаңа шешілген есеп — Батыр жолындағы бір қадам.',
+  tkChess:'Тақтадағы шахмат',tkChessD:'1 жүрісте мат, «фигураны же», Тайбурылдың айыры және «ханды құтқар».',
+  tkMath:'Алдардың математикасы',tkMathD:'Санау, қосу мен азайту, көбейту мен бөлу, ақша, уақыт және ұзындық.',
+  tkLogic:'Алдардың логикасы',tkLogicD:'Заңдылықтар, артық зат, рет және айлалы сұрақтар.',
+  tkSolved:(a,b)=>`Шешілді: ${a}/${b}`,tkOpen:'Шешу',tkMore:'Тақтадағы басқа сынақтар:',tkKnight:'Тайбурылдың жолы',tkValue:'Фигуралар құны',
+  hTasksT:'Есептер жинағы',hTasksD:'90 есеп: тақтадағы шахмат, Алдардың математикасы мен логикасы. Жеңілден қиынға дейін.',hTasksAge:'5–10 жас',
+  grp:{mate:'1 жүрісте мат',win:'Фигураны же',fork:'Айыр',save:'Ханды құтқар'},lvTag:['жеңіл','орташа','қиын'],
+  okWin:'Фигура сенікі, оны жауап ретінде ешкім ала алмайды.',okFork:'Айыр! Бірден екеуі шабуылда.',okSave:'Хан құтқарылды!',
+  trLead:'5–10 жастағы балаларға арналған тақтадағы есептер. Дәстүр бойынша ақтар бастайды: үлкен бірінші жүреді.',
+  parT:'Ата-аналарға',parLead:'Мұнда баланың не өткені көрінеді. Прогресс тек осы құрылғыда сақталады, интернетке ештеңе жіберілмейді.',
+  parRank:'Батыр жолындағы атақ',parSteps:n=>`${n} қадам`,
+  parRows:['Шахмат сабақтары','Алдар сабақтары','Қорқыт ата ертегілері','Аңыздар','Шахмат есептері','Математика есептері','Логика есептері'],
+  parNext:'Әрі қарай не істейміз',parGo:'Жалғастыру →',
+  nxChess:n=>`Келесі шахмат сабағы: «${n}».`,nxAld:n=>`Алдардың келесі сабағы: «${n}».`,nxKor:n=>`Қорқыт атаның келесі ертегісі: «${n}».`,nxTasks:'Барлық сабақ өтілді! Енді есептер жинағы: қиынырақ есептерді шешіңіздер.',
+  parTipsT:'Балаға қалай көмектесуге болады',
+  parTips:['Аптасына бір сағаттан гөрі күніне 15 минут жақсы.','Тақтада нағыз партия ойнап, оны Батыр жолында белгілеңіз: соңына дейін ойналған партия үшін жеңілсе де қадам беріледі.','Партиядан кейін кім жеңгенін ғана емес, ойын қалай өткенін де сұраңыз.','Тек жеңіс үшін емес, тырысқаны мен партияны соңына дейін ойнағаны үшін де мақтаңыз.','Ертегілерді бірге дауыстап оқыңыз: беттің соңындағы Тайбурылдың сұрағы — әңгімелесуге себеп.'],
+  parNote:'Құрылғыны не браузерді ауыстырдыңыз ба? Прогресс қайтадан басталады: біз балалар туралы деректер жинамаймыз.'
+});
+T.ru.trTabs[0]='Задачи на доске';T.kz.trTabs[0]='Тақтадағы есептер';
+
+/* ---------- шахматные задачи: группы, уровни, id ---------- */
+[['mate',0],['mate',0],['mate',1],['mate',1],['mate',0]].forEach(([g,lv],i)=>Object.assign(PUZ[i],{id:'p'+(i+1),g,lv}));
+PUZ2.forEach(z=>PUZ.push(Object.assign({},z,{pcs:P_(z.pcs)})));
+{const ord={mate:0,win:1,fork:2,save:3};const tmp=PUZ.slice().sort((a,b)=>ord[a.g]-ord[b.g]||a.lv-b.lv);PUZ.length=0;tmp.forEach(z=>PUZ.push(z));}
+const puzOk=z=>({win:t().okWin,fork:t().okFork,save:t().okSave}[z.g]||t().mate);
+try{const a=JSON.parse(localStorage.getItem('tb-pz')||'[]');if(Array.isArray(a))a.forEach(id=>{const i=PUZ.findIndex(z=>z.id===id);if(i>=0)pzDone.add(i);});}catch(e){}
+const savePz=()=>{try{localStorage.setItem('tb-pz',JSON.stringify([...pzDone].map(i=>PUZ[i].id)));}catch(e){}};
+function puzRow(){
+  const T_=t();
+  return `<div class="pzgroups">${['mate','win','fork','save'].map(g=>`<div class="pzg"><b>${T_.grp[g]}</b><div class="row" style="gap:6px">${PUZ.map((z,i)=>z.g!==g?'':`<button type="button" class="pzn lv${z.lv} ${i===pzI?'on':''} ${pzDone.has(i)?'ok':''}" data-pz="${i}" aria-label="${i+1}. ${z.name[L]}" title="${T_.lvTag[z.lv]}">${i+1}</button>`).join('')}</div></div>`).join('')}<div class="pzlegend">${T_.lvTag.map((x,i)=>`<span><i class="lv${i}"></i>${x}</span>`).join('')}</div></div>`;
+}
+
+/* ---------- задачи Алдара: id, уровни, сохранение ---------- */
+AQ.math.push(...AQM2);AQ.logic.push(...AQL2);
+['math','logic'].forEach((k,ti)=>{AQ[k].forEach((z,i)=>{z.id=(ti?'l':'m')+i;});AQ[k].sort((a,b)=>a.lv-b.lv);});
+try{const a=JSON.parse(localStorage.getItem('tb-ald')||'[]');if(Array.isArray(a))a.forEach(id=>{if(typeof id!=='string')return;const ti=id[0]==='l'?1:0,i=(ti?AQ.logic:AQ.math).findIndex(z=>z.id===id);if(i>=0)aDone[ti].add(i);});}catch(e){}
+const saveAld=()=>{try{localStorage.setItem('tb-ald',JSON.stringify([...[...aDone[0]].map(i=>AQ.math[i].id),...[...aDone[1]].map(i=>AQ.logic[i].id)]));}catch(e){}};
+function aldRow(list,i){
+  const T_=t();
+  return `<div class="pzgroups">${[0,1].map(lv=>`<div class="pzg"><b>${T_.lvl[lv]}</b><div class="row" style="gap:6px">${list.map((z,k)=>z.lv!==lv?'':`<button type="button" class="pzn ${k===i?'on':''} ${aDone[aTab].has(k)?'ok':''}" data-aq="${k}" aria-label="${k+1}">${k+1}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+
+/* ---------- три входа ---------- */
+function whoBar(cur){
+  const T_=t();
+  return `<div class="who3" role="tablist">${[['kid',T_.whoKid],['par',T_.whoPar],['tea',T_.whoTea]].map(([k,l])=>`<button type="button" role="tab" data-who="${k}" aria-selected="${k===cur}" ${k===cur?'aria-current="true"':''}>${l}</button>`).join('')}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-who]');if(!b)return;
+  const k=b.dataset.who;
+  if(k==='kid')view='home';else if(k==='par')view='parent';else{setMode('chess');view='teacher';}
+  render();window.scrollTo({top:0});
+});
+function homeTasksSVG(){
+  let s=land('day')+cloud(140,70,.6)+cloud(660,60,.5);
+  s+=`<rect x="270" y="80" width="260" height="300" rx="14" fill="${C.cream}" ${SW(3)}/><rect x="282" y="92" width="236" height="276" rx="10" fill="none" stroke="${C.gold}" stroke-width="2" stroke-dasharray="4 5"/>
+   <text x="400" y="150" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="38" fill="${C.redD}">1 + 2 = ?</text>
+   <text x="400" y="210" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="38" fill="${C.ink}">🍎 🍐 🍎 ?</text>`;
+  s+=miniBoard(330,240,120,4)+G(375,345,.3,horse(TAI))+`<circle cx="420" cy="270" r="9" fill="${C.goldL}" ${SW(2)}/>`;
+  s+=G(150,432,1.55,aldarFig())+G(650,432,1.55,person(KOB));
+  return s;
+}
+
+/* ---------- задачник ---------- */
+function tkIcon(k){
+  if(k==='chess')return `<svg viewBox="-70 -132 140 138" aria-hidden="true">${horse(TAI)}</svg>`;
+  if(k==='math')return `<svg viewBox="-60 -70 120 76" aria-hidden="true">${aCoin(-30,-22,20)+aCoin(10,-22,20)+aCoin(-10,-50,20)}<text x="34" y="0" font-family="Nunito, sans-serif" font-weight="900" font-size="34" fill="${C.redD}">+</text></svg>`;
+  return `<svg viewBox="-46 -160 92 166" aria-hidden="true">${aldarFig()}</svg>`;
+}
+function renderTasks(){
+  const T_=t();
+  const cards=[['chess',T_.tkChess,T_.tkChessD,pzDone.size,PUZ.length],['math',T_.tkMath,T_.tkMathD,aDone[0].size,AQ.math.length],['logic',T_.tkLogic,T_.tkLogicD,aDone[1].size,AQ.logic.length]];
+  app.innerHTML=`<div class="sheet paper">
+   <div><h1>${T_.tasksT}</h1><p class="lead" style="margin-top:6px">${T_.tasksLead}</p></div>
+   <div class="lgrid">${cards.map(([k,n,d,a,b])=>`<button type="button" class="lcard tkcard" data-tk="${k}">${tkIcon(k)}<b>${n}</b><small>${d}</small>
+     <div class="prog" style="width:100%"><div class="bar"><span style="width:${a/b*100}%"></span></div><b>${a}/${b}</b></div><span class="lst">${T_.tkOpen} →</span></button>`).join('')}</div>
+   <div class="row"><span class="note" style="margin:0">${T_.tkMore}</span><button type="button" class="btn btn-sm" data-tr="1">${T_.tkKnight}</button><button type="button" class="btn btn-sm" data-tr="2">${T_.tkValue}</button></div></div>`;
+  app.querySelector('.lgrid').onclick=e=>{const b=e.target.closest('[data-tk]');if(!b)return;const k=b.dataset.tk;
+    if(k==='chess'){setMode('chess');trTab=0;view='trials';}else{setMode('aldar');aTab=k==='math'?0:1;view='aldar';}
+    render();window.scrollTo({top:0});};
+  app.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{setMode('chess');trTab=+b.dataset.tr;view='trials';render();window.scrollTo({top:0});});
+}
+
+/* ---------- экран родителя ---------- */
+function renderParent(){
+  const T_=t(),ri=rankIdx(path);
+  const legN=LEG.length+HLEG.length;
+  const rows=[[prog.done.length,LESSONS.length],[aprog.size,ALES.length],[korDone.size,KOR.length],[legDone.size,legN],[pzDone.size,PUZ.length],[aDone[0].size,AQ.math.length],[aDone[1].size,AQ.logic.length]];
+  let nx,go;
+  const ci=LESSONS.findIndex((_,i)=>!isDone(i)),ai=ALES.findIndex(a=>!aprog.has(a.id)),ki=KOR.findIndex(k=>!korDone.has(k.id));
+  if(ki===0){nx=T_.nxKor(KOR[0].name[L]);go=()=>{korI=0;korP=0;view='ktale';};}
+  else if(ci>=0){nx=T_.nxChess(nm(ci));go=()=>{setMode('chess');view='map';};}
+  else if(ai>=0){nx=T_.nxAld(ALES[ai].name[L]);go=()=>{setMode('aldar');view='amap';};}
+  else if(ki>=0){nx=T_.nxKor(KOR[ki].name[L]);go=()=>{korI=ki;korP=0;view='ktale';};}
+  else{nx=T_.nxTasks;go=()=>{view='tasks';};}
+  app.innerHTML=`<div class="sheet paper">${whoBar('par')}
+   <div><h1>${T_.parT}</h1><p class="lead" style="margin-top:6px">${T_.parLead}</p></div>
+   <div class="cols">
+    <div class="box hi"><svg viewBox="0 0 104 86" style="width:84px" aria-hidden="true">${mini}</svg><h3 style="margin:6px 0 2px">${T_.parRank}</h3><span class="big" style="font-size:2rem">${RANKS[ri][1]}</span><p class="note" style="margin:4px 0 0">${T_.parSteps(path)}</p></div>
+    <div class="box" style="grid-column:span 2;min-width:0"><h3>${T_.parNext}</h3><p class="lead" style="margin:8px 0 12px">${nx}</p><button type="button" class="btn btn-red" id="parGo">${T_.parGo}</button></div>
+   </div>
+   <div class="box"><div class="prows">${rows.map(([a,b],i)=>`<div class="crow"><span class="lbl">${T_.parRows[i]}</span><div class="track"><div class="fill" style="width:${b?a/b*100:0}%"></div></div><span class="v">${a}/${b}</span></div>`).join('')}</div></div>
+   <div class="box"><h3>${T_.parTipsT}</h3><ul>${T_.parTips.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+   <p class="note">${T_.parNote}</p></div>`;
+  $('parGo').onclick=()=>{go();render();window.scrollTo({top:0});};
+}
+{const h1=(location.hash||'').slice(1);if(h1==='parent'||h1==='tasks')view=h1;}
+
+/* ================= Главные герои: дети (прототипы) ================= */
+/* child(o): ноги в y=0, рост ~150. o: {girl, top, trim, under, bottom, style:'chapan'|'kamzol'|'dress'|'hoodie'|'tee',
+   hair:'braids2'|'braid1'|'bob'|'tuft'|'short'|'curly', hairC, hat:'takiya'|'borik'|'kalpak'|'band'|'none', hatC,
+   acc:[...], pose:'stand'|'wave'|'hold'|'hip', expr:'smile'|'grin'|'wow'|'think'|'wink', boots} */
+function child(o){
+  const S=SW(2.4),S2=SW(2),S15=SW(1.6),sk=C.skin,hc=o.hairC||'#2B1A14',top=o.top,tr=o.trim||C.gold,un=o.under||'#FFFDF6',bt=o.bottom||'#3A2E4A';
+  const dress=o.style==='dress';
+  let back='',s='';
+  /* --- волосы сзади --- */
+  if(o.hair==='braids2'){
+    back+=`<path d="M-25,-104 C-30,-80 -26,-70 -22,-66 L22,-66 C26,-70 30,-80 25,-104 Z" fill="${hc}" ${S2}/>`;
+    [-1,1].forEach(sx=>{let b='';for(let i=0;i<6;i++){const y=-82+i*8.5;b+=`<ellipse cx="${sx*(25+i*.6)}" cy="${y}" rx="5.4" ry="6" fill="${hc}" ${SW(1.6)}/><path d="M${sx*(21+i*.6)},${y-2} q${sx*4},4 ${sx*8},0" stroke="#4A3226" stroke-width="1.2" fill="none"/>`;}
+      b+=`<rect x="${sx*28-4}" y="-34" width="8" height="5" rx="2" fill="${C.red}" ${SW(1.2)}/>`;
+      if((o.acc||[]).includes('sholpy'))b+=`<path d="M${sx*28},-29 l0,6" stroke="${C.gold}" stroke-width="1.6"/>${[0,1,2].map(k=>`<circle cx="${sx*28+(k-1)*4}" cy="${-20+(k%2)*3}" r="2.6" fill="${C.goldL}" ${SW(1)}/>`).join('')}`;
+      else b+=`<path d="M${sx*28},-29 q${sx*-3},6 0,10 q${sx*3},-4 0,-10" fill="${hc}" ${SW(1.2)}/>`;
+      back+=b;});
+  } else if(o.hair==='long'){
+    back+=`<path d="M-26,-106 C-33,-84 -34,-62 -30,-44 Q-26,-38 -18,-42 L18,-42 Q26,-38 30,-44 C34,-62 33,-84 26,-106 Z" fill="${hc}" ${S2}/>
+     <path d="M-28,-80 q-2,14 0,28 M28,-80 q2,14 0,28" stroke="#fff" stroke-width="1.6" opacity=".18" fill="none" stroke-linecap="round"/>`;
+  } else if(o.hair==='braid1'){
+    back+=`<path d="M-25,-104 C-30,-84 -26,-74 -20,-70 L20,-70 C26,-74 30,-84 25,-104 Z" fill="${hc}" ${S2}/>`;
+  } else if(o.hair==='bob'){
+    back+=`<path d="M-28,-102 C-32,-78 -28,-72 -20,-72 L20,-72 C28,-72 32,-78 28,-102 Z" fill="${hc}" ${S2}/>`;
+  } else if(o.hair==='curly'){
+    back+=[[-26,-90],[26,-90],[-24,-78],[24,-78]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="${hc}" ${S15}/>`).join('');
+  }
+  /* --- ноги и обувь --- */
+  const boot=sx=>o.boots==='sneak'
+    ?`<path d="M${sx*3},-9 L${sx*14},-9 Q${sx*21},-8 ${sx*21},-3 L${sx*21},0 L${sx*3},0 Z" fill="#FFFDF6" ${S2}/><path d="M${sx*3},-3 L${sx*21},-3" stroke="${C.red}" stroke-width="2.4"/>`
+    :`<path d="M${sx*4},-13 L${sx*13},-13 L${sx*14},-3 Q${sx*20},-4 ${sx*22},-9 Q${sx*23},0 ${sx*14},0 L${sx*4},0 Z" fill="${C.ink}"/><path d="M${sx*6},-11 L${sx*12},-11" stroke="#5A4A5A" stroke-width="1.4"/>`;
+  s+=`<path d="M-12,-30 L-11,-11 L-4,-11 L-3,-30 Z M12,-30 L11,-11 L4,-11 L3,-30 Z" fill="${dress?'#C9B79A':bt}" ${S2}/>`+boot(-1)+boot(1);
+  /* --- одежда --- */
+  if(dress){
+    s+=`<path d="M-15,-72 C-22,-60 -30,-36 -32,-22 Q0,-14 32,-22 C30,-36 22,-60 15,-72 Z" fill="${un}" ${S}/>
+     <path d="M-31,-26 Q0,-18 31,-26" fill="none" stroke="${tr}" stroke-width="4"/>${[-18,-6,6,18].map(x=>`<path d="M${x-3},-21 l3,-4 l3,4" fill="none" stroke="${C.red}" stroke-width="1.6"/>`).join('')}
+     <path d="M-17,-73 C-22,-66 -24,-56 -24,-44 L-9,-44 L-6,-73 Z M17,-73 C22,-66 24,-56 24,-44 L9,-44 L6,-73 Z" fill="${top}" ${S2}/>
+     <path d="M-6,-73 L-9,-44 M6,-73 L9,-44" stroke="${tr}" stroke-width="3"/>
+     ${[-62,-53].map(y=>`<path d="M-17,${y} l2.5,2.5 l-2.5,2.5 l-2.5,-2.5 Z M17,${y} l2.5,2.5 l-2.5,2.5 l-2.5,-2.5 Z" fill="${C.goldL}"/>`).join('')}`;
+  } else if(o.style==='hoodie'){
+    s+=`<path d="M-17,-73 C-24,-70 -26,-60 -26,-48 L-25,-28 Q0,-24 25,-28 L26,-48 C26,-60 24,-70 17,-73 Z" fill="${top}" ${S}/>
+     <path d="M-24,-30 Q0,-26 24,-30 L24,-24 Q0,-20 -24,-24 Z" fill="${tr}" ${S15}/>
+     <path d="M-10,-46 L10,-46 L12,-36 L-12,-36 Z" fill="none" stroke="${C.ink}" stroke-width="1.6"/>
+     ${horn(0,-56,.75,tr,0)}<path d="M-5,-72 L-4,-62 M5,-72 L4,-62" stroke="#FFFDF6" stroke-width="2" stroke-linecap="round"/>`;
+  } else if(o.style==='tee'){
+    s+=`<path d="M-16,-73 C-23,-70 -25,-60 -25,-50 L-24,-38 L24,-38 L25,-50 C25,-60 23,-70 16,-73 Z" fill="${top}" ${S}/>${horn(0,-58,.8,tr,0)}
+     <path d="M-24,-40 L-23,-28 L23,-28 L24,-40 Z" fill="${bt}" ${S2}/>`;
+  } else {
+    const long=o.style==='chapan';
+    s+=`<path d="M-8,-73 L8,-73 L10,${long?-24:-34} L-10,${long?-24:-34} Z" fill="${un}" ${S15}/>
+     <path d="M-16,-73 C-23,-71 -26,-62 -26,-52 L-${long?28:25},${long?-22:-32} Q-${long?28:25},${long?-19:-29} -${long?24:21},${long?-19:-29} L-8,${long?-19:-29} L-8,-73 Z" fill="${top}" ${S}/>
+     <path d="M16,-73 C23,-71 26,-62 26,-52 L${long?28:25},${long?-22:-32} Q${long?28:25},${long?-19:-29} ${long?24:21},${long?-19:-29} L8,${long?-19:-29} L8,-73 Z" fill="${top}" ${S}/>
+     <path d="M8,-73 L16,-73 C23,-71 26,-62 26,-52 L${long?28:25},${long?-22:-32} L8,${long?-22:-32} Z" fill="#000" opacity=".1"/>
+     <path d="M-8.5,-73 L-8.5,${long?-19:-29} M8.5,-73 L8.5,${long?-19:-29}" stroke="${tr}" stroke-width="3.6"/>
+     <path d="M-${long?27:24},${long?-26:-36} L-8,${long?-26:-36} M${long?27:24},${long?-26:-36} L8,${long?-26:-36}" stroke="${tr}" stroke-width="3.4"/>
+     ${horn(-17,long?-32:-42,.5,tr,0)}${horn(17,long?-32:-42,.5,tr,0)}
+     ${long?'':`<path d="M-24,-33 L-23,-28 L23,-28 L24,-33 Z" fill="${bt}" ${S2}/>`}`;
+  }
+  /* пояс */
+  if(o.style!=='tee'&&o.style!=='hoodie')s+=`<rect x="-${dress?16:20}" y="-47" width="${dress?32:40}" height="6" rx="3" fill="${dress?tr:C.wood}" ${SW(1.6)}/><rect x="-3.5" y="-48.5" width="7" height="9" rx="2" fill="${C.goldL}" ${SW(1.3)}/>`;
+  /* --- аксессуары на теле --- */
+  const acc=o.acc||[];
+  if(acc.includes('pouch'))s+=`<path d="M14,-44 L14,-38 M22,-44 L22,-38" stroke="${C.ink}" stroke-width="1.4"/><path d="M11,-38 Q18,-41 25,-38 L26,-26 Q18,-21 10,-26 Z" fill="#B07D4F" ${S2}/><path d="M12,-36 Q18,-33 24,-36" fill="none" stroke="${C.red}" stroke-width="1.8"/>
+    <path d="M15,-31 l2,-2 l3,0 l2,2 l-2,2 l-3,0 Z" fill="#F3E3C3" ${SW(1)}/>`;
+  if(acc.includes('backpack'))s+=`<path d="M-15,-72 L-12,-46 M15,-72 L12,-46" stroke="${C.teal}" stroke-width="4" stroke-linecap="round"/>`;
+  if(acc.includes('tumar'))s+=`<path d="M-9,-74 Q0,-62 9,-74" fill="none" stroke="${C.red}" stroke-width="1.4"/><path d="M-6,-64 L6,-64 L0,-54 Z" fill="${C.goldL}" ${SW(1.5)}/><path d="M-2.5,-61.5 h5 v4 h-5 Z" fill="${C.ink}" opacity=".75"/><path d="M-1.2,-60.5 h2.4 v2 h-2.4 Z" fill="#F1DDAF"/>`;
+  /* --- руки --- */
+  const sleeve=o.style==='tee'?sk:top;
+  const arm=(sx,d,hx,hy)=>`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="13" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sleeve}" stroke-width="8.6" stroke-linecap="round"/>
+    ${o.style==='tee'?`<path d="M${sx*16},-72 L${sx*22},-64" stroke="${top}" stroke-width="9" stroke-linecap="round"/>`:`<circle cx="${hx-sx*1}" cy="${hy+ (hy<-80?5:-5)}" r="4.6" fill="${tr}"/>`}
+    <circle cx="${hx}" cy="${hy}" r="5.6" fill="${sk}" ${SW(1.8)}/>`;
+  const pose=o.pose||'stand';
+  const L_=pose==='hold'?arm(-1,'M-16,-70 C-24,-62 -22,-50 -10,-46',-9,-46):pose==='hip'?arm(-1,'M-16,-70 C-30,-64 -30,-52 -22,-46',-22,-46):arm(-1,'M-16,-70 C-24,-62 -27,-50 -27,-38',-27,-36);
+  const R_=pose==='wave'?arm(1,'M16,-70 C26,-78 30,-96 28,-110',28,-113):pose==='hold'?arm(1,'M16,-70 C24,-62 22,-50 10,-46',9,-46):pose==='point'?arm(1,'M16,-70 C28,-74 38,-80 46,-86',48,-87):arm(1,'M16,-70 C24,-62 27,-50 27,-38',27,-36);
+  /* предметы в руках (до/после рук) */
+  let hand='';
+  if(acc.includes('board'))hand+=`<g transform="translate(0,-40) rotate(-8)"><rect x="-20" y="-14" width="40" height="22" rx="3" fill="${C.wood}" ${S2}/>${[0,1,2,3].map(i=>`<rect x="${-16+i*8}" y="-10" width="8" height="7" fill="${i%2?'#F1DDAF':'#B8783E'}"/><rect x="${-16+i*8}" y="-3" width="8" height="7" fill="${i%2?'#B8783E':'#F1DDAF'}"/>`).join('')}</g>`;
+  if(acc.includes('scroll'))hand+=`<g transform="translate(0,-44) rotate(-6)"><rect x="-16" y="-9" width="32" height="18" fill="#F3E3C3" ${S15}/><circle cx="-16" cy="0" r="5" fill="#E2CB9E" ${S15}/><circle cx="16" cy="0" r="5" fill="#E2CB9E" ${S15}/><path d="M-9,-3 q6,-4 10,1 q4,4 8,-2" stroke="${C.red}" stroke-width="1.5" fill="none" stroke-dasharray="2 2"/></g>`;
+  if(acc.includes('dombra'))s+=G(10,-24,.78,dombra(),true,-12);
+  if(acc.includes('bow'))s+=`<path d="M-30,-104 Q-48,-62 -30,-20" fill="none" stroke="${C.ink}" stroke-width="5.6" stroke-linecap="round"/><path d="M-30,-104 Q-48,-62 -30,-20" fill="none" stroke="${C.wood}" stroke-width="3" stroke-linecap="round"/><path d="M-30,-104 L-30,-20" stroke="${C.ink}" stroke-width="1"/>`;
+  if(acc.includes('asyk')&&pose==='wave')hand+=`<g transform="translate(29,-118)"><path d="M-7,-4 l3,-4 l8,0 l3,4 l-3,4 l-8,0 Z" fill="${C.goldL}" ${SW(1.6)}/><path d="M-3,-4 q3,3 6,0" stroke="${C.gold}" stroke-width="1.4" fill="none"/></g>`;
+  s+=L_+R_+hand;
+  /* --- голова --- */
+  s+=`<path d="M-6,-77 L6,-77 L5,-72 L-5,-72 Z" fill="${C.skinS}"/>
+   <circle cx="-24" cy="-98" r="5.2" fill="${sk}" ${S2}/><circle cx="24" cy="-98" r="5.2" fill="${sk}" ${S2}/>
+   <ellipse cx="0" cy="-100" rx="25" ry="24" fill="${sk}" ${S}/>
+   <path d="M15,-117 C22,-110 24,-100 20,-88" fill="none" stroke="${C.skinS}" stroke-width="2.2" opacity=".35" stroke-linecap="round"/>`;
+  /* волосы спереди */
+  if(o.hair==='tuft')s+=`<path d="M-25,-100 C-27,-118 -14,-127 0,-126 C14,-127 27,-118 25,-100 C21,-108 16,-112 10,-111 C6,-116 -2,-117 -8,-112 C-14,-114 -21,-108 -25,-100 Z" fill="${hc}" ${S2}/><path d="M-2,-126 C-6,-136 2,-140 6,-134 C2,-134 0,-131 -2,-126 Z" fill="${hc}" ${SW(1.6)}/>`;
+  else if(o.hair==='short')s+=`<path d="M-25,-102 C-26,-118 -14,-126 0,-126 C14,-126 26,-118 25,-102 C18,-112 8,-114 0,-113 C-8,-114 -18,-112 -25,-102 Z" fill="${hc}" ${S2}/>`;
+  else if(o.hair==='curly')s+=[[-18,-118],[-6,-124],[6,-124],[18,-118],[-24,-106],[24,-106]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${hc}" ${S15}/>`).join('')+`<path d="M-22,-108 Q0,-120 22,-108 L22,-112 Q0,-126 -22,-112 Z" fill="${hc}"/>`;
+  else s+=`<path d="M-25,-100 C-27,-118 -14,-126 0,-126 C14,-126 27,-118 25,-100 C20,-110 10,-114 2,-112 L0,-106 L-3,-112 C-12,-113 -20,-110 -25,-100 Z" fill="${hc}" ${S2}/><path d="M-12,-120 q8,-4 16,-2" stroke="#fff" stroke-width="2" opacity=".25" fill="none" stroke-linecap="round"/>`;
+  if(o.hair==='long')s+=`<path d="M-24,-108 C-28,-98 -28,-88 -25,-78 L-21,-82 C-23,-92 -22,-100 -19,-108 Z M24,-108 C28,-98 28,-88 25,-78 L21,-82 C23,-92 22,-100 19,-108 Z" fill="${hc}" ${SW(1.4)}/>`;
+  if(o.hair==='braid1')s+=`<path d="M25,-92 C33,-82 31,-70 26,-58" fill="none" stroke="${C.ink}" stroke-width="12" stroke-linecap="round"/><path d="M25,-92 C33,-82 31,-70 26,-58" fill="none" stroke="${hc}" stroke-width="8" stroke-linecap="round"/>${[-88,-78,-68].map(y=>`<path d="M${26+(y+88)*.05},${y} q5,3 7,-1" stroke="#4A3226" stroke-width="1.3" fill="none"/>`).join('')}<circle cx="26" cy="-55" r="3.6" fill="${C.red}" ${SW(1.2)}/>`;
+  /* лицо */
+  const ex=o.expr||'smile';
+  const eye=x=>ex==='wink'&&x>0?`<path d="M${x-4.5},-98 q4.5,-4 9,0" stroke="${C.ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+    :`<ellipse cx="${x}" cy="-98" rx="${ex==='wow'?4.6:4}" ry="${ex==='wow'?5.6:5}" fill="${C.ink}"/><circle cx="${x+1.4}" cy="-100" r="1.7" fill="#fff"/><circle cx="${x-1.2}" cy="-96" r=".8" fill="#fff"/>`
+     +(o.girl?`<path d="M${x+(x<0?-3.6:3.6)},-101.5 l${x<0?-2.6:2.6},-2" stroke="${C.ink}" stroke-width="1.6" stroke-linecap="round"/>`:'');
+  s+=eye(-9.5)+eye(9.5);
+  const br=ex==='wow'?-111:ex==='think'?-108:-108.5;
+  s+=ex==='think'?`<path d="M-14,${br} q5,-2 9,0" stroke="${hc}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M5,${br-3} q5,1 9,3" stroke="${hc}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+    :`<path d="M-14,${br-1} q4.5,-3.6 9,0 M5,${br-1} q4.5,-3.6 9,0" stroke="${hc}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  s+=`<path d="M-1,-94 q2.6,2 .4,4" stroke="${C.skinS}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+   <ellipse cx="-15" cy="-89" rx="4.4" ry="2.8" fill="#E0846F" opacity=".5"/><ellipse cx="15" cy="-89" rx="4.4" ry="2.8" fill="#E0846F" opacity=".5"/>`;
+  s+=ex==='grin'?`<path d="M-7,-86 Q0,-77 7,-86 Q0,-84 -7,-86 Z" fill="#9C3B2E" ${SW(1.5)}/><path d="M-3,-82 Q0,-79.6 3,-82" fill="none" stroke="#F09A86" stroke-width="2"/>`
+    :ex==='wow'?`<ellipse cx="0" cy="-83" rx="3.6" ry="4.4" fill="#9C3B2E" ${SW(1.5)}/>`
+    :ex==='think'?`<path d="M-1,-85 q4,1.6 8,-1" stroke="${C.ink}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="-128" r="2.2" fill="${C.teal}"/><circle cx="26" cy="-136" r="3" fill="${C.teal}"/><text x="31" y="-140" font-family="Nunito, sans-serif" font-weight="900" font-size="14" fill="${C.teal}">?</text>`
+    :`<path d="M-6,-86 Q0,-80 6,-86" stroke="${C.ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  /* --- головные уборы --- */
+  const hat=o.hat||'none',hcol=o.hatC||C.red;
+  if(hat==='takiya')s+=`<path d="M-17,-118 Q-16,-134 0,-136 Q16,-134 17,-118 Q0,-122 -17,-118 Z" fill="${hcol}" ${S2}/>
+    <path d="M-16,-121 Q0,-125 16,-121" fill="none" stroke="${C.goldL}" stroke-width="2.4"/>${[-9,0,9].map(x=>`<path d="M${x-2.4},-128 l2.4,-3 l2.4,3 l-2.4,3 Z" fill="${C.goldL}"/>`).join('')}
+    <path d="M2,-136 C-4,-150 -2,-160 4,-162 C4,-154 8,-150 6,-144 C12,-152 18,-152 18,-146 C12,-146 8,-140 4,-136 Z" fill="#F2ECDD" ${SW(1.5)}/>
+    <path d="M3,-140 C1,-148 2,-154 4,-158 M5,-140 C9,-146 13,-148 16,-147" stroke="#C9C1B0" stroke-width="1" fill="none"/>`;
+  else if(hat==='borik')s+=`<path d="M-17,-116 Q-16,-138 0,-140 Q16,-138 17,-116 Z" fill="${hcol}" ${S2}/>
+    <path d="M-25,-106 Q-27,-120 -17,-122 Q0,-127 17,-122 Q27,-120 25,-106 Q0,-113 -25,-106 Z" fill="#8A5A34" ${S2}/>
+    ${[-16,-6,4,14].map(x=>`<path d="M${x},-117 q2,-2.6 4,0" stroke="#B07D4F" stroke-width="1.3" fill="none"/>`).join('')}<circle cx="0" cy="-141" r="3.4" fill="${C.goldL}" ${SW(1.2)}/>`;
+  else if(hat==='kalpak')s+=`<path d="M-19,-114 C-16,-134 -6,-144 0,-144 C6,-144 16,-134 19,-114 Z" fill="${hcol}" ${S2}/>
+    <path d="M-7,-138 Q0,-128 7,-138" fill="none" stroke="${C.gold}" stroke-width="1.8"/>
+    <path d="M-22,-110 L-19,-121 L-1,-119 L-1,-110 Z M22,-110 L19,-121 L1,-119 L1,-110 Z" fill="${C.ink}"/>`;
+  else if(hat==='band')s+=`<path d="M-24,-112 Q0,-124 24,-112" fill="none" stroke="${C.ink}" stroke-width="7.5" stroke-linecap="round"/><path d="M-24,-112 Q0,-124 24,-112" fill="none" stroke="${hcol}" stroke-width="5" stroke-linecap="round"/>${horn(0,-119,.42,C.goldL,0)}`;
+  else if(hat==='cap')s+=`<path d="M-24,-108 Q-24,-130 0,-131 Q24,-130 24,-108 Z" fill="${hcol}" ${S2}/><path d="M-4,-110 L36,-108 Q38,-104 32,-103 L-4,-104 Z" fill="${hcol}" ${S2}/>${horn(0,-120,.4,'#FFFDF6',0)}`;
+  return back+s;
+}
+
+/* имена героев — менять только здесь */
+const HERO_NAMES={g:{ru:'Аружан',kz:'Аружан'},b:{ru:'Ерасыл',kz:'Ерасыл'}};
+/* утверждённый вариант 1 */
+const ARU_BASE={girl:true,style:'dress',top:'#1F8A8A',trim:C.gold,under:'#FFFDF6',hair:'braids2',hat:'takiya',hatC:C.red,acc:['tumar','sholpy'],pose:'wave',expr:'grin'};
+const ERA_BASE={style:'chapan',top:'#C0392B',trim:C.goldL,under:'#FFFDF6',bottom:'#3A2E4A',hair:'tuft',acc:['pouch','asyk'],pose:'stand',expr:'wink'};
+const ARU=o=>child(Object.assign({},ARU_BASE,o||{})),ERA=o=>child(Object.assign({},ERA_BASE,o||{}));
+/* пять вариантов пары */
+const KIDS=[
+ {t:{ru:'1. Классика: степные внуки',kz:'1. Классика: дала немерелері'},d:{ru:'Традиционная одежда, тақия с үкі, шолпы на косах. Тұмар и асыки.',kz:'Дәстүрлі киім, үкілі тақия, шашта шолпы. Тұмар мен асықтар.'},
+  g:{girl:true,style:'dress',top:'#1F8A8A',trim:C.gold,under:'#FFFDF6',hair:'braids2',hat:'takiya',hatC:C.red,acc:['tumar','sholpy'],pose:'wave',expr:'grin'},
+  b:{style:'chapan',top:'#C0392B',trim:C.goldL,under:'#FFFDF6',bottom:'#3A2E4A',hair:'tuft',acc:['pouch','asyk'],pose:'stand',expr:'wink'}},
+ {t:{ru:'2. Путешественники',kz:'2. Саяхатшылар'},d:{ru:'Камзол и бөрік, у девочки карта-свиток, у мальчика шахматная доска. Готовы в дорогу.',kz:'Камзол мен бөрік, қызда шиыршық-карта, ұлда шахмат тақтасы. Жолға дайын.'},
+  g:{girl:true,style:'kamzol',top:'#7A2E5A',trim:C.goldL,under:'#FFFDF6',bottom:'#2C6E8E',hair:'braid1',hat:'band',hatC:C.gold,acc:['scroll','tumar'],pose:'hold',expr:'smile'},
+  b:{style:'kamzol',top:'#2C6E8E',trim:C.goldL,under:'#FFFDF6',bottom:'#5A3A22',hair:'short',hat:'borik',hatC:C.red,acc:['board'],pose:'hold',expr:'grin'}},
+ {t:{ru:'3. Современные дети',kz:'3. Қазіргі балалар'},d:{ru:'Обычные дети из Алматы: худи и футболка с казахским орнаментом, кроссовки. Попадают в сказку из сегодняшнего дня.',kz:'Алматыдан келген қарапайым балалар: оюлы худи мен футболка, кроссовка. Ертегіге бүгінгі күннен түседі.'},
+  g:{girl:true,style:'hoodie',top:'#E07A5F',trim:'#FFFDF6',bottom:'#3A4A7A',hair:'bob',hat:'none',acc:['backpack','tumar'],pose:'point',expr:'wow',boots:'sneak'},
+  b:{style:'tee',top:'#1F8A8A',trim:C.goldL,bottom:'#3A3448',hair:'curly',hairC:'#3A2418',hat:'cap',hatC:C.red,acc:['backpack'],pose:'hip',expr:'grin',boots:'sneak'}},
+ {t:{ru:'4. Маленькие батыры',kz:'4. Кішкентай батырлар'},d:{ru:'Девочка-мерген с луком, мальчик в калпаке с асыком-талисманом. Больше приключений.',kz:'Садағы бар мерген қыз, асық-тұмары бар қалпақты ұл. Көбірек шытырман оқиға.'},
+  g:{girl:true,style:'chapan',top:'#3F7A4A',trim:C.goldL,under:'#FFFDF6',bottom:'#5A3A22',hair:'braid1',hat:'takiya',hatC:'#2C6E8E',acc:['bow','tumar'],pose:'hip',expr:'smile'},
+  b:{style:'chapan',top:'#B0652F',trim:C.cream,under:'#FFFDF6',bottom:'#3A2E4A',hair:'short',hat:'kalpak',hatC:'#F4F0E6',acc:['pouch','asyk'],pose:'wave',expr:'grin'}},
+ {t:{ru:'5. Внуки сказителя',kz:'5. Жыршының немерелері'},d:{ru:'Мягкие цвета, девочка с маленькой домброй, мальчик с доской. Тёплый, «семейный» образ.',kz:'Жұмсақ түстер, қызда кішкентай домбыра, ұлда тақта. Жылы, «отбасылық» бейне.'},
+  g:{girl:true,style:'dress',top:'#5B3F7A',trim:C.goldL,under:'#F7E4D0',hair:'braids2',hairC:'#3A2418',hat:'band',hatC:C.red,acc:['dombra'],pose:'stand',expr:'smile'},
+  b:{style:'kamzol',top:'#D9A53A',trim:C.red,under:'#FFFDF6',bottom:'#2C6E8E',hair:'tuft',hairC:'#3A2418',hat:'none',acc:['board','tumar'],pose:'hold',expr:'think'}}
+];
+function kidsCard(k){
+  return `<svg viewBox="0 0 440 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${k.t[L]}">${DEFS}
+   <rect width="440" height="300" fill="url(#skday)"/><path d="M0,230 C120,214 300,240 440,224 L440,300 L0,300 Z" fill="#D3B266"/><path d="M0,262 C140,250 300,272 440,258 L440,300 L0,300 Z" fill="#C29C4E"/>
+   ${shadow(150,284,46)}${shadow(300,284,46)}
+   ${G(150,284,1.62,child(k.g))}${G(300,284,1.62,child(k.b))}
+   ${TX(150,26,HERO_NAMES.g[L],20,C.redD)}${TX(300,26,HERO_NAMES.b[L],20,C.redD)}</svg>`;
+}
+function renderHeroes(){
+  app.innerHTML=`<div class="sheet paper"><h1>${LL('Главные герои: 5 вариантов','Басты кейіпкерлер: 5 нұсқа')}</h1>
+   <div class="kidsgrid">${KIDS.map(k=>`<figure class="kidcard">${kidsCard(k)}<figcaption><b>${k.t[L]}</b><span>${k.d[L]}</span></figcaption></figure>`).join('')}
+   <figure class="kidcard"><svg viewBox="0 0 440 300" xmlns="http://www.w3.org/2000/svg">${DEFS}<rect width="440" height="300" fill="${C.cream}"/>
+    ${['smile','grin','wow','think','wink'].map((e,i)=>G(48+i*86,250,1.05,child(Object.assign({},KIDS[0].g,{expr:e,pose:'stand'})))).join('')}
+    ${['smile','grin','wow','think','wink'].map((e,i)=>TX(48+i*86,286,LL(['улыбка','радость','удивление','думает','подмигивает'][i],['күлкі','қуаныш','таңдану','ойлану','көз қысу'][i]),14)).join('')}</svg>
+    <figcaption><b>${LL('Эмоции (на примере варианта 1)','Эмоциялар (1-нұсқа мысалында)')}</b><span>${LL('Главные герои должны уметь удивляться, радоваться и думать.','Басты кейіпкерлер таңдана, қуана және ойлана білуі керек.')}</span></figcaption></figure></div></div>`;
+}
+{if((location.hash||'')==='#heroes')view='heroes';}
+
+/* ================= wiring ================= */
+$('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render();};
+$('home').onclick=()=>{view='home';render();};
+$('lkz').onclick=()=>setLang('kz');$('lru').onclick=()=>setLang('ru');
+function setLang(l){L=l;try{localStorage.setItem('tb-lang',l);}catch(e){}
+  if(view==='lesson'&&G_&&LESSONS[cur].kind!=='story'){const keep={pos:G_.pos,stars:G_.stars,over:G_.over,foes:G_.foes,enemyOn:G_.enemyOn,blocked:G_.blocked,promoted:G_.promoted,qok:G_.qok,promoKind:G_.promoKind,promoting:G_.promoting};render();Object.assign(G_,keep);redrawBoard();fillPage();if(G_.promoting&&!G_.promoted&&G_.over)showPromo();}
+  
+  else render();}
+/* ================= музыка: по умолчанию выключена, ключ tb-sound ================= */
+const TRACKS={chess:'audio/atlas.mp3',aldar:'audio/steppe.mp3'};
+const ICON_ON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICON_OFF='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+let sndOn=false;try{sndOn=localStorage.getItem('tb-sound')==='1';}catch(e){}
+const bgm=new Audio();bgm.loop=true;bgm.volume=.25;bgm.preload='none';
+function syncMusic(){
+  const b=$('snd');
+  if(b){b.setAttribute('aria-pressed',String(sndOn));b.innerHTML=sndOn?ICON_ON:ICON_OFF;
+    const lab=L==='kz'?(sndOn?'Әуенді өшіру':'Әуенді қосу'):(sndOn?'Выключить музыку':'Включить музыку');b.title=lab;b.setAttribute('aria-label',lab);}
+  if(!sndOn||document.hidden){bgm.pause();return;}
+  const src=(mode==='aldar'||ALDAR_VIEWS.includes(view))?TRACKS.aldar:TRACKS.chess;
+  if(!bgm.src.endsWith(src))bgm.src=src;
+  if(bgm.paused)bgm.play().catch(()=>{});
+}
+$('snd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tb-sound',sndOn?'1':'0');}catch(e){}syncMusic();};
+document.addEventListener('pointerdown',()=>{if(sndOn&&bgm.paused)syncMusic();});
+document.addEventListener('visibilitychange',syncMusic);
+{const _render=render;render=function(){_render();syncMusic();};}
+render();
+})();
