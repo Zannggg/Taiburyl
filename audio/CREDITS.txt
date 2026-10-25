@@ -1,0 +1,6 @@
+Музыка / Әуен — Pixabay Content License (https://pixabay.com/service/license-summary/)
+
+audio/atlas.mp3  — «Atlas Kazakhstan», vadim_makes_sound, Pixabay ID 562527
+audio/steppe.mp3 — «Cinematic Kazakhstan 05», vjgalaxy, Pixabay ID 621938
+
+Файлы перекодированы: громкость выровнена до -20 LUFS, добавлены плавные вход и выход, 112 кбит/с.
