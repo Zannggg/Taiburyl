@@ -567,7 +567,7 @@ try{const s=localStorage.getItem('tb-lang');if(s==='kz'||s==='ru')L=s;}catch(e){
 try{const p=JSON.parse(localStorage.getItem('tb-prog')||'null');if(p&&Array.isArray(p.done)){const ok=new Set(LESSONS.map(l=>l.id));prog={done:[...new Set(p.done.filter(x=>typeof x==='string'&&ok.has(x)))]};}}catch(e){}
 try{const h=localStorage.getItem('tb-hints');if(h==='0')hints=false;}catch(e){}
 const h0=(location.hash||'').slice(1);if(h0==='teacher')view='teacher';else if(h0==='tumar')view='tumar';else if(h0==='trial')view='trials';else if(h0==='aldar')view='aldar';
-const save=()=>{try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
+const save=()=>{touchStreak();try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
 const isDone=i=>prog.done.includes(LESSONS[i].id);
 const nextIdx=()=>{const i=LESSONS.findIndex((_,k)=>!isDone(k));return i<0?null:i;};
 const $=id=>document.getElementById(id);
@@ -1017,7 +1017,7 @@ function renderTeacher(){
    <div class="tabs" role="tablist">${T_.tTabs.map((x,i)=>`<button type="button" role="tab" data-t="${i}" ${i===tTab?'aria-current="true" aria-selected="true"':'aria-selected="false"'}>${x}</button>`).join('')}</div>
    ${body}</div>`;
   app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tTab=+b.dataset.t;renderTeacher();}};
-  if($('reset'))$('reset').onclick=()=>{prog={done:[]};save();path=0;savePath();$('resetMsg').textContent=T_.resetDone;};
+  if($('reset'))$('reset').onclick=()=>{prog={done:[]};try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}path=0;savePath();$('resetMsg').textContent=T_.resetDone;};
 }
 
 /* ================= trials (3–4 grade) ================= */
@@ -1213,7 +1213,7 @@ Object.assign(T.ru,{
   pathNext:(n,r)=>`До звания «${r}»: ещё ${n} ${ruPl(n,'шаг','шага','шагов')}`,
   pathMax:'Весь путь пройден. Теперь ты — Қаһарман!',
   pathMini:(r,n)=>`Путь батыра: <b>${r}</b> · ${n} ${ruPl(n,'шаг','шага','шагов')}`,
-  stepT:'+1 шаг на Пути батыра',rankT:r=>`Новое звание: ${r}!`,
+  stepT:'+1 шаг на Пути батыра',streakNew:'Начнём новую серию!',streakT:'Дни подряд',streakLead:'День засчитывается за любой пройденный урок, задачу, сказку или партию.',rankT:r=>`Новое звание: ${r}!`,
   gameBtn:'Отметить партию',gameLead:'Играли в шахматы на настоящей доске или дома с родителями? Отметьте партию здесь.',
   gameQ:'Как закончилась партия?',gWin:'Победа',gDraw:'Ничья',gLose:'Проигрыш',gStop:'Не доиграли',
   gStopA:'Ничего страшного! Доиграй следующую партию до конца, и Тайбурыл сделает шаг по Пути батыра.',
@@ -1240,7 +1240,7 @@ Object.assign(T.kz,{
   pathNext:(n,r)=>`«${r}» атағына дейін тағы ${n} қадам`,
   pathMax:'Бүкіл жол өтілді. Енді сен — Қаһармансың!',
   pathMini:(r,n)=>`Батыр жолы: <b>${r}</b> · ${n} қадам`,
-  stepT:'Батыр жолында +1 қадам',rankT:r=>`Жаңа атақ: ${r}!`,
+  stepT:'Батыр жолында +1 қадам',streakNew:'Жаңа серияны бастаймыз!',streakT:'Күн қатарынан',streakLead:'Күн кез келген өткен сабақ, есеп, ертегі немесе партия үшін есептеледі.',rankT:r=>`Жаңа атақ: ${r}!`,
   gameBtn:'Партияны белгілеу',gameLead:'Нағыз тақтада не үйде ата-анаңмен ойнадың ба? Партияны осында белгіле.',
   gameQ:'Партия қалай аяқталды?',gWin:'Жеңіс',gDraw:'Тең ойын',gLose:'Жеңіліс',gStop:'Аяқтамадық',
   gStopA:'Оқасы жоқ! Келесі партияны соңына дейін ойна, сонда Тайбурыл Батыр жолында бір қадам жасайды.',
@@ -1259,8 +1259,32 @@ const savePath=()=>{try{localStorage.setItem('tb-path',String(path));}catch(e){}
 const rankIdx=n=>{let k=0;RANKS.forEach(([v],i)=>{if(n>=v)k=i;});return k;};
 const toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.appendChild(toastEl);
 let toastT=null;
-function toast(msg){toastEl.textContent=msg;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
-function step(){const r0=rankIdx(path);path++;savePath();const r1=rankIdx(path);toast(r1>r0?t().rankT(RANKS[r1][1]):t().stepT);}
+function toast(msg){if(streakNote){msg=msg?msg+' · '+streakNote:streakNote;streakNote='';}toastEl.textContent=msg;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
+/* ================= стрик: дни подряд, ключ tb-streak (только дата устройства и число) ================= */
+let streak={last:'',n:0},streakNote='';
+try{const o=JSON.parse(localStorage.getItem('tb-streak')||'null');if(o&&/^\d{4}-\d{2}-\d{2}$/.test(o.last)&&Number.isInteger(o.n)&&o.n>0&&o.n<100000)streak={last:o.last,n:o.n};}catch(e){}
+const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayNum=k=>{const p=k.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])/864e5;};
+/* сколько дней серии показывать сейчас: пропущенный день обнуляет показ, но не пишет в хранилище */
+function streakShown(){return streak.last&&dayNum(dayKey(new Date()))-dayNum(streak.last)<=1?streak.n:0;}
+function touchStreak(){
+  const today=dayKey(new Date());if(streak.last===today)return;
+  const diff=streak.last?dayNum(today)-dayNum(streak.last):0;
+  if(!streak.last)streak.n=1;
+  else if(diff===1)streak.n++;
+  else if(diff>1){streakNote=t().streakNew;streak.n=1;}
+  streak.last=today;
+  try{localStorage.setItem('tb-streak',JSON.stringify(streak));}catch(e){}
+  syncStreak();
+  if(streakNote)setTimeout(()=>{if(streakNote)toast('');},0);
+}
+const FLAME='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" fill="#E8742A"/><path d="M12 22a3 3 0 0 1-3-3c0-2 2-3 3-5 1 2 3 3 3 5a3 3 0 0 1-3 3z" fill="#F0C766"/></svg>';
+const streakLabel=n=>L==='kz'?`${n} күн қатарынан`:`${n} ${ruPl(n,'день','дня','дней')} подряд`;
+function syncStreak(){
+  const b=$('streak');if(!b)return;const n=streakShown();
+  b.hidden=n<1;b.innerHTML=FLAME+'<b>'+n+'</b>';b.title=streakLabel(n);b.setAttribute('aria-label',streakLabel(n));
+}
+function step(){touchStreak();const r0=rankIdx(path);path++;savePath();const r1=rankIdx(path);toast(r1>r0?t().rankT(RANKS[r1][1]):t().stepT);}
 function pathPanel(){
   const T_=t(),ri=rankIdx(path),nx=RANKS[ri+1];
   return `<section class="box hpath" aria-label="${T_.pathT}">
@@ -1812,7 +1836,7 @@ let legSet=0;
 const LSET=()=>legSet?HLEG:LEG;
 let legI=0,legP=0,legPromo=null; const legDone=new Set();
 try{const a=JSON.parse(localStorage.getItem('tb-leg')||'[]');if(Array.isArray(a))a.forEach(x=>{if(LEG.some(l=>l.id===x)||HLEG.some(l=>l.id===x))legDone.add(x);});}catch(e){}
-const saveLeg=()=>{try{localStorage.setItem('tb-leg',JSON.stringify([...legDone]));}catch(e){}};
+const saveLeg=()=>{touchStreak();try{localStorage.setItem('tb-leg',JSON.stringify([...legDone]));}catch(e){}};
 const PROMO_T={queen:'Q',rook:'R',bishop:'B',knight:'N'};
 function renderLegends(){
   const T_=t();
@@ -1912,7 +1936,7 @@ const ALES=[
 let alc=0,alStep=0,alPage=0,alTask=0,alS={ok:false,msg:'',hint:false};
 const aprog=new Set();
 try{const a=JSON.parse(localStorage.getItem('tb-aprog')||'[]');if(Array.isArray(a))a.forEach(x=>{if(ALES.some(l=>l.id===x))aprog.add(x);});}catch(e){}
-const saveAprog=()=>{try{localStorage.setItem('tb-aprog',JSON.stringify([...aprog]));}catch(e){}};
+const saveAprog=()=>{touchStreak();try{localStorage.setItem('tb-aprog',JSON.stringify([...aprog]));}catch(e){}};
 const aNext=()=>{const i=ALES.findIndex(l=>!aprog.has(l.id));return i<0?null:i;};
 function amapSVG(){
   let s=land('day')+sun(700,70,26)+cloud(120,70,.7)+cloud(560,54,.5);
@@ -2547,7 +2571,7 @@ const KOR=[
 ];
 let korI=0,korP=0; const korDone=new Set();
 try{const a=JSON.parse(localStorage.getItem('tb-kor')||'[]');if(Array.isArray(a))a.forEach(x=>{if(KOR.some(k=>k.id===x))korDone.add(x);});}catch(e){}
-const saveKor=()=>{try{localStorage.setItem('tb-kor',JSON.stringify([...korDone]));}catch(e){}};
+const saveKor=()=>{touchStreak();try{localStorage.setItem('tb-kor',JSON.stringify([...korDone]));}catch(e){}};
 function korIcon(k){
   if(k==='korkyt')return `<svg viewBox="-46 -175 108 180" aria-hidden="true">${korkytFig()}</svg>`;
   if(k==='kob')return `<svg viewBox="-62 -128 124 132" aria-hidden="true">${horse(TAI,rider())}</svg>`;
@@ -2784,7 +2808,7 @@ PUZ2.forEach(z=>PUZ.push(Object.assign({},z,{pcs:P_(z.pcs)})));
 {const ord={mate:0,win:1,fork:2,save:3};const tmp=PUZ.slice().sort((a,b)=>ord[a.g]-ord[b.g]||a.lv-b.lv);PUZ.length=0;tmp.forEach(z=>PUZ.push(z));}
 const puzOk=z=>({win:t().okWin,fork:t().okFork,save:t().okSave}[z.g]||t().mate);
 try{const a=JSON.parse(localStorage.getItem('tb-pz')||'[]');if(Array.isArray(a))a.forEach(id=>{const i=PUZ.findIndex(z=>z.id===id);if(i>=0)pzDone.add(i);});}catch(e){}
-const savePz=()=>{try{localStorage.setItem('tb-pz',JSON.stringify([...pzDone].map(i=>PUZ[i].id)));}catch(e){}};
+const savePz=()=>{touchStreak();try{localStorage.setItem('tb-pz',JSON.stringify([...pzDone].map(i=>PUZ[i].id)));}catch(e){}};
 function puzRow(){
   const T_=t();
   return `<div class="pzgroups">${['mate','win','fork','save'].map(g=>`<div class="pzg"><b>${T_.grp[g]}</b><div class="row" style="gap:6px">${PUZ.map((z,i)=>z.g!==g?'':`<button type="button" class="pzn lv${z.lv} ${i===pzI?'on':''} ${pzDone.has(i)?'ok':''}" data-pz="${i}" aria-label="${i+1}. ${z.name[L]}" title="${T_.lvTag[z.lv]}">${i+1}</button>`).join('')}</div></div>`).join('')}<div class="pzlegend">${T_.lvTag.map((x,i)=>`<span><i class="lv${i}"></i>${x}</span>`).join('')}</div></div>`;
@@ -2794,7 +2818,7 @@ function puzRow(){
 AQ.math.push(...AQM2);AQ.logic.push(...AQL2);
 ['math','logic'].forEach((k,ti)=>{AQ[k].forEach((z,i)=>{z.id=(ti?'l':'m')+i;});AQ[k].sort((a,b)=>a.lv-b.lv);});
 try{const a=JSON.parse(localStorage.getItem('tb-ald')||'[]');if(Array.isArray(a))a.forEach(id=>{if(typeof id!=='string')return;const ti=id[0]==='l'?1:0,i=(ti?AQ.logic:AQ.math).findIndex(z=>z.id===id);if(i>=0)aDone[ti].add(i);});}catch(e){}
-const saveAld=()=>{try{localStorage.setItem('tb-ald',JSON.stringify([...[...aDone[0]].map(i=>AQ.math[i].id),...[...aDone[1]].map(i=>AQ.logic[i].id)]));}catch(e){}};
+const saveAld=()=>{touchStreak();try{localStorage.setItem('tb-ald',JSON.stringify([...[...aDone[0]].map(i=>AQ.math[i].id),...[...aDone[1]].map(i=>AQ.logic[i].id)]));}catch(e){}};
 function aldRow(list,i){
   const T_=t();
   return `<div class="pzgroups">${[0,1].map(lv=>`<div class="pzg"><b>${T_.lvl[lv]}</b><div class="row" style="gap:6px">${list.map((z,k)=>z.lv!==lv?'':`<button type="button" class="pzn ${k===i?'on':''} ${aDone[aTab].has(k)?'ok':''}" data-aq="${k}" aria-label="${k+1}">${k+1}</button>`).join('')}</div></div>`).join('')}</div>`;
@@ -2859,6 +2883,7 @@ function renderParent(){
     <div class="box hi"><svg viewBox="0 0 104 86" style="width:84px" aria-hidden="true">${mini}</svg><h3 style="margin:6px 0 2px">${T_.parRank}</h3><span class="big" style="font-size:2rem">${RANKS[ri][1]}</span><p class="note" style="margin:4px 0 0">${T_.parSteps(path)}</p></div>
     <div class="box" style="grid-column:span 2;min-width:0"><h3>${T_.parNext}</h3><p class="lead" style="margin:8px 0 12px">${nx}</p><button type="button" class="btn btn-red" id="parGo">${T_.parGo}</button></div>
    </div>
+   <div class="box streakbox">${FLAME.replace('width="22" height="22"','width="40" height="40"')}<div><h3 style="margin:0">${T_.streakT}</h3><span class="big" style="font-size:1.8rem">${streakShown()}</span><p class="note" style="margin:2px 0 0">${T_.streakLead}</p></div></div>
    <div class="box"><div class="prows">${rows.map(([a,b],i)=>`<div class="crow"><span class="lbl">${T_.parRows[i]}</span><div class="track"><div class="fill" style="width:${b?a/b*100:0}%"></div></div><span class="v">${a}/${b}</span></div>`).join('')}</div></div>
    <div class="box"><h3>${T_.parTipsT}</h3><ul>${T_.parTips.map(x=>`<li>${x}</li>`).join('')}</ul></div>
    <p class="note">${T_.parNote}</p></div>`;
@@ -3024,6 +3049,6 @@ function syncMusic(){
 $('snd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tb-sound',sndOn?'1':'0');}catch(e){}syncMusic();};
 document.addEventListener('pointerdown',()=>{if(sndOn&&bgm.paused)syncMusic();});
 document.addEventListener('visibilitychange',syncMusic);
-{const _render=render;render=function(){_render();syncMusic();};}
+{const _render=render;render=function(){_render();syncMusic();syncStreak();};}
 render();
 })();

@@ -341,4 +341,5 @@ h3{font-size:1.25rem}
  .prows .crow{grid-template-columns:1fr 56px;row-gap:4px}.prows .crow .lbl{grid-column:1/-1;white-space:normal}}
 
 
-.snd{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:99px;border:1.5px solid var(--gold);background:var(--felt-deep);color:var(--paper);cursor:pointer}.snd[aria-pressed="true"]{background:var(--gold);color:var(--felt-deep)}
+.snd{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:99px;border:1.5px solid var(--gold);background:var(--felt-deep);color:var(--paper);cursor:pointer}.snd[aria-pressed="true"]{background:var(--gold);color:var(--felt-deep)}.streak{display:inline-flex;align-items:center;gap:4px;flex:none;height:44px;padding:0 12px;border-radius:99px;border:1.5px solid var(--gold);background:var(--felt-deep);color:var(--paper);font-weight:800}
+.streakbox{display:flex;align-items:center;gap:14px}
