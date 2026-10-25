@@ -3086,8 +3086,95 @@ Object.assign(T.kz,{navPlay:'Ойын',plT:'Ойын',plLead:'Бір құрыл�
   plEndT:'Партия аяқталды',plWhoW:'Ақтар',plWhoB:'Қаралар',plSteps:'Әрқайсысына Батыр жолында +1 қадам',plLoad:'Жүктелуде…',plClose:'Жабу',
   plHelp:'Фигураны бас, сосын ол баратын шаршыны бас.'});
 ICONS.play=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h8 M9 20c0-3 1-4 1-6-2-1-3-3-3-5a5 5 0 0 1 10 0c0 2-1 4-3 5 0 2 1 3 1 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+Object.assign(T.ru,{plModeTwo:'Вдвоём',plModeBot:'С ботом',plPickT:'Выбери соперника',plColT:'Цвет фигур',plColW:'Белые',plColB:'Чёрные',plColAny:'Любой',
+  plStart:'Начать',plWins:n=>`Побед: ${n}`,plThink:'Думает…',plYou:'Твой ход',plOpp:n=>`Соперник: ${n}`,plChange:'Сменить соперника',
+  plBotFail:'Этот соперник не загрузился. Можно сыграть с Алдаром Көсе.',plToAldar:'Играть с Алдаром',plWin:'Победа!',plLoseT:'Проигрыш',plDrawT:'Ничья',plYouAre:c=>`Ты играешь ${c}`,
+  plBotN:{aldar:'Алдар Көсе',ertostik:'Ер Төстік',kobylandy:'Қобыланды'},
+  plBotD:{aldar:'Ходит как придётся. Самый лёгкий соперник.',ertostik:'Смотрит на пару ходов вперёд, но иногда ошибается.',kobylandy:'Играет по-настоящему. Самый сильный соперник.'},
+  plYouW:'белыми',plYouB:'чёрными'});
+Object.assign(T.kz,{plModeTwo:'Екі адам',plModeBot:'Ботпен',plPickT:'Қарсыласыңды таңда',plColT:'Фигура түсі',plColW:'Ақ',plColB:'Қара',plColAny:'Кез келген',
+  plStart:'Бастау',plWins:n=>`Жеңіс: ${n}`,plThink:'Ойлануда…',plYou:'Сенің жүрісің',plOpp:n=>`Қарсылас: ${n}`,plChange:'Қарсыласты ауыстыру',
+  plBotFail:'Бұл қарсылас жүктелмеді. Алдар Көсемен ойнауға болады.',plToAldar:'Алдармен ойнау',plWin:'Жеңіс!',plLoseT:'Жеңіліс',plDrawT:'Тең ойын',plYouAre:c=>`Сен ${c} ойнайсың`,
+  plBotN:{aldar:'Алдар Көсе',ertostik:'Ер Төстік',kobylandy:'Қобыланды'},
+  plBotD:{aldar:'Қалай келсе, солай жүреді. Ең жеңіл қарсылас.',ertostik:'Бір-екі жүріс алға қарайды, бірақ кейде қателеседі.',kobylandy:'Шын ойнайды. Ең күшті қарсылас.'},
+  plYouW:'ақпен',plYouB:'қарамен'});
+/* --- Stockfish: однопоточный lite WASM в Web Worker, грузится только когда нужен ер Төстік или Қобыланды --- */
+const SF={w:null,ready:null,ls:new Set(),cur:null,stale:0};
+function sfLoad(){
+  if(SF.ready)return SF.ready;
+  SF.ready=new Promise((res,rej)=>{
+    let w,done=false;
+    try{w=new Worker('vendor/stockfish/stockfish-19-lite-single.js');}catch(e){rej(e);return;}
+    SF.w=w;
+    const to=setTimeout(()=>{if(!done){done=true;rej(new Error('timeout'));}},30000);
+    w.onerror=e=>{if(!done){done=true;clearTimeout(to);rej(e);}};
+    w.onmessage=e=>{
+      const l=typeof e.data==='string'?e.data:'';
+      if(l==='uciok'){w.postMessage('isready');return;}
+      if(l==='readyok'){if(!done){done=true;clearTimeout(to);res(w);}return;}
+      if(l.startsWith('bestmove')&&SF.stale>0){SF.stale--;return;}
+      SF.ls.forEach(f=>f(l));
+    };
+    w.postMessage('uci');
+  });
+  SF.ready.catch(()=>{try{if(SF.w)SF.w.terminate();}catch(e){}SF.w=null;SF.ready=null;});
+  return SF.ready;
+}
+function sfBest(fen,skill,go){
+  return sfLoad().then(w=>new Promise(res=>{
+    const f=l=>{if(l.startsWith('bestmove')){SF.ls.delete(f);SF.cur=null;res(l.split(' ')[1]);}};
+    SF.ls.add(f);SF.cur=f;
+    w.postMessage('setoption name Skill Level value '+skill);
+    w.postMessage('position fen '+fen);
+    w.postMessage(go);
+  }));
+}
+function sfCancel(){if(SF.w&&SF.cur){SF.ls.delete(SF.cur);SF.cur=null;SF.stale++;SF.w.postMessage('stop');}}
+const BOTS=['aldar','ertostik','kobylandy'];
+function botFig(id){
+  if(id==='aldar')return `<svg viewBox="-46 -160 92 166" aria-hidden="true">${aldarFig()}</svg>`;
+  if(id==='ertostik')return `<svg viewBox="-40 -172 100 178" aria-hidden="true">${ertFig()}</svg>`;
+  return `<svg viewBox="-62 -128 124 132" aria-hidden="true">${horse(TAI,rider())}</svg>`;
+}
+let botWins={aldar:0,ertostik:0,kobylandy:0};
+try{const o=JSON.parse(localStorage.getItem('tb-botwins')||'null');if(o)BOTS.forEach(b=>{if(Number.isInteger(o[b])&&o[b]>0&&o[b]<100000)botWins[b]=o[b];});}catch(e){}
+const saveBotWins=()=>{try{localStorage.setItem('tb-botwins',JSON.stringify(botWins));}catch(e){}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const uciMove=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
+function plBotChoose(){
+  const g=PL.g,moves=g.moves({verbose:true}),id=PL.bot;
+  const rnd=()=>Promise.resolve(pick(moves));
+  if(id==='aldar'){const caps=moves.filter(m=>m.captured);return Promise.resolve(caps.length&&Math.random()<.5?pick(caps):pick(moves));}
+  if(id==='ertostik'){if(Math.random()<.25)return rnd();return sfBest(g.fen(),20,'go depth 2').then(uciMove);}
+  return sfBest(g.fen(),0,'go movetime 300').then(uciMove);
+}
+function plCancelBot(){if(PL){PL.req++;PL.thinking=false;}sfCancel();}
+function plBotTurn(){
+  const g=PL.g;
+  if(PL.mode!=='bot'||PL.phase!=='play'||g.isGameOver()||g.turn()===PL.me)return;
+  const id=++PL.req,t0=Date.now(),delay=600+Math.random()*400;
+  PL.thinking=true;PL.botFail=false;plFill();
+  const stale=()=>!PL||PL.req!==id;
+  plBotChoose().then(m=>{
+    setTimeout(()=>{if(stale()||view!=='play')return;PL.thinking=false;plMove(m);},Math.max(0,delay-(Date.now()-t0)));
+  }).catch(()=>{if(stale())return;PL.thinking=false;PL.botFail=true;if(view==='play')plFill();});
+}
+/* --- игра --- */
+const PLS={mode:'two',bot:'aldar',col:'any'};
 let PL=null;
-function plNewGame(){PL={g:new window.Chess(),sel:null,flip:PL?PL.flip:false,counted:false,promo:null,last:null,over:false};}
+function plNewGame(){
+  const keep=PL;
+  PL={g:new window.Chess(),sel:null,flip:keep?keep.flip:false,counted:false,promo:null,last:null,over:false,
+    mode:PLS.mode,bot:PLS.bot,me:'w',phase:PLS.mode==='bot'?'setup':'play',thinking:false,botFail:false,req:keep?keep.req+1:0};
+}
+function plStartBot(){
+  plCancelBot();
+  PL.me=PLS.col==='w'?'w':PLS.col==='b'?'b':pick(['w','b']);
+  const req=PL.req;
+  PL={g:new window.Chess(),sel:null,flip:PL.me==='b',counted:false,promo:null,last:null,over:false,
+    mode:'bot',bot:PLS.bot,me:PL.me,phase:'play',thinking:false,botFail:false,req:req+1};
+  plFill();plDraw();plBotTurn();
+}
 function plPos(c,r){return PL.flip?[7-c,7-r]:[c,r];}
 function renderPlay(){
   const T_=t();
@@ -3100,28 +3187,63 @@ function renderPlay(){
     return;
   }
   if(!PL)plNewGame();
+  PL.thinking=false;
   plFill();plDraw();
+  plBotTurn();
 }
 function plStatus(){
   const T_=t(),g=PL.g;
   if(g.isCheckmate())return {txt:g.turn()==='w'?T_.plMateB:T_.plMateW,end:'mate'};
   if(g.isStalemate())return {txt:T_.plStale,end:'draw'};
   if(g.isDraw())return {txt:T_.plDraw,end:'draw'};
-  const turn=g.turn()==='w'?T_.plTurnW:T_.plTurnB;
+  let turn=g.turn()==='w'?T_.plTurnW:T_.plTurnB;
+  if(PL.mode==='bot')turn=PL.thinking?T_.plThink:T_.plYou;
   return {txt:g.inCheck()?`${T_.plCheck} ${turn}`:turn,end:null};
 }
 function plFill(){
-  const T_=t(),st=plStatus();
-  $('tpage').innerHTML=`<div class="head"><div class="meta">${T_.plLead}</div></div><h1>${T_.plT}</h1>
-   <div class="msg" id="msg" style="font-size:1.3rem">${PL.promo?T_.promoQ:st.txt}</div>
-   ${PL.promo?`<div class="opts" id="plPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm" data-pk="${k}">${n[L]}</button>`).join('')}</div>`:`<p class="note" style="margin:0">${T_.plHelp}</p>`}
-   <div class="row"><button type="button" class="btn btn-red btn-sm" id="plNew">${T_.plNew}</button>
-    <button type="button" class="btn btn-sm" id="plUndo" ${PL.g.history().length&&!PL.promo?'':'disabled'}>↶ ${T_.plUndo}</button>
-    <button type="button" class="btn btn-sm" id="plFlip">⇅ ${T_.plFlip}</button></div>
-   <button type="button" class="toggle" id="plHint" aria-pressed="${hints}"><i></i>${T_.hints}</button>`;
-  $('plNew').onclick=()=>{plNewGame();plFill();plDraw();};
-  $('plUndo').onclick=()=>{if(PL.promo)return;PL.g.undo();PL.sel=null;PL.over=false;const h=PL.g.history({verbose:true});PL.last=h.length?h[h.length-1]:null;plFill();plDraw();};
+  const T_=t(),st=plStatus(),bot=PL.mode==='bot';
+  const modes=`<div class="tabs" role="tablist" style="border:0;padding:0">${[['two',T_.plModeTwo],['bot',T_.plModeBot]].map(([k,l])=>`<button type="button" data-pm="${k}" ${PLS.mode===k?'aria-current="true"':''}>${l}</button>`).join('')}</div>`;
+  let body;
+  if(bot&&PL.phase==='setup'){
+    body=`<h2 style="font-size:1.4rem;margin:4px 0">${T_.plPickT}</h2>
+     <div class="botlist">${BOTS.map(b=>`<button type="button" class="botcard" data-b="${b}" aria-pressed="${PLS.bot===b}">${botFig(b)}<span><b>${T_.plBotN[b]}</b><small>${T_.plBotD[b]}</small><em>${T_.plWins(botWins[b])}</em></span></button>`).join('')}</div>
+     <h2 style="font-size:1.2rem;margin:8px 0 2px">${T_.plColT}</h2>
+     <div class="opts">${[['w',T_.plColW],['b',T_.plColB],['any',T_.plColAny]].map(([k,l])=>`<button type="button" class="btn btn-sm" data-pc="${k}" aria-pressed="${PLS.col===k}">${l}</button>`).join('')}</div>
+     <div class="row"><button type="button" class="btn btn-red" id="plGo">${T_.plStart}</button></div>`;
+  } else {
+    const info=bot?`<p class="note" style="margin:0">${T_.plOpp(T_.plBotN[PL.bot])} · ${T_.plYouAre(PL.me==='w'?T_.plYouW:T_.plYouB)}</p>`:'';
+    const fail=PL.botFail?`<div class="msg">${T_.plBotFail}</div><button type="button" class="btn btn-sm btn-gold" id="plToAldar">${T_.plToAldar}</button>`:'';
+    const canUndo=PL.g.history().length&&!PL.promo&&!(bot&&PL.g.history().length<(PL.me==='w'?1:2));
+    body=`<div class="msg" id="msg" style="font-size:1.3rem">${PL.promo?T_.promoQ:st.txt}</div>${fail}${info}
+     ${PL.promo?`<div class="opts" id="plPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm" data-pk="${k}">${n[L]}</button>`).join('')}</div>`:`<p class="note" style="margin:0">${T_.plHelp}</p>`}
+     <div class="row"><button type="button" class="btn btn-red btn-sm" id="plNew">${T_.plNew}</button>
+      <button type="button" class="btn btn-sm" id="plUndo" ${canUndo?'':'disabled'}>↶ ${T_.plUndo}</button>
+      <button type="button" class="btn btn-sm" id="plFlip">⇅ ${T_.plFlip}</button>${bot?`<button type="button" class="btn btn-sm" id="plChange">${T_.plChange}</button>`:''}</div>
+     <button type="button" class="toggle" id="plHint" aria-pressed="${hints}"><i></i>${T_.hints}</button>`;
+  }
+  $('tpage').innerHTML=`<div class="head"><div class="meta">${T_.plLead}</div></div><h1>${T_.plT}</h1>${modes}${body}`;
+  $('tpage').querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{
+    if(PLS.mode===b.dataset.pm)return;
+    plCancelBot();PLS.mode=b.dataset.pm;plNewGame();plFill();plDraw();
+  });
+  if(bot&&PL.phase==='setup'){
+    $('tpage').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{PLS.bot=b.dataset.b;plFill();});
+    $('tpage').querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{PLS.col=b.dataset.pc;plFill();});
+    $('plGo').onclick=plStartBot;
+    return;
+  }
+  $('plNew').onclick=()=>{plCancelBot();if(bot)plStartBot();else{plNewGame();plFill();plDraw();}};
+  $('plUndo').onclick=()=>{
+    if(PL.promo)return;
+    const wasThinking=PL.thinking;plCancelBot();
+    PL.g.undo();
+    if(bot&&PL.g.turn()!==PL.me&&PL.g.history().length&&!wasThinking)PL.g.undo();
+    PL.sel=null;PL.over=false;const h=PL.g.history({verbose:true});PL.last=h.length?h[h.length-1]:null;
+    plFill();plDraw();plBotTurn();
+  };
   $('plFlip').onclick=()=>{PL.flip=!PL.flip;plDraw();};
+  if($('plChange'))$('plChange').onclick=()=>{plCancelBot();plNewGame();plFill();plDraw();};
+  if($('plToAldar'))$('plToAldar').onclick=()=>{PLS.bot='aldar';plStartBot();};
   $('plHint').onclick=()=>{hints=!hints;try{localStorage.setItem('tb-hints',hints?'1':'0');}catch(e){}$('plHint').setAttribute('aria-pressed',hints);plDraw();};
   if($('plPromo'))$('plPromo').onclick=e=>{
     const b=e.target.closest('[data-pk]');if(!b||!PL.promo)return;
@@ -3148,7 +3270,8 @@ function plDraw(){
   $('pcs').innerHTML=pcs.sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
 }
 function plClick(e){
-  if(!window.Chess||!PL||PL.promo)return;
+  if(!window.Chess||!PL||PL.promo||PL.phase!=='play'&&PL.mode==='bot')return;
+  if(PL.mode==='bot'&&(PL.thinking||PL.g.turn()!==PL.me))return;
   const cell=e.target.closest('.gc');if(!cell)return;
   const g=PL.g;if(g.isGameOver())return;
   const [cc,rr]=plPos(+cell.dataset.c,+cell.dataset.r),s='abcdefgh'[cc]+(8-rr);
@@ -3163,21 +3286,34 @@ function plClick(e){
   PL.sel=at&&at.color===g.turn()?s:null;plDraw();
 }
 function plMove(m){
-  const mv=PL.g.move(m);PL.last=mv;PL.sel=null;plFill();plDraw();
+  let mv;try{mv=PL.g.move(m);}catch(e){return;}
+  PL.last=mv;PL.sel=null;plFill();plDraw();
   if(PL.g.isGameOver()&&!PL.over){PL.over=true;setTimeout(plEnd,RM?50:600);}
+  else plBotTurn();
 }
 function plEnd(){
   if(view!=='play'||!PL||!PL.over)return;
-  const T_=t(),g=PL.g,st=plStatus(),ov=$('ov');
+  const T_=t(),g=PL.g,st=plStatus(),ov=$('ov'),bot=PL.mode==='bot';
   const winW=g.isCheckmate()&&g.turn()==='b',winB=g.isCheckmate()&&g.turn()==='w';
-  if(!PL.counted){PL.counted=true;step();step();}
-  ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="plh"><svg viewBox="0 0 104 86" style="width:110px" aria-hidden="true">${mini}</svg>
-   <h2 id="plh" style="font-size:2rem">${st.txt}</h2><p><b>${T_.plSteps}</b></p>
-   <b>${T_.plWhoW}</b>${feelHTML(winB?'lose':'done')}<b>${T_.plWhoB}</b>${feelHTML(winW?'lose':'done')}
-   <div class="row" style="justify-content:center"><button type="button" class="btn btn-red" id="plAgain">${T_.plNew}</button><button type="button" class="btn" id="plClose">${T_.plClose}</button></div></div>`;
+  let head=st.txt,feels;
+  if(bot){
+    const won=g.isCheckmate()&&(PL.me==='w'?winW:winB),lost=g.isCheckmate()&&!won;
+    head=won?T_.plWin:lost?T_.plLoseT:T_.plDrawT;
+    if(!PL.counted){PL.counted=true;step();if(won){botWins[PL.bot]++;saveBotWins();}}
+    feels=feelHTML(lost?'lose':'done');
+    ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="plh"><svg viewBox="0 0 104 86" style="width:110px" aria-hidden="true">${mini}</svg>
+     <h2 id="plh" style="font-size:2rem">${head}</h2><p>${st.txt}</p><p><b>${T_.stepT}</b></p>${feels}
+     <div class="row" style="justify-content:center"><button type="button" class="btn btn-red" id="plAgain">${T_.plNew}</button><button type="button" class="btn" id="plClose">${T_.plClose}</button></div></div>`;
+  } else {
+    if(!PL.counted){PL.counted=true;step();step();}
+    ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="plh"><svg viewBox="0 0 104 86" style="width:110px" aria-hidden="true">${mini}</svg>
+     <h2 id="plh" style="font-size:2rem">${head}</h2><p><b>${T_.plSteps}</b></p>
+     <b>${T_.plWhoW}</b>${feelHTML(winB?'lose':'done')}<b>${T_.plWhoB}</b>${feelHTML(winW?'lose':'done')}
+     <div class="row" style="justify-content:center"><button type="button" class="btn btn-red" id="plAgain">${T_.plNew}</button><button type="button" class="btn" id="plClose">${T_.plClose}</button></div></div>`;
+  }
   ov.hidden=false;
-  $('plAgain').onclick=()=>{ov.hidden=true;ov.innerHTML='';plNewGame();plFill();plDraw();};
-  $('plClose').onclick=()=>{ov.hidden=true;ov.innerHTML='';};
+  $('plAgain').onclick=()=>{ov.hidden=true;ov.innerHTML='';if(bot)plStartBot();else{plNewGame();plFill();plDraw();}};
+  $('plClose').onclick=()=>{ov.hidden=true;ov.innerHTML='';plFill();};
   $('plClose').focus();
 }
 

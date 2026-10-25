@@ -1,0 +1,5 @@
+Stockfish.js 19 (single-threaded lite WASM build) - https://github.com/nmrugg/stockfish.js
+npm package: stockfish@19.0.1 (https://www.npmjs.com/package/stockfish), files bin/stockfish-19-lite-single.js and .wasm
+Based on Stockfish - https://github.com/official-stockfish/Stockfish (source code of the engine)
+License: GNU GPL v3, full text in LICENSE.txt in this folder.
+The engine is used unmodified and runs in a Web Worker in the visitor's browser.

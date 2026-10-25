@@ -343,3 +343,10 @@ h3{font-size:1.25rem}
 
 .snd{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:99px;border:1.5px solid var(--gold);background:var(--felt-deep);color:var(--paper);cursor:pointer}.snd[aria-pressed="true"]{background:var(--gold);color:var(--felt-deep)}.streak{display:inline-flex;align-items:center;gap:4px;flex:none;height:44px;padding:0 12px;border-radius:99px;border:1.5px solid var(--gold);background:var(--felt-deep);color:var(--paper);font-weight:800}
 .streakbox{display:flex;align-items:center;gap:14px}
+.botlist{display:grid;gap:8px}
+.botcard{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;border:2.5px solid var(--ink);border-radius:16px;background:var(--paper);cursor:pointer;font:inherit;color:var(--ink)}
+.botcard svg{width:56px;height:64px;flex:none}
+.botcard span{display:flex;flex-direction:column;gap:2px}
+.botcard small{font-size:.88rem;line-height:1.3}
+.botcard em{font-style:normal;font-weight:800;font-size:.85rem;color:var(--felt)}
+.botcard[aria-pressed="true"],[data-pc][aria-pressed="true"]{background:var(--gold);box-shadow:0 0 0 3px var(--felt-deep)}
