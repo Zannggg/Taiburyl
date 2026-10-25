@@ -3146,7 +3146,7 @@ function plBotChoose(){
   const rnd=()=>Promise.resolve(pick(moves));
   if(id==='aldar'){const caps=moves.filter(m=>m.captured);return Promise.resolve(caps.length&&Math.random()<.5?pick(caps):pick(moves));}
   if(id==='ertostik'){if(Math.random()<.25)return rnd();return sfBest(g.fen(),20,'go depth 2').then(uciMove);}
-  return sfBest(g.fen(),0,'go movetime 300').then(uciMove);
+  return sfBest(g.fen(),3,'go movetime 600').then(uciMove);
 }
 function plCancelBot(){if(PL){PL.req++;PL.thinking=false;}sfCancel();}
 function plBotTurn(){
