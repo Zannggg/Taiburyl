@@ -3118,7 +3118,7 @@ function sfLoad(){
   if(SF.ready)return SF.ready;
   SF.ready=new Promise((res,rej)=>{
     let w,done=false;
-    try{w=new Worker('vendor/stockfish/stockfish-19-lite-single.js');}catch(e){rej(e);return;}
+    try{w=new Worker('vendor/stockfish/sf-worker.js#'+encodeURIComponent(new URL('vendor/stockfish/stockfish-19-lite-single.wasm',location.href).href));}catch(e){rej(e);return;}
     SF.w=w;
     const to=setTimeout(()=>{if(!done){done=true;rej(new Error('timeout'));}},30000);
     w.onerror=e=>{if(!done){done=true;clearTimeout(to);rej(e);}};
