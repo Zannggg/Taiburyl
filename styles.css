@@ -385,3 +385,12 @@ button.pzn,.pzn,.nav .navhome,.closeX,.feel button,.toggle,.snd,.lang button{min
 @media (min-width:1000px){.top{gap:10px 12px}.nav button{padding:8px 10px;font-size:.88rem;gap:5px}.nav button svg{width:16px;height:16px}.brand small{letter-spacing:.1em}.tools{gap:8px}.lang button{padding:7px 11px}}
 @media (min-width:1000px){.nav button:not(.navhome) svg{display:none}}
 @media (min-width:1100px) and (min-height:760px){.sheet{padding:42px 50px;gap:26px}.sheet h1{font-size:2.7rem}.lgrid{gap:22px}.lcard{padding:22px 22px 20px;gap:10px}.lcard svg{height:120px}}
+/* ===== разворот в высоту экрана (ноутбук) ===== */
+@media (min-width:1000px) and (min-height:700px){
+  body.fit{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  body.fit .book{min-height:0}
+  body.fit .book>.spread,body.fit .book>.mapwrap{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+  body.fit .scene{display:grid;place-items:center;min-height:0;overflow:hidden}
+  body.fit .scene>svg{position:static;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:16/9}
+  body.fit .page,body.fit .side{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
