@@ -3270,6 +3270,7 @@ function plFill(){
 }
 function plDraw(){
   if(PL.rev&&PL.rev.phase==='show'){revDraw();return;}
+  $('fx2').innerHTML='';
   const c=TB.s/8,g=PL.g;let h='';
   const rect=(cc,rr,style)=>{const [x,y]=plPos(cc,rr);return `<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" ${style}/>`;};
   if(PL.last)[PL.last.from,PL.last.to].forEach(s=>{const [cc,rr]=sq(s);h+=rect(cc,rr,`fill="${C.goldL}" fill-opacity=".45"`);});
@@ -3389,7 +3390,6 @@ function revFill(){
   revFill2(T_,R,tp);
 }
 const PV={p:1,n:3,b:3,r:5,q:9,k:0};
-const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
 const clampCp=x=>Math.max(-1000,Math.min(1000,x));
 function sfEval(fen,ms){
   return sfLoad().then(w=>new Promise(res=>{
@@ -3504,12 +3504,13 @@ function revDraw(){
   const pos=(cc,rr)=>flip?[7-cc,7-rr]:[cc,rr],ctr=u=>{const [cc,rr]=sq(u),[x,y]=pos(cc,rr);return [TB.x+x*c+c/2,TB.y+y*c+c/2];};
   let h='';
   if(s.hl){const [cc,rr]=sq(s.hl),[x,y]=pos(cc,rr);h+=`<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" fill="#E0584A" fill-opacity=".45" stroke="${C.red}" stroke-width="3"/>`;}
+  let ah='';
   s.arrows.forEach(a=>{
     const [x1,y1]=ctr(a.u.slice(0,2)),[x2,y2]=ctr(a.u.slice(2,4)),col=a.c==='g'?'#1E9A4A':'#D43A2C';
     const ang=Math.atan2(y2-y1,x2-x1),hl=c*.34,ex=x2-Math.cos(ang)*c*.12,ey=y2-Math.sin(ang)*c*.12,bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl,w=c*.11;
-    h+=`<g opacity=".88"><line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke="${col}"/><path d="M${ex},${ey} L${bx-Math.sin(ang)*hl*.55},${by+Math.cos(ang)*hl*.55} L${bx+Math.sin(ang)*hl*.55},${by-Math.cos(ang)*hl*.55} Z" fill="${col}"/></g>`;
+    ah+=`<g opacity=".88"><line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="M${ex},${ey} L${bx-Math.sin(ang)*hl*.55},${by+Math.cos(ang)*hl*.55} L${bx+Math.sin(ang)*hl*.55},${by-Math.cos(ang)*hl*.55} Z" fill="${col}"/></g>`;
   });
-  $('hl').innerHTML=h;
+  $('hl').innerHTML=h;$('fx2').innerHTML=ah;
   const pcs=[];
   new window.Chess(s.fen).board().forEach((row,r)=>row.forEach((p,cc)=>{if(p){const [x,y]=pos(cc,r);pcs.push({t:p.type.toUpperCase(),w:p.color==='w',c:x,r:y});}}));
   $('pcs').innerHTML=pcs.sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
