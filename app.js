@@ -3201,6 +3201,7 @@ function renderPlay(){
     return;
   }
   if(!PL)plNewGame();
+  if(PL.rev&&PL.rev.phase==='run'){revCancel();PL.rev=null;}
   PL.thinking=false;
   plFill();plDraw();
   plBotTurn();
@@ -3268,6 +3269,7 @@ function plFill(){
   };
 }
 function plDraw(){
+  if(PL.rev&&PL.rev.phase==='show'){revDraw();return;}
   const c=TB.s/8,g=PL.g;let h='';
   const rect=(cc,rr,style)=>{const [x,y]=plPos(cc,rr);return `<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" ${style}/>`;};
   if(PL.last)[PL.last.from,PL.last.to].forEach(s=>{const [cc,rr]=sq(s);h+=rect(cc,rr,`fill="${C.goldL}" fill-opacity=".45"`);});
@@ -3341,13 +3343,13 @@ Object.assign(T.ru,{rvBtn:'Разобрать партию',rvSideT:'Чьи хо
   rvPrev:'Назад',rvNext:'Дальше',rvNone:'В этой партии слишком мало ходов для разбора.',
   rvCoachN:{kobylandy:'Қобыланды',kurtka:'Құртқа',aldar:'Алдар Көсе',ertostik:'Ер Төстік',korkyt:'Қорқыт ата'},
   rvCoachD:{kobylandy:'Батыр, говорит прямо.',kurtka:'Спокойная и внимательная.',aldar:'Хитрец, любит пошутить.',ertostik:'Смелый, ходит вперёд.',korkyt:'Старый сказитель.'},
-  rvLegend:'Зелёная стрелка — лучший ход, красная — твой.'});
+  rvLegend:'Зелёная стрелка — лучший ход, красная — твой.',rvLegendG:'Зелёная стрелка — твой удачный ход.'});
 Object.assign(T.kz,{rvBtn:'Партияны талдау',rvSideT:'Кімнің жүрістерін талдаймыз?',rvPickT:'Партияны кім талдайды?',rvGo:'Талдау',rvBack:'Артқа',
   rvRun:'Талдап жатыр…',rvCancel:'Болдырмау',rvFail:'Талдау болмады: қозғалтқыш жүктелмеді. Кейінірек қайталап көруге болады.',rvClose:'Жабу',
   rvPrev:'Артқа',rvNext:'Әрі қарай',rvNone:'Бұл партияда талдауға жүріс тым аз.',
   rvCoachN:{kobylandy:'Қобыланды',kurtka:'Құртқа',aldar:'Алдар Көсе',ertostik:'Ер Төстік',korkyt:'Қорқыт ата'},
   rvCoachD:{kobylandy:'Батыр, ашық айтады.',kurtka:'Сабырлы әрі зейінді.',aldar:'Айлакер, әзілді жақсы көреді.',ertostik:'Батыл, алға жүреді.',korkyt:'Қарт жырау.'},
-  rvLegend:'Жасыл көрсеткі — ең жақсы жүріс, қызыл — сенің жүрісің.'});
+  rvLegend:'Жасыл көрсеткі — ең жақсы жүріс, қызыл — сенің жүрісің.',rvLegendG:'Жасыл көрсеткі — сенің жақсы жүрісің.'});
 const COACHES=['kobylandy','kurtka','aldar','ertostik','korkyt'];
 function coachFig(id){
   if(id==='aldar')return `<svg viewBox="-46 -160 92 166" aria-hidden="true">${aldarFig()}</svg>`;
@@ -3386,9 +3388,132 @@ function revFill(){
   }
   revFill2(T_,R,tp);
 }
-function revStart(){}
-function revCancel(){}
-function revFill2(){}
+const PV={p:1,n:3,b:3,r:5,q:9,k:0};
+const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const clampCp=x=>Math.max(-1000,Math.min(1000,x));
+function sfEval(fen,ms){
+  return sfLoad().then(w=>new Promise(res=>{
+    let sc=null;
+    const f=l=>{
+      if(l.startsWith('info')&&l.indexOf(' score ')>0&&!/bound/.test(l)){
+        const m=/score (cp|mate) (-?\d+)/.exec(l);
+        if(m)sc=m[1]==='cp'?+m[2]:(+m[2]>0?1:-1)*(10000-Math.abs(+m[2]));
+      }else if(l.startsWith('bestmove')){SF.ls.delete(f);SF.cur=null;res({best:l.split(' ')[1],cp:sc});}
+    };
+    SF.ls.add(f);SF.cur=f;
+    w.postMessage('setoption name Skill Level value 20');
+    w.postMessage('position fen '+fen);
+    w.postMessage('go movetime '+ms);
+  }));
+}
+/* причина ошибки по правилам chess.js; null, если ничего из списка не нашлось */
+function revReason(fen,played,best,color,loss){
+  const opp=color==='w'?'b':'w';
+  const gb=new window.Chess(fen);let bm;
+  try{bm=gb.move(uciMove(best));}catch(e){return null;}
+  if(gb.isCheckmate())return {key:'missedMate'};
+  const gp=new window.Chess(fen);
+  try{gp.move(uciMove(played));}catch(e){return null;}
+  const sqs=[];for(let r=1;r<=8;r++)for(const f of 'abcdefgh')sqs.push(f+r);
+  for(const s of sqs){const p=gp.get(s);
+    if(p&&p.color===color&&p.type!=='k'&&PV[p.type]>=3&&gp.isAttacked(s,opp)&&!gp.isAttacked(s,color))return {key:'hanging',sq:s};}
+  if(bm.captured&&PV[bm.captured]>=3&&!gb.moves({verbose:true}).some(x=>x.captured&&x.to===bm.to))return {key:'missedCapture'};
+  if(bm.piece==='n'){
+    const c0=bm.to.charCodeAt(0)-97,r0=+bm.to[1];let n=0;
+    KN.forEach(([dc,dr])=>{const c=c0+dc,r=r0+dr;if(c<0||c>7||r<1||r>8)return;const p=gb.get('abcdefgh'[c]+r);if(p&&p.color===opp&&(p.type==='k'||PV[p.type]>=3))n++;});
+    if(n>=2)return {key:'missedFork'};
+  }
+  if(loss>=100&&gp.moves({verbose:true}).some(x=>/[+#]/.test(x.san)))return {key:'kingDanger'};
+  return null;
+}
+function revCancel(){const R=PL&&PL.rev;if(R){R.token++;}sfCancel();}
+function revStart(){
+  const R=PL.rev;R.phase='run';R.done=0;R.total=0;const tok=++R.token;
+  const hist=PL.g.history({verbose:true}),gg=new window.Chess(),ms=[];
+  hist.forEach(m=>{const fen=gg.fen();if(m.color===R.side)ms.push({fen,m});gg.move({from:m.from,to:m.to,promotion:m.promotion});});
+  R.total=Math.min(ms.length,60);R.endFen=PL.g.fen();
+  plFill();
+  const stale=()=>!PL||PL.rev!==R||R.token!==tok||view!=='play';
+  (async()=>{
+    const items=[];
+    for(let k=0;k<R.total;k++){
+      const {fen,m}=ms[k],played=m.from+m.to+(m.promotion||'');
+      const a=await sfEval(fen,250);if(stale())return;
+      let loss=0,mateMiss=false;
+      if(a.best&&a.best!==played&&a.best!=='(none)'&&a.cp!==null){
+        const g2=new window.Chess(fen);g2.move({from:m.from,to:m.to,promotion:m.promotion});
+        let after;
+        if(g2.isCheckmate())after=10000;
+        else if(g2.isDraw())after=0;
+        else{const b=await sfEval(g2.fen(),250);if(stale())return;after=b.cp===null?a.cp:-b.cp;}
+        loss=Math.max(0,clampCp(a.cp)-clampCp(after));
+        mateMiss=a.cp>=9997&&after<9000;
+      }
+      items.push({fen,m,played,best:a.best,loss,mateMiss,cp:a.cp});
+      R.done=k+1;const bar=$('rvBar');if(bar)bar.style.width=Math.round(R.done/R.total*100)+'%';
+    }
+    if(stale())return;
+    revBuild(R,items);
+  })().catch(()=>{if(!stale()){R.phase='fail';plFill();}});
+}
+function revBuild(R,items){
+  const co=COACH.coaches[coachId],tx=a=>pick(a);
+  const cat=it=>it.mateMiss||it.loss>250?'blunder':it.loss>=100?'mistake':it.loss>=50?'inaccuracy':'praise';
+  items.forEach(it=>{it.cat=cat(it);});
+  const rem=items.filter(it=>it.cat!=='praise').sort((a,b)=>(b.mateMiss-a.mateMiss)||(b.loss-a.loss)).slice(0,3).sort((a,b)=>items.indexOf(a)-items.indexOf(b));
+  const cand=items.filter(it=>it.cat==='praise'&&it.best!=='(none)').map(it=>{
+    const g=new window.Chess(it.fen);let mv;try{mv=g.move({from:it.m.from,to:it.m.to,promotion:it.m.promotion});}catch(e){}
+    const gain=(mv&&mv.captured?PV[mv.captured]:0)+(g.inCheck()?2:0)+(g.isCheckmate()?20:0);
+    return {it,sc:(it.played===it.best?10:0)+gain+Math.random()};
+  }).sort((a,b)=>b.sc-a.sc).slice(0,items.length>=6?2:1).map(x=>x.it).sort((a,b)=>items.indexOf(a)-items.indexOf(b));
+  const sl=[];
+  const start=new window.Chess().fen();
+  const intro={fen:start,arrows:[],t:[tx(co.intro)]};
+  if(!rem.length)intro.t.push(tx(COACH.reasons.clean));
+  sl.push(intro);
+  rem.concat(cand).sort((a,b)=>items.indexOf(a)-items.indexOf(b)).forEach(it=>{
+    const praise=it.cat==='praise',rs=praise?null:revReason(it.fen,it.played,it.best,it.m.color,it.loss);
+    const t=[tx(co[it.cat])];if(rs)t.push(tx(COACH.reasons[rs.key]));
+    const ar=praise?[{u:it.played,c:'g'}]:[{u:it.played,c:'r'},{u:it.best,c:'g'}];
+    sl.push({fen:it.fen,arrows:ar,hl:rs&&rs.sq,t,side:it.m.color});
+  });
+  sl.push({fen:R.endFen,arrows:[],t:[tx(co.outro)]});
+  R.slides=sl;R.i=0;R.phase=items.length?'show':'none';plFill();plDraw();
+}
+function revFill2(T_,R,tp){
+  let h;
+  if(R.phase==='run'){
+    h=revHead(T_,T_.rvRun)+`<div class="row" style="align-items:center"><div class="bar"><span id="rvBar" style="width:${R.total?Math.round(R.done/R.total*100):0}%"></span></div></div>
+     <div class="row"><button type="button" class="btn btn-sm" id="rvX">${T_.rvCancel}</button></div>`;
+  }else if(R.phase==='fail'||R.phase==='none'){
+    h=revHead(T_,T_.rvBtn)+`<div class="msg">${R.phase==='fail'?T_.rvFail:T_.rvNone}</div><div class="row"><button type="button" class="btn btn-sm" id="rvX">${T_.rvClose}</button></div>`;
+  }else return revShow(T_,R,tp);
+  tp.innerHTML=h;$('rvX').onclick=revClose;
+}
+function revShow(T_,R,tp){
+  const s=R.slides[R.i],n=R.slides.length;
+  const leg=s.arrows.length?`<p class="note" style="margin:0">${s.arrows.length>1?T_.rvLegend:T_.rvLegendG}</p>`:'';
+  tp.innerHTML=revHead(T_,T_.rvCoachN[coachId])+`<div class="coach"><div class="cfig">${coachFig(coachId)}</div><div class="cbub" aria-live="polite">${s.t.map(o=>o[L]).join(' ')}</div></div>${leg}
+   <div class="row" style="align-items:center"><button type="button" class="btn btn-sm rvnav" id="rvP" aria-label="${T_.rvPrev}" ${R.i?'':'disabled'}>←</button><b class="tally">${R.i+1}/${n}</b><button type="button" class="btn btn-sm rvnav" id="rvN" aria-label="${T_.rvNext}" ${R.i<n-1?'':'disabled'}>→</button><button type="button" class="btn btn-sm btn-red" id="rvX">${T_.rvClose}</button></div>`;
+  $('rvP').onclick=()=>{if(R.i>0){R.i--;plFill();plDraw();}};
+  $('rvN').onclick=()=>{if(R.i<n-1){R.i++;plFill();plDraw();}};
+  $('rvX').onclick=revClose;
+}
+function revDraw(){
+  const R=PL.rev,s=R.slides[R.i],c=TB.s/8,flip=R.side==='b';
+  const pos=(cc,rr)=>flip?[7-cc,7-rr]:[cc,rr],ctr=u=>{const [cc,rr]=sq(u),[x,y]=pos(cc,rr);return [TB.x+x*c+c/2,TB.y+y*c+c/2];};
+  let h='';
+  if(s.hl){const [cc,rr]=sq(s.hl),[x,y]=pos(cc,rr);h+=`<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" fill="#E0584A" fill-opacity=".45" stroke="${C.red}" stroke-width="3"/>`;}
+  s.arrows.forEach(a=>{
+    const [x1,y1]=ctr(a.u.slice(0,2)),[x2,y2]=ctr(a.u.slice(2,4)),col=a.c==='g'?'#1E9A4A':'#D43A2C';
+    const ang=Math.atan2(y2-y1,x2-x1),hl=c*.34,ex=x2-Math.cos(ang)*c*.12,ey=y2-Math.sin(ang)*c*.12,bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl,w=c*.11;
+    h+=`<g opacity=".88"><line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke="${col}"/><path d="M${ex},${ey} L${bx-Math.sin(ang)*hl*.55},${by+Math.cos(ang)*hl*.55} L${bx+Math.sin(ang)*hl*.55},${by-Math.cos(ang)*hl*.55} Z" fill="${col}"/></g>`;
+  });
+  $('hl').innerHTML=h;
+  const pcs=[];
+  new window.Chess(s.fen).board().forEach((row,r)=>row.forEach((p,cc)=>{if(p){const [x,y]=pos(cc,r);pcs.push({t:p.type.toUpperCase(),w:p.color==='w',c:x,r:y});}}));
+  $('pcs').innerHTML=pcs.sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
+}
 
 /* числа в текстах считаются из массивов: в строках стоят метки {N_*} (число) и {P_*} (число со склонением для русского) */
 {

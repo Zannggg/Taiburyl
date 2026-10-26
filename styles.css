@@ -394,3 +394,10 @@ button.pzn,.pzn,.nav .navhome,.closeX,.feel button,.toggle,.snd,.lang button{min
   body.fit .scene>svg{position:static;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:16/9}
   body.fit .page,body.fit .side{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 }
+
+/* ===== разбор партии ===== */
+.coach{display:flex;gap:12px;align-items:flex-start}
+.cfig{flex:none}.cfig svg{width:84px;height:100px;display:block}
+.cbub{flex:1;min-width:0;background:#FFF8E6;border:2.5px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.08rem;line-height:1.45;font-weight:700}
+.rvnav{min-width:48px;min-height:44px;font-size:1.3rem}
+@media (max-width:560px){.cfig svg{width:64px;height:78px}.cbub{font-size:1rem}}
