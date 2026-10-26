@@ -35,7 +35,7 @@ const FRAME=(()=>{
   return `<g pointer-events="none">${s}</g>`;
 })();
 const GRAIN=`<rect width="800" height="450" filter="url(#grain)" pointer-events="none"/>`;
-const svg=(inner,label)=>`<svg class="fade" viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label||''}">${DEFS}${inner}${GRAIN}${FRAME}</svg>`;
+const svg=(inner,label,crop)=>`<svg class="fade" viewBox="0 0 800 450"${crop?` data-crop="${crop}"`:''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label||''}">${DEFS}${inner}${GRAIN}${FRAME}</svg>`;
 
 function horse(c,extra){
   const S=SW(2.2);
@@ -649,6 +649,7 @@ function mapSVG(){
     const d=isDone(i), now=i===nx, k=LESSONS[i].kind;
     const sc=k==='story'?.36:k==='knight'?.4:k==='queen'?.21:k==='rook'?.3:.27;
     s+=`<g class="stop" data-i="${i}" tabindex="0" role="button" aria-label="${i+1}. ${nm(i)}">
+      <circle cx="${p[0]}" cy="${p[1]}" r="60" fill="transparent"/>
       ${now?`<circle class="pulse" cx="${p[0]}" cy="${p[1]}" r="44" fill="none" stroke="${C.teal}" stroke-width="5" stroke-dasharray="9 6"/>`:''}
       <circle cx="${p[0]+2}" cy="${p[1]+4}" r="34" fill="${C.ink}" opacity=".25"/>
       <circle class="disc" cx="${p[0]}" cy="${p[1]}" r="34" fill="${d?C.goldL:C.cream}" ${SW(3)}/>
@@ -701,7 +702,7 @@ function lessonSVG(Ls){
   s+=boardRect(BX,BY,BS);
   for(let r=0;r<n;r++)for(let cc=0;cc<n;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${BX+cc*c}" y="${BY+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
   s+=`<g id="bl"></g><g id="tg"></g><g id="en"></g><g id="ob"></g><g id="st"></g><g id="pc"></g><g id="fx"></g>`;
-  return svg(s,Ls.name[L]);
+  return svg(s,Ls.name[L],'366 20 420 420');
 }
 Object.assign(T.ru,{
   stepNames:['Знакомство','Физминутка','Задание'],toPhys:'Дальше: физминутка →',toTask:'Сделали! К заданию →',
@@ -983,6 +984,14 @@ function complete(i){
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov'){$('ov').hidden=true;$('ov').innerHTML='';if(view==='lesson')view='map';else if(view==='alesson')view='amap';render();}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden){$('ov').hidden=true;$('ov').innerHTML='';if(view==='lesson')view='map';else if(view==='alesson')view='amap';render();}});
 
+/* окно: пока открыто, фон не прокручивается */
+new MutationObserver(()=>document.documentElement.classList.toggle('modal',!$('ov').hidden)).observe($('ov'),{attributes:true,attributeFilter:['hidden']});
+
+/* на телефоне доска занимает всю ширину: клетки достаточно крупные для пальца */
+function applyCrop(){document.querySelectorAll('svg[data-crop]').forEach(e=>{const v=window.innerWidth<700?e.dataset.crop:'0 0 800 450';if(e.getAttribute('viewBox')!==v)e.setAttribute('viewBox',v);});}
+new MutationObserver(applyCrop).observe($('app'),{childList:true});
+window.addEventListener('resize',applyCrop);
+
 /* ---------- tumar ---------- */
 function renderTumar(){
   const T_=t();
@@ -1068,7 +1077,7 @@ function boardSVG(extra){
   s+=boardRect(TB.x,TB.y,TB.s);
   for(let r=0;r<8;r++)for(let cc=0;cc<8;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${TB.x+cc*c}" y="${TB.y+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
   s+=`<g id="hl" pointer-events="none"></g><g id="pcs" pointer-events="none"></g><g id="fx2" pointer-events="none"></g>`+(extra||'');
-  return svg(s,t().trTitle);
+  return svg(s,t().trTitle,'386 24 404 404');
 }
 function teamBar(){
   const T_=t();
