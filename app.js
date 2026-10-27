@@ -3659,7 +3659,7 @@ function revUpdate(){
 }
 function rvVB(wide){
   const sv=$('scene')&&$('scene').querySelector('svg');if(!sv)return;
-  sv.setAttribute('viewBox',wide?'364 24 426 404':'386 24 404 404');
+  sv.dataset.crop=wide?'352 24 438 404':'386 24 404 404';applyCrop();
   if(!wide&&$('evb'))$('evb').innerHTML='';
 }
 function revDraw(){
@@ -3708,7 +3708,7 @@ function revDrawAll(R){
   }
   $('hl').innerHTML=h;$('fx2').innerHTML=rvArrows(ar,flip);rvPieces(fen,flip);
   /* шкала оценки сбоку от доски */
-  const e=R.E[idx]||{wp:50},wp=e.wp,bx=TB.x-24,bw=14,wh=TB.s*wp/100;
+  const e=R.E[idx]||{wp:50},wp=e.wp,bx=TB.x-38,bw=14,wh=TB.s*wp/100;
   const wy=flip?TB.y:TB.y+TB.s-wh;
   $('evb').innerHTML=`<rect x="${bx}" y="${TB.y}" width="${bw}" height="${TB.s}" rx="3" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="2"/><rect x="${bx}" y="${wy}" width="${bw}" height="${wh}" rx="3" fill="#F4F0E6"/><line x1="${bx}" x2="${bx+bw}" y1="${TB.y+TB.s/2}" y2="${TB.y+TB.s/2}" stroke="#D43A2C" stroke-width="2"/>`;
 }
