@@ -2,3 +2,5 @@
 .claude/
 deploy/
 screenshots/
+node_modules/
+*.zip
