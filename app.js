@@ -3200,7 +3200,7 @@ function plStartBot(){
 function plPos(c,r){return PL.flip?[7-c,7-r]:[c,r];}
 function renderPlay(){
   const T_=t();
-  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG('<g id="evb" pointer-events="none"></g>')}</div>
    <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
   $('scene').querySelector('svg').addEventListener('click',plClick);
   if(!window.Chess){
@@ -3209,7 +3209,7 @@ function renderPlay(){
     return;
   }
   if(!PL)plNewGame();
-  if(PL.rev&&PL.rev.phase==='run'){revCancel();PL.rev=null;}
+  if(PL.rev&&PL.rev.phase==='run'&&!PL.rev.live){revCancel();PL.rev=null;}
   PL.thinking=false;
   plFill();plDraw();
   plBotTurn();
@@ -3277,8 +3277,8 @@ function plFill(){
   };
 }
 function plDraw(){
-  if(PL.rev&&PL.rev.phase==='show'){revDraw();return;}
-  $('fx2').innerHTML='';
+  if(PL.rev&&(PL.rev.phase==='show'||PL.rev.phase==='run')){revDraw();return;}
+  rvVB(false);$('fx2').innerHTML='';
   const c=TB.s/8,g=PL.g;let h='';
   const rect=(cc,rr,style)=>{const [x,y]=plPos(cc,rr);return `<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" ${style}/>`;};
   if(PL.last)[PL.last.from,PL.last.to].forEach(s=>{const [cc,rr]=sq(s);h+=rect(cc,rr,`fill="${C.goldL}" fill-opacity=".45"`);});
@@ -3371,10 +3371,38 @@ let coachId='kobylandy';
 try{const c=localStorage.getItem('tb-coach');if(COACHES.includes(c))coachId=c;}catch(e){}
 const saveCoach=()=>{try{localStorage.setItem('tb-coach',coachId);}catch(e){}};
 
-/* --- экран разбора: PL.rev = {phase:'side'|'hero'|'run'|'fail'|'show', side, token, ...}; в localStorage не пишется --- */
+/* --- экран разбора: PL.rev = {phase:'side'|'hero'|'run'|'fail'|'none'|'show', mode:'sum'|'all', side, depth, token, ...}; в localStorage не пишется (кроме tb-coach, tb-rvdepth) --- */
+Object.assign(T.ru,{rvDepthT:'Глубина разбора',rvDeep:'Глубоко',rvFast:'Быстро',rvDeepD:'точнее, но дольше',rvFastD:'быстрее, чуть грубее',
+  rvAllT:'Все ходы',rvAll:'Все ходы',rvSum:'К герою',rvAcc:'Точность',rvBest:'Лучших ходов',rvGraph:'График оценки по ходам',
+  rvLine:'Лучший вариант',rvWin:'Шанс на победу',rvEv:'Оценка',rvBeforeB:'Позиция до хода',rvAfterB:'Позиция после хода',rvStart:'Начальная позиция',
+  rvLegAll:'Цветная стрелка: сыгранный ход (красная, если неточность), зелёная: лучший ход.',rvKeys:'Листать: стрелки ← → на клавиатуре.',
+  rvTrunc:'Разобраны первые 150 ходов.',rvCnts:'Ходы по категориям',rvYouW:'Белые',rvYouB:'Чёрные',rvMissedT:'Здесь был выигрыш.',
+  rvCat:{best:'Лучший',excellent:'Отличный',good:'Хороший',inacc:'Неточность',mistake:'Ошибка',blunder:'Зевок',missed:'Упущенный выигрыш'},
+  rvDone:(d,n)=>`${d}/${n}`});
+Object.assign(T.kz,{rvDepthT:'Талдау тереңдігі',rvDeep:'Терең',rvFast:'Жылдам',rvDeepD:'дәлірек, бірақ ұзағырақ',rvFastD:'тезірек, сәл дөрекірек',
+  rvAllT:'Барлық жүрістер',rvAll:'Барлық жүрістер',rvSum:'Кейіпкерге',rvAcc:'Дәлдік',rvBest:'Үздік жүрістер',rvGraph:'Жүрістер бойынша баға графигі',
+  rvLine:'Ең жақсы нұсқа',rvWin:'Жеңіс мүмкіндігі',rvEv:'Баға',rvBeforeB:'Жүріске дейінгі позиция',rvAfterB:'Жүрістен кейінгі позиция',rvStart:'Бастапқы позиция',
+  rvLegAll:'Түсті көрсеткі: жасалған жүріс (дәл емес болса қызыл), жасыл: ең жақсы жүріс.',rvKeys:'Парақтау: пернетақтадағы ← → көрсеткілері.',
+  rvTrunc:'Алғашқы 150 жүріс талданды.',rvCnts:'Жүрістер санаты бойынша',rvYouW:'Ақтар',rvYouB:'Қаралар',rvMissedT:'Мұнда жеңіс бар еді.',
+  rvCat:{best:'Үздік',excellent:'Тамаша',good:'Жақсы',inacc:'Дәлсіздік',mistake:'Қате',blunder:'Өрескел қате',missed:'Жіберіп алған жеңіс'},
+  rvDone:(d,n)=>`${d}/${n}`});
+const RV_MAX=300; /* полуходов: до 150 ходов */
+const RV_CAT={best:['★','#1E9A4A','#fff'],excellent:['!','#2E9E86','#fff'],good:['✓','#7F9A6B','#fff'],inacc:['?!','#E3B400','#3a2c00'],
+  mistake:['?','#E07B1A','#fff'],blunder:['??','#D43A2C','#fff'],missed:['✕','#8A3FB0','#fff']};
+const RV_ORDER=Object.keys(RV_CAT);
+const RV_ERR=['inacc','mistake','blunder','missed'];
+const rvGlyph=c=>`<span class="rvg" style="background:${RV_CAT[c][1]};color:${RV_CAT[c][2]}" aria-hidden="true">${RV_CAT[c][0]}</span>`;
+/* Lichess: шанс на победу из сантипешек и точность хода по падению шанса */
+const rvWin=cp=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1000,Math.min(1000,cp))))-1);
+const rvAccOf=d=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*d)-3.1669));
+const rvSideAcc=(R,c)=>{const a=R.items.filter(i=>i.color===c);return a.length?a.reduce((s,i)=>s+rvAccOf(i.drop),0)/a.length:null;};
+const rvPct=x=>x==null?'—':Math.round(x)+'%';
+let rvDepth=(()=>{let d=0;try{d=+localStorage.getItem('tb-rvdepth');}catch(e){}
+  if(d===10||d===14)return d;
+  return window.matchMedia&&(matchMedia('(pointer:coarse)').matches||innerWidth<=820)?10:14;})();
 function revOpen(){
   const ov=$('ov');if(ov){ov.hidden=true;ov.innerHTML='';}
-  PL.rev={phase:PL.mode==='bot'?'hero':'side',side:PL.mode==='bot'?PL.me:null,token:0,slides:[],i:0};
+  PL.rev={phase:PL.mode==='bot'?'hero':'side',mode:'sum',side:PL.mode==='bot'?PL.me:null,token:0,slides:[],i:0};
   plFill();plDraw();
 }
 function revClose(){revCancel();PL.rev=null;plFill();plDraw();}
@@ -3390,32 +3418,36 @@ function revFill(){
   }
   if(R.phase==='hero'){
     h=revHead(T_,T_.rvPickT)+`<div class="botlist">${COACHES.map(c=>`<button type="button" class="botcard" data-c="${c}" aria-pressed="${coachId===c}">${coachFig(c)}<span><b>${T_.rvCoachN[c]}</b><small>${T_.rvCoachD[c]}</small></span></button>`).join('')}</div>
+     <h2 style="font-size:1.2rem;margin:8px 0 2px">${T_.rvDepthT}</h2>
+     <div class="opts">${[[14,T_.rvDeep,T_.rvDeepD],[10,T_.rvFast,T_.rvFastD]].map(([d,n,s])=>`<button type="button" class="btn btn-sm" data-d="${d}" aria-pressed="${rvDepth===d}">${n}<small style="display:block;font-weight:700">${s}</small></button>`).join('')}</div>
      <div class="row"><button type="button" class="btn btn-red" id="rvGo">${T_.rvGo}</button><button type="button" class="btn btn-sm" id="rvX">${T_.rvClose}</button></div>`;
     tp.innerHTML=h;
     tp.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{coachId=b.dataset.c;saveCoach();tp.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+    tp.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{rvDepth=+b.dataset.d;try{localStorage.setItem('tb-rvdepth',String(rvDepth));}catch(e){}tp.querySelectorAll('[data-d]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
     $('rvGo').onclick=revStart;$('rvX').onclick=revClose;return;
   }
   revFill2(T_,R,tp);
 }
 const PV={p:1,n:3,b:3,r:5,q:9,k:0};
-const clampCp=x=>Math.max(-1000,Math.min(1000,x));
-function sfEval(fen,ms){
+/* одна оценка позиции: depth D, MultiPV 1; возвращает лучший ход, оценку (за сторону на ходу) и основной вариант */
+function sfAnalyse(fen,depth){
   return sfLoad().then(w=>new Promise(res=>{
-    let sc=null;
+    let sc=null,pv=[];
     const f=l=>{
       if(l.startsWith('info')&&l.indexOf(' score ')>0&&!/bound/.test(l)){
-        const m=/score (cp|mate) (-?\d+)/.exec(l);
-        if(m)sc=m[1]==='cp'?+m[2]:(+m[2]>0?1:-1)*(10000-Math.abs(+m[2]));
-      }else if(l.startsWith('bestmove')){SF.ls.delete(f);SF.cur=null;res({best:l.split(' ')[1],cp:sc});}
+        const m=/score (cp|mate) (-?\d+)/.exec(l),p=/ pv (.+)$/.exec(l);
+        if(m){sc={k:m[1],v:+m[2]};if(p)pv=p[1].trim().split(/\s+/).slice(0,3);}
+      }else if(l.startsWith('bestmove')){SF.ls.delete(f);SF.cur=null;res({best:l.split(' ')[1],sc,pv});}
     };
     SF.ls.add(f);SF.cur=f;
+    w.postMessage('setoption name MultiPV value 1');
     w.postMessage('setoption name Skill Level value 20');
     w.postMessage('position fen '+fen);
-    w.postMessage('go movetime '+ms);
+    w.postMessage('go depth '+depth);
   }));
 }
 /* причина ошибки по правилам chess.js; null, если ничего из списка не нашлось */
-function revReason(fen,played,best,color,loss){
+function revReason(fen,played,best,color,drop){
   const opp=color==='w'?'b':'w';
   const gb=new window.Chess(fen);let bm;
   try{bm=gb.move(uciMove(best));}catch(e){return null;}
@@ -3431,97 +3463,254 @@ function revReason(fen,played,best,color,loss){
     KN.forEach(([dc,dr])=>{const c=c0+dc,r=r0+dr;if(c<0||c>7||r<1||r>8)return;const p=gb.get('abcdefgh'[c]+r);if(p&&p.color===opp&&(p.type==='k'||PV[p.type]>=3))n++;});
     if(n>=2)return {key:'missedFork'};
   }
-  if(loss>=100&&gp.moves({verbose:true}).some(x=>/[+#]/.test(x.san)))return {key:'kingDanger'};
+  if(drop>=10&&gp.moves({verbose:true}).some(x=>/[+#]/.test(x.san)))return {key:'kingDanger'};
   return null;
 }
 function revCancel(){const R=PL&&PL.rev;if(R){R.token++;}sfCancel();}
+/* оценка позиции для белых: cpw (сантипешки) или mw (мат, + в пользу белых), wp — шанс белых на победу */
+function rvPosEval(fen,a){
+  const sg=fen.split(' ')[1]==='w'?1:-1;let cpw=0,mw=null;
+  if(a.sc){if(a.sc.k==='mate')mw=sg*a.sc.v;else cpw=sg*a.sc.v;}
+  return {cpw,mw,wp:mw!=null?(mw>0?100:0):rvWin(cpw),pv:a.pv&&a.pv.length?a.pv:[a.best],best:a.best};
+}
+function rvItem(R,k){
+  const m=R.moves[k],Eb=R.E[k],Ea=R.E[k+1],w=m.color==='w',sg=w?1:-1;
+  const pov=x=>w?x:100-x,wb=pov(Eb.wp),wa=pov(Ea.wp);
+  const same=!!Eb.best&&Eb.best===m.uci;
+  const drop=same?0:Math.max(0,wb-wa);
+  const cpb=Eb.mw!=null?sg*Eb.mw>0?1e4:-1e4:sg*Eb.cpw;
+  let cat;
+  if(cpb>300&&wa<=55)cat='missed';
+  else if(drop<2)cat=same?'best':'excellent';
+  else if(drop<5)cat='good';
+  else if(drop<10)cat='inacc';
+  else if(drop<20)cat='mistake';
+  else cat='blunder';
+  return {k,m,san:m.san,color:m.color,drop,cat,wb,wa,fen:R.fens[k],best:Eb.best,same};
+}
 function revStart(){
-  const R=PL.rev;R.phase='run';R.done=0;R.total=0;const tok=++R.token;
-  const hist=PL.g.history({verbose:true}),gg=new window.Chess(),ms=[];
-  hist.forEach(m=>{const fen=gg.fen();if(m.color===R.side)ms.push({fen,m});gg.move({from:m.from,to:m.to,promotion:m.promotion});});
-  R.total=Math.min(ms.length,60);R.endFen=PL.g.fen();
-  plFill();
+  const R=PL.rev;R.phase='run';R.mode='all';R.done=0;R.sel=-1;R.follow=true;R.before=false;R.depth=rvDepth;const tok=++R.token;
+  const hist=PL.g.history({verbose:true}),gg=new window.Chess();
+  R.trunc=hist.length>RV_MAX;
+  R.moves=hist.slice(0,RV_MAX).map(m=>({san:m.san,color:m.color,from:m.from,to:m.to,promotion:m.promotion,uci:m.from+m.to+(m.promotion||'')}));
+  R.fens=[gg.fen()];R.term=[null];
+  R.moves.forEach(m=>{
+    gg.move({from:m.from,to:m.to,promotion:m.promotion});R.fens.push(gg.fen());
+    R.term.push(gg.isCheckmate()?'mate':gg.isGameOver()?'draw':null);
+  });
+  R.E=[];R.items=[];R.total=R.fens.length;R.endFen=PL.g.fen();
+  plFill();plDraw();
+  R.live=true;
   const stale=()=>!PL||PL.rev!==R||R.token!==tok||view!=='play';
   (async()=>{
-    const items=[];
-    for(let k=0;k<R.total;k++){
-      const {fen,m}=ms[k],played=m.from+m.to+(m.promotion||'');
-      const a=await sfEval(fen,250);if(stale())return;
-      let loss=0,mateMiss=false;
-      if(a.best&&a.best!==played&&a.best!=='(none)'&&a.cp!==null){
-        const g2=new window.Chess(fen);g2.move({from:m.from,to:m.to,promotion:m.promotion});
-        let after;
-        if(g2.isCheckmate())after=10000;
-        else if(g2.isDraw())after=0;
-        else{const b=await sfEval(g2.fen(),250);if(stale())return;after=b.cp===null?a.cp:-b.cp;}
-        loss=Math.max(0,clampCp(a.cp)-clampCp(after));
-        mateMiss=a.cp>=9997&&after<9000;
-      }
-      items.push({fen,m,played,best:a.best,loss,mateMiss,cp:a.cp});
-      R.done=k+1;const bar=$('rvBar');if(bar)bar.style.width=Math.round(R.done/R.total*100)+'%';
+    for(let i=0;i<R.total;i++){
+      const fen=R.fens[i],tm=R.term[i];let e;
+      if(tm==='mate'){const wtm=fen.split(' ')[1]==='w';e={cpw:wtm?-10000:10000,mw:null,wp:wtm?0:100,pv:[],best:null,term:true,mated:true};}
+      else if(tm==='draw'){e={cpw:0,mw:null,wp:50,pv:[],best:null,term:true};}
+      else{const a=await sfAnalyse(fen,R.depth);if(stale())return;e=rvPosEval(fen,a);}
+      R.E.push(e);R.done=i+1;
+      if(i>=1){R.items.push(rvItem(R,i-1));if(R.follow)R.sel=i-1;}
+      if(view==='play')revRefresh();
     }
     if(stale())return;
-    revBuild(R,items);
-  })().catch(()=>{if(!stale()){R.phase='fail';plFill();}});
+    revBuild(R);
+  })().catch(()=>{if(!stale()){R.phase='fail';plFill();plDraw();}}).then(()=>{R.live=false;});
 }
-function revBuild(R,items){
+/* резюме героя: 1–3 замечания, 1–2 похвалы, всё по ходам выбранной стороны */
+function revBuild(R){
   const co=COACH.coaches[coachId],tx=a=>pick(a);
-  const cat=it=>it.mateMiss||it.loss>250?'blunder':it.loss>=100?'mistake':it.loss>=50?'inaccuracy':'praise';
-  items.forEach(it=>{it.cat=cat(it);});
-  const rem=items.filter(it=>it.cat!=='praise').sort((a,b)=>(b.mateMiss-a.mateMiss)||(b.loss-a.loss)).slice(0,3).sort((a,b)=>items.indexOf(a)-items.indexOf(b));
-  const cand=items.filter(it=>it.cat==='praise'&&it.best!=='(none)').map(it=>{
+  const items=R.items.filter(i=>i.color===R.side);
+  if(!items.length){R.phase='none';plFill();plDraw();return;}
+  const ck=c=>c==='inacc'?'inaccuracy':c==='mistake'?'mistake':'blunder';
+  const rem=items.filter(i=>RV_ERR.includes(i.cat)).sort((a,b)=>(b.cat==='missed')-(a.cat==='missed')||b.drop-a.drop).slice(0,3).sort((a,b)=>a.k-b.k);
+  const cand=items.filter(i=>(i.cat==='best'||i.cat==='excellent')&&i.best).map(it=>{
     const g=new window.Chess(it.fen);let mv;try{mv=g.move({from:it.m.from,to:it.m.to,promotion:it.m.promotion});}catch(e){}
     const gain=(mv&&mv.captured?PV[mv.captured]:0)+(g.inCheck()?2:0)+(g.isCheckmate()?20:0);
-    return {it,sc:(it.played===it.best?10:0)+gain+Math.random()};
-  }).sort((a,b)=>b.sc-a.sc).slice(0,items.length>=6?2:1).map(x=>x.it).sort((a,b)=>items.indexOf(a)-items.indexOf(b));
+    return {it,sc:(it.same?10:0)+gain+Math.random()};
+  }).sort((a,b)=>b.sc-a.sc).slice(0,items.length>=6?2:1).map(x=>x.it).sort((a,b)=>a.k-b.k);
   const sl=[];
-  const start=new window.Chess().fen();
-  const intro={fen:start,arrows:[],t:[tx(co.intro)]};
+  const intro={fen:new window.Chess().fen(),arrows:[],t:[tx(co.intro)],acc:true};
   if(!rem.length)intro.t.push(tx(COACH.reasons.clean));
   sl.push(intro);
-  rem.concat(cand).sort((a,b)=>items.indexOf(a)-items.indexOf(b)).forEach(it=>{
-    const praise=it.cat==='praise',rs=praise?null:revReason(it.fen,it.played,it.best,it.m.color,it.loss);
-    const t=[tx(co[it.cat])];if(rs)t.push(tx(COACH.reasons[rs.key]));
-    const ar=praise?[{u:it.played,c:'g'}]:[{u:it.played,c:'r'},{u:it.best,c:'g'}];
-    sl.push({fen:it.fen,arrows:ar,hl:rs&&rs.sq,t,side:it.m.color});
+  rem.concat(cand).sort((a,b)=>a.k-b.k).forEach(it=>{
+    const praise=!RV_ERR.includes(it.cat),rs=praise?null:revReason(it.fen,it.m.uci,it.best,it.color,it.drop);
+    const t=[tx(praise?co.praise:co[ck(it.cat)])];if(rs)t.push(tx(COACH.reasons[rs.key]));
+    const ar=praise?[{u:it.m.uci,c:'g'}]:[{u:it.m.uci,c:'r'},{u:it.best,c:'g'}];
+    sl.push({fen:it.fen,arrows:ar,hl:rs&&rs.sq,t});
   });
   sl.push({fen:R.endFen,arrows:[],t:[tx(co.outro)]});
-  R.slides=sl;R.i=0;R.phase=items.length?'show':'none';plFill();plDraw();
+  R.slides=sl;R.i=0;R.mode='sum';R.phase='show';plFill();plDraw();
 }
 function revFill2(T_,R,tp){
-  let h;
-  if(R.phase==='run'){
-    h=revHead(T_,T_.rvRun)+`<div class="row" style="align-items:center"><div class="bar"><span id="rvBar" style="width:${R.total?Math.round(R.done/R.total*100):0}%"></span></div></div>
-     <div class="row"><button type="button" class="btn btn-sm" id="rvX">${T_.rvCancel}</button></div>`;
-  }else if(R.phase==='fail'||R.phase==='none'){
-    h=revHead(T_,T_.rvBtn)+`<div class="msg">${R.phase==='fail'?T_.rvFail:T_.rvNone}</div><div class="row"><button type="button" class="btn btn-sm" id="rvX">${T_.rvClose}</button></div>`;
-  }else return revShow(T_,R,tp);
-  tp.innerHTML=h;$('rvX').onclick=revClose;
+  if(R.phase==='fail'||R.phase==='none'){
+    tp.innerHTML=revHead(T_,T_.rvBtn)+`<div class="msg">${R.phase==='fail'?T_.rvFail:T_.rvNone}</div><div class="row"><button type="button" class="btn btn-sm" id="rvX">${T_.rvClose}</button></div>`;
+    $('rvX').onclick=revClose;return;
+  }
+  if(R.mode==='all'||R.phase==='run'){revAll(T_,R,tp);return;}
+  revShow(T_,R,tp);
 }
 function revShow(T_,R,tp){
   const s=R.slides[R.i],n=R.slides.length;
   const leg=s.arrows.length?`<p class="note" style="margin:0">${s.arrows.length>1?T_.rvLegend:T_.rvLegendG}</p>`:'';
-  tp.innerHTML=revHead(T_,T_.rvCoachN[coachId])+`<div class="coach"><div class="cfig">${coachFig(coachId)}</div><div class="cbub" aria-live="polite">${s.t.map(o=>o[L]).join(' ')}</div></div>${leg}
-   <div class="row" style="align-items:center"><button type="button" class="btn btn-sm rvnav" id="rvP" aria-label="${T_.rvPrev}" ${R.i?'':'disabled'}>←</button><b class="tally">${R.i+1}/${n}</b><button type="button" class="btn btn-sm rvnav" id="rvN" aria-label="${T_.rvNext}" ${R.i<n-1?'':'disabled'}>→</button><button type="button" class="btn btn-sm btn-red" id="rvX">${T_.rvClose}</button></div>`;
-  $('rvP').onclick=()=>{if(R.i>0){R.i--;plFill();plDraw();}};
-  $('rvN').onclick=()=>{if(R.i<n-1){R.i++;plFill();plDraw();}};
+  const acc=s.acc?`<p class="note" style="margin:0"><b>${T_.rvAcc}: ${rvPct(rvSideAcc(R,R.side))}</b> · ${T_.rvBest}: ${R.items.filter(i=>i.color===R.side&&i.cat==='best').length}</p>`:'';
+  tp.innerHTML=revHead(T_,T_.rvCoachN[coachId])+`<div class="coach"><div class="cfig">${coachFig(coachId)}</div><div class="cbub" aria-live="polite">${s.t.map(o=>o[L]).join(' ')}</div></div>${acc}${leg}
+   <div class="row" style="align-items:center"><button type="button" class="btn btn-sm rvnav" id="rvP" aria-label="${T_.rvPrev}" ${R.i?'':'disabled'}>←</button><b class="tally">${R.i+1}/${n}</b><button type="button" class="btn btn-sm rvnav" id="rvN" aria-label="${T_.rvNext}" ${R.i<n-1?'':'disabled'}>→</button></div>
+   <div class="row"><button type="button" class="btn btn-gold" id="rvAll">${T_.rvAll}</button><button type="button" class="btn btn-sm btn-red" id="rvX">${T_.rvClose}</button></div>`;
+  $('rvP').onclick=()=>revStep(-1);$('rvN').onclick=()=>revStep(1);
+  $('rvAll').onclick=()=>{R.mode='all';R.follow=false;R.sel=R.items.length?R.items.findIndex(i=>i.color===R.side):-1;R.before=false;plFill();plDraw();};
   $('rvX').onclick=revClose;
 }
+function revStep(d){
+  const R=PL&&PL.rev;if(!R)return;
+  if(R.phase==='show'&&R.mode==='sum'){const j=R.i+d;if(j>=0&&j<R.slides.length){R.i=j;plFill();plDraw();}return;}
+  if(R.mode==='all'||R.phase==='run'){revSel(Math.max(-1,Math.min(R.items.length-1,R.sel+d)));}
+}
+function revSel(i){const R=PL.rev;R.sel=i;R.follow=false;R.before=false;revRefresh();}
+document.addEventListener('keydown',e=>{
+  if(view!=='play'||!PL||!PL.rev||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
+  if(PL.rev.phase!=='show'&&PL.rev.phase!=='run')return;
+  e.preventDefault();revStep(e.key==='ArrowLeft'?-1:1);
+});
+/* экран «Все ходы»: каркас строится один раз, части обновляются по мере анализа */
+function revAll(T_,R,tp){
+  const run=R.phase==='run';
+  tp.innerHTML=revHead(T_,T_.rvAllT)+
+   (run?`<div class="row" style="align-items:center"><div class="bar"><span id="rvBar"></span></div><b class="tally" id="rvCnt"></b></div>`:'')+
+   `<div class="rvdet" id="rvDet" aria-live="polite"></div>
+    <div class="rvgraph"><svg id="rvG" viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="${T_.rvGraph}"></svg></div>
+    <div class="rvaccs" id="rvAcc"></div>
+    <div class="rvlist" id="rvList"></div>
+    <p class="note" style="margin:0">${T_.rvLegAll} ${T_.rvKeys}${R.trunc?' '+T_.rvTrunc:''}</p>
+    <div id="rvCnts"></div>
+    <div class="row">${run?`<button type="button" class="btn btn-sm" id="rvX">${T_.rvCancel}</button>`:`<button type="button" class="btn btn-gold" id="rvS">${T_.rvSum}</button><button type="button" class="btn btn-sm btn-red" id="rvX">${T_.rvClose}</button>`}</div>`;
+  $('rvX').onclick=revClose;
+  if($('rvS'))$('rvS').onclick=()=>{R.mode='sum';plFill();plDraw();};
+  const g=$('rvG');
+  g.onclick=e=>{const r=g.getBoundingClientRect(),tot=Math.max(1,R.fens.length-1);
+    const p=Math.round((e.clientX-r.left)/r.width*tot);revSel(Math.min(R.items.length-1,Math.max(-1,p-1)));};
+  R.listTop=0;revRefresh();
+}
+const rvLab=e=>e.term?(e.mated?'#':'0.0'):e.mw!=null?(e.mw>0?'+':'−')+'M'+Math.abs(e.mw):(e.cpw>=0?'+':'−')+(Math.abs(e.cpw)/100).toFixed(1);
+function pvSan(fen,pv){
+  const g=new window.Chess(fen),o=[];
+  for(const u of pv){let m;try{m=g.move(uciMove(u));}catch(e){break;}if(!m)break;o.push(m.san);}
+  return o;
+}
+function revRefresh(){
+  const R=PL&&PL.rev;if(!R||R.mode!=='all'&&R.phase!=='run')return;
+  if(!$('rvDet'))return;
+  revUpdate();revDraw();
+}
+function revUpdate(){
+  const T_=t(),R=PL.rev,it=R.sel>=0?R.items[R.sel]:null;
+  if($('rvBar')){$('rvBar').style.width=Math.round(R.done/R.total*100)+'%';$('rvCnt').textContent=T_.rvDone(R.done,R.total);}
+  /* карточка выбранного хода */
+  let d;
+  if(!it){d=`<b>${T_.rvStart}</b>`;}
+  else{
+    const num=Math.floor(it.k/2)+1,mv=`${num}${it.color==='w'?'.':'...'} ${it.san}`;
+    const cn=T_.rvCat[it.cat],pos=R.E[R.before?it.k:it.k+1];
+    d=`<div class="rvtag">${rvGlyph(it.cat)}<span>${mv} · ${cn}</span></div>
+     <div>${T_.rvWin}: ${Math.round(it.wb)}% → ${Math.round(it.wa)}% · ${T_.rvEv}: ${rvLab(pos)}</div>`;
+    if(it.cat==='missed')d+=`<div>${T_.rvMissedT}</div>`;
+    const line=pvSan(it.fen,R.E[it.k].pv);
+    if(line.length)d+=`<div>${T_.rvLine}: <b>${line.join(' ')}</b></div>`;
+  }
+  d+=`<div class="row" style="align-items:center"><button type="button" class="btn btn-sm rvnav" id="rvP" aria-label="${T_.rvPrev}" ${R.sel>-1?'':'disabled'}>←</button><button type="button" class="btn btn-sm rvnav" id="rvN" aria-label="${T_.rvNext}" ${R.sel<R.items.length-1?'':'disabled'}>→</button>${it?`<button type="button" class="btn btn-sm" id="rvB" aria-pressed="${R.before}">${R.before?T_.rvAfterB:T_.rvBeforeB}</button>`:''}</div>`;
+  $('rvDet').innerHTML=d;
+  $('rvP').onclick=()=>revStep(-1);$('rvN').onclick=()=>revStep(1);
+  if($('rvB'))$('rvB').onclick=()=>{R.before=!R.before;revRefresh();};
+  /* график */
+  const W=300,H=84,tot=Math.max(1,R.fens.length-1),X=i=>i/tot*W,Y=w=>H-w/100*H;
+  let gs=`<rect width="${W}" height="${H}" fill="#3d3d3d"/>`;
+  if(R.E.length){
+    const pts=R.E.map((e,i)=>`${X(i).toFixed(1)},${Y(e.wp).toFixed(1)}`).join(' L');
+    gs+=`<path d="M0,${H} L${pts} L${X(R.E.length-1).toFixed(1)},${H} Z" fill="#F4F0E6"/>`;
+  }
+  gs+=`<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="#999" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  R.items.forEach(i=>{if(i.cat==='mistake'||i.cat==='blunder'||i.cat==='missed'){const e=R.E[i.k+1];
+    gs+=`<line x1="${X(i.k+1).toFixed(1)}" x2="${X(i.k+1).toFixed(1)}" y1="${Math.max(0,Y(e.wp)-6).toFixed(1)}" y2="${Math.min(H,Y(e.wp)+6).toFixed(1)}" stroke="${RV_CAT[i.cat][1]}" stroke-width="4" vector-effect="non-scaling-stroke"/>`;}});
+  const cur=X(R.sel+1+(R.before&&it?-1:0)).toFixed(1);
+  gs+=`<line x1="${cur}" x2="${cur}" y1="0" y2="${H}" stroke="#D43A2C" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  $('rvG').innerHTML=gs;
+  /* точность и список */
+  const aw=rvSideAcc(R,'w'),ab=rvSideAcc(R,'b');
+  $('rvAcc').innerHTML=`<div class="rvac"><i style="background:#F4F0E6;border:2px solid var(--ink)"></i><span>${T_.rvYouW}<b>${rvPct(aw)}</b></span></div><div class="rvac"><i style="background:#2b2b2b"></i><span>${T_.rvYouB}<b>${rvPct(ab)}</b></span></div>`;
+  const lst=$('rvList'),top=lst.scrollTop;let h='';
+  for(let k=0;k<R.items.length;k+=2){
+    h+=`<div class="rvrow"><b class="rvn">${k/2+1}.</b>`;
+    for(let j=k;j<k+2;j++){
+      const m=R.items[j];
+      if(m){h+=`<button type="button" class="rvm" data-k="${j}" aria-current="${j===R.sel}" aria-label="${m.san}, ${T_.rvCat[m.cat]}">${rvGlyph(m.cat)}<span>${m.san}</span></button>`;}
+      else h+='<span></span>';
+    }
+    h+='</div>';
+  }
+  lst.innerHTML=h;lst.scrollTop=top;
+  lst.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>revSel(+b.dataset.k));
+  const cb=lst.querySelector('[aria-current="true"]');
+  if(cb&&R.sel!==R.lastSel){const o=cb.offsetTop-lst.offsetTop;if(o<lst.scrollTop||o+cb.offsetHeight>lst.scrollTop+lst.clientHeight)lst.scrollTop=Math.max(0,o-lst.clientHeight/2);}
+  R.lastSel=R.sel;
+  /* счётчик категорий */
+  const cnt=(c,cat)=>R.items.filter(i=>i.color===c&&i.cat===cat).length;
+  $('rvCnts').innerHTML=`<table class="rvtab"><caption>${T_.rvCnts}</caption><thead><tr><th></th><th>${T_.rvYouW}</th><th>${T_.rvYouB}</th></tr></thead><tbody>${RV_ORDER.map(c=>`<tr><th scope="row">${rvGlyph(c)} ${T_.rvCat[c]}</th><td>${cnt('w',c)}</td><td>${cnt('b',c)}</td></tr>`).join('')}</tbody></table>`;
+}
+function rvVB(wide){
+  const sv=$('scene')&&$('scene').querySelector('svg');if(!sv)return;
+  sv.setAttribute('viewBox',wide?'364 24 426 404':'386 24 404 404');
+  if(!wide&&$('evb'))$('evb').innerHTML='';
+}
 function revDraw(){
-  const R=PL.rev,s=R.slides[R.i],c=TB.s/8,flip=R.side==='b';
-  const pos=(cc,rr)=>flip?[7-cc,7-rr]:[cc,rr],ctr=u=>{const [cc,rr]=sq(u),[x,y]=pos(cc,rr);return [TB.x+x*c+c/2,TB.y+y*c+c/2];};
+  const R=PL.rev;
+  if(R.mode==='all'||R.phase==='run'){revDrawAll(R);return;}
+  rvVB(false);
+  const s=R.slides[R.i],c=TB.s/8,flip=R.side==='b';
+  const pos=(cc,rr)=>flip?[7-cc,7-rr]:[cc,rr];
   let h='';
   if(s.hl){const [cc,rr]=sq(s.hl),[x,y]=pos(cc,rr);h+=`<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" fill="#E0584A" fill-opacity=".45" stroke="${C.red}" stroke-width="3"/>`;}
+  $('hl').innerHTML=h;$('fx2').innerHTML=rvArrows(s.arrows,flip);rvPieces(s.fen,flip);
+}
+function rvArrows(arrows,flip){
+  const c=TB.s/8,pos=(cc,rr)=>flip?[7-cc,7-rr]:[cc,rr],ctr=u=>{const [cc,rr]=sq(u),[x,y]=pos(cc,rr);return [TB.x+x*c+c/2,TB.y+y*c+c/2];};
+  const COL={g:'#1E9A4A',r:'#D43A2C',b:'#2E6FB0'};
   let ah='';
-  s.arrows.forEach(a=>{
-    const [x1,y1]=ctr(a.u.slice(0,2)),[x2,y2]=ctr(a.u.slice(2,4)),col=a.c==='g'?'#1E9A4A':'#D43A2C';
+  arrows.forEach(a=>{
+    const [x1,y1]=ctr(a.u.slice(0,2)),[x2,y2]=ctr(a.u.slice(2,4)),col=COL[a.c];
     const ang=Math.atan2(y2-y1,x2-x1),hl=c*.34,ex=x2-Math.cos(ang)*c*.12,ey=y2-Math.sin(ang)*c*.12,bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl,w=c*.11;
     ah+=`<g opacity=".88"><line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="M${ex},${ey} L${bx-Math.sin(ang)*hl*.55},${by+Math.cos(ang)*hl*.55} L${bx+Math.sin(ang)*hl*.55},${by-Math.cos(ang)*hl*.55} Z" fill="${col}"/></g>`;
   });
-  $('hl').innerHTML=h;$('fx2').innerHTML=ah;
-  const pcs=[];
-  new window.Chess(s.fen).board().forEach((row,r)=>row.forEach((p,cc)=>{if(p){const [x,y]=pos(cc,r);pcs.push({t:p.type.toUpperCase(),w:p.color==='w',c:x,r:y});}}));
+  return ah;
+}
+function rvPieces(fen,flip){
+  const c=TB.s/8,pcs=[];
+  new window.Chess(fen).board().forEach((row,r)=>row.forEach((p,cc)=>{if(p){const [x,y]=flip?[7-cc,7-r]:[cc,r];pcs.push({t:p.type.toUpperCase(),w:p.color==='w',c:x,r:y});}}));
   $('pcs').innerHTML=pcs.sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
+}
+function revDrawAll(R){
+  rvVB(true);
+  const it=R.sel>=0?R.items[R.sel]:null,flip=R.side==='b',c=TB.s/8;
+  const idx=it?(R.before?it.k:it.k+1):0;
+  const fen=R.fens[idx];
+  let ar=[],h='';
+  if(it){
+    const err=RV_ERR.includes(it.cat);
+    if(it.same)ar.push({u:it.m.uci,c:'g'});
+    else{
+      ar.push({u:it.m.uci,c:err?'r':'b'});
+      /* зелёная стрелка рисуется от клетки до хода; после хода она верна, только если не пересекается с сыгранным ходом */
+      const b=it.best;
+      if(b&&(R.before||(b.slice(0,2)!==it.m.from&&b.slice(0,2)!==it.m.to&&b.slice(2,4)!==it.m.to)))ar.push({u:b,c:'g'});
+    }
+    [it.m.from,it.m.to].forEach(s=>{const [cc,rr]=sq(s),[x,y]=flip?[7-cc,7-rr]:[cc,rr];
+      h+=`<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" fill="${C.goldL}" fill-opacity=".4" pointer-events="none"/>`;});
+  }
+  $('hl').innerHTML=h;$('fx2').innerHTML=rvArrows(ar,flip);rvPieces(fen,flip);
+  /* шкала оценки сбоку от доски */
+  const e=R.E[idx]||{wp:50},wp=e.wp,bx=TB.x-24,bw=14,wh=TB.s*wp/100;
+  const wy=flip?TB.y:TB.y+TB.s-wh;
+  $('evb').innerHTML=`<rect x="${bx}" y="${TB.y}" width="${bw}" height="${TB.s}" rx="3" fill="#2b2b2b" stroke="#2b2b2b" stroke-width="2"/><rect x="${bx}" y="${wy}" width="${bw}" height="${wh}" rx="3" fill="#F4F0E6"/><line x1="${bx}" x2="${bx+bw}" y1="${TB.y+TB.s/2}" y2="${TB.y+TB.s/2}" stroke="#D43A2C" stroke-width="2"/>`;
 }
 
 /* числа в текстах считаются из массивов: в строках стоят метки {N_*} (число) и {P_*} (число со склонением для русского) */

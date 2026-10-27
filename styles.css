@@ -401,3 +401,24 @@ button.pzn,.pzn,.nav .navhome,.closeX,.feel button,.toggle,.snd,.lang button{min
 .cbub{flex:1;min-width:0;background:#FFF8E6;border:2.5px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.08rem;line-height:1.45;font-weight:700}
 .rvnav{min-width:48px;min-height:44px;font-size:1.3rem}
 @media (max-width:560px){.cfig svg{width:64px;height:78px}.cbub{font-size:1rem}}
+.rvdet{background:#FFF8E6;border:2.5px solid var(--ink);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;font-weight:700;line-height:1.4}
+.rvtag{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.1rem}
+.rvg{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;font-size:.78rem;font-weight:900;line-height:1;flex:none;box-sizing:border-box}
+.rvgraph svg{display:block;width:100%;height:84px;border-radius:8px;border:2px solid var(--ink);cursor:pointer;box-sizing:border-box}
+.rvaccs{display:flex;gap:10px;flex-wrap:wrap}
+.rvac{display:flex;align-items:center;gap:8px;flex:1 1 130px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:#FFFDF5}
+.rvac i{width:18px;height:18px;border-radius:50%;flex:none;box-sizing:border-box}
+.rvac span{display:flex;flex-direction:column;font-weight:800;font-size:.85rem;color:var(--muted)}
+.rvac b{font-size:1.4rem;color:var(--ink);line-height:1.1}
+.rvlist{max-height:264px;overflow-y:auto;overscroll-behavior:contain;border:2px solid var(--line);border-radius:12px;padding:4px;background:#FFFDF5}
+.rvrow{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center}
+.rvn{color:var(--muted);font-variant-numeric:tabular-nums;padding-left:4px}
+.rvm{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px;border:2px solid transparent;border-radius:10px;background:none;font:inherit;font-weight:800;color:var(--ink);cursor:pointer;text-align:left}
+.rvm[aria-current="true"]{border-color:var(--ink);background:var(--gold-l)}
+.rvtab{width:100%;border-collapse:collapse;font-size:.92rem;font-weight:700}
+.rvtab caption{text-align:left;font-weight:900;padding-bottom:4px}
+.rvtab th,.rvtab td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:center}
+.rvtab th[scope="row"]{text-align:left;display:flex;align-items:center;gap:6px}
+.rvtab thead th{color:var(--muted);font-size:.8rem}
+.rvtab td{font-variant-numeric:tabular-nums}
+[data-d][aria-pressed="true"]{background:var(--gold);box-shadow:0 0 0 3px var(--felt-deep)}
