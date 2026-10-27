@@ -3114,24 +3114,32 @@ Object.assign(T.kz,{plModeTwo:'Екі адам',plModeBot:'Ботпен',plPickT
   plYouW:'ақпен',plYouB:'қарамен'});
 /* --- Stockfish: однопоточный lite WASM в Web Worker, грузится только когда нужен ер Төстік или Қобыланды --- */
 const SF={w:null,ready:null,ls:new Set(),cur:null,stale:0};
-function sfLoad(){
-  if(SF.ready)return SF.ready;
-  SF.ready=new Promise((res,rej)=>{
-    let w,done=false;
-    try{w=new Worker('vendor/stockfish/sf-worker.js#'+encodeURIComponent(new URL('vendor/stockfish/stockfish-19-lite-single.wasm',location.href).href));}catch(e){rej(e);return;}
-    SF.w=w;
-    const to=setTimeout(()=>{if(!done){done=true;rej(new Error('timeout'));}},30000);
-    w.onerror=e=>{if(!done){done=true;clearTimeout(to);rej(e);}};
+/* основной движок: WASM (через sf-worker.js); если за 8 с не ответил uciok или упал — asm.js без WebAssembly из vendor/stockfish-asm/ */
+function sfSpawn(url,ms){
+  return new Promise((res,rej)=>{
+    let w,done=false,to;
+    try{w=new Worker(url);}catch(e){rej(e);return;}
+    const fail=e=>{if(done)return;done=true;clearTimeout(to);try{w.terminate();}catch(_){}rej(e);};
+    to=setTimeout(()=>fail(new Error('timeout')),ms);
+    w.onerror=fail;
     w.onmessage=e=>{
       const l=typeof e.data==='string'?e.data:'';
       if(l==='uciok'){w.postMessage('isready');return;}
-      if(l==='readyok'){if(!done){done=true;clearTimeout(to);res(w);}return;}
-      if(l.startsWith('bestmove')&&SF.stale>0){SF.stale--;return;}
-      SF.ls.forEach(f=>f(l));
+      if(l==='readyok'&&!done){done=true;clearTimeout(to);w.onerror=()=>{if(SF.w===w){SF.w=null;SF.ready=null;}};w.onmessage=ev=>{
+        const t=typeof ev.data==='string'?ev.data:'';
+        if(t.startsWith('bestmove')&&SF.stale>0){SF.stale--;return;}
+        SF.ls.forEach(f=>f(t));
+      };res(w);}
     };
     w.postMessage('uci');
   });
-  SF.ready.catch(()=>{try{if(SF.w)SF.w.terminate();}catch(e){}SF.w=null;SF.ready=null;});
+}
+function sfLoad(){
+  if(SF.ready)return SF.ready;
+  const wasm='vendor/stockfish/sf-worker.js#'+encodeURIComponent(new URL('vendor/stockfish/stockfish-19-lite-single.wasm',location.href).href);
+  SF.ready=sfSpawn(wasm,8000).then(w=>{SF.kind='wasm';return w;},()=>sfSpawn('vendor/stockfish-asm/stockfish.asm.js',30000).then(w=>{SF.kind='asm';return w;}))
+    .then(w=>{SF.w=w;return w;});
+  SF.ready.catch(()=>{SF.w=null;SF.ready=null;});
   return SF.ready;
 }
 function sfBest(fen,skill,go){

@@ -1,0 +1,5 @@
+Stockfish.js 10.0.2 (asm.js build, without WebAssembly; запасной движок) - https://github.com/nmrugg/stockfish.js
+npm package: stockfish@10.0.2 (https://www.npmjs.com/package/stockfish), file src/stockfish.asm.js
+Based on Stockfish 10 - https://github.com/official-stockfish/Stockfish (source code of the engine)
+License: GNU GPL v3, full text in LICENSE.txt in this folder.
+The engine is used unmodified and runs in a Web Worker in the visitor's browser.
