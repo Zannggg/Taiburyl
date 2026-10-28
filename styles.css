@@ -379,7 +379,7 @@ button,a,.gc,[data-i],[data-a],[data-k],[data-v],[data-p],[data-pz],[role="tab"]
 button,a.btn,[role="tab"]{min-height:44px}
 button.pzn,.pzn,.nav .navhome,.closeX,.feel button,.toggle,.snd,.lang button{min-width:44px;min-height:44px}
 .pzn{width:44px;height:44px}
-.toast,#fx,#fx2,#hl,#pcs,.burst,.hop{pointer-events:none}
+.toast,#fx,#fx2,#hl,#pcs,#bl,#tg,#en,#ob,#st,#pc,.burst,.hop{pointer-events:none}
 .dot{min-width:0;min-height:0;position:relative}
 .dot::before{content:"";position:absolute;inset:-18px -4px}
 @media (min-width:1000px){.top{gap:10px 12px}.nav button{padding:8px 10px;font-size:.88rem;gap:5px}.nav button svg{width:16px;height:16px}.brand small{letter-spacing:.1em}.tools{gap:8px}.lang button{padding:7px 11px}}
@@ -422,3 +422,4 @@ button.pzn,.pzn,.nav .navhome,.closeX,.feel button,.toggle,.snd,.lang button{min
 .rvtab thead th{color:var(--muted);font-size:.8rem}
 .rvtab td{font-variant-numeric:tabular-nums}
 [data-d][aria-pressed="true"]{background:var(--gold);box-shadow:0 0 0 3px var(--felt-deep)}
+.page>*{flex-shrink:0}

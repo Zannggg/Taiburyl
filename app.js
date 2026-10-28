@@ -1768,7 +1768,7 @@ const LEG=[
    {pos:'wpe7 wkc1 bkh5',act:'promo',marks:[['e8','ok']],
     t:{ru:'И вот сарбаз дошёл до края! Теперь он может стать ханшей, башней, лучником или Тайбурылом. Только ханом стать нельзя: хан у аула один.',kz:'Міне, сарбаз шетке жетті! Енді ол ханым, мұнара, садақшы немесе Тайбурыл бола алады. Тек хан бола алмайды: ауылдың ханы біреу.'},
     q:{ru:['Почему чаще всего сарбаз становится ханшей?','Потому что ханша самая сильная: она ходит и как башня, и как лучник.'],kz:['Неге сарбаз көбінесе ханым болады?','Өйткені ханым ең күшті: ол мұнарадай да, садақшыдай да жүреді.']}},
-   {pos:'wqe8 wkc1 bkh5',
+   {pos:'wqe8 wkc1 bkh5',done:true,
     t:{ru:'Вот так маленький сарбаз стал ханшей. Поэтому сарбазов зря не отдают: любой из них может однажды дойти до края.',kz:'Осылай кішкентай сарбаз ханымға айналды. Сондықтан сарбаздарды бекер бермейді: кез келгені бір күні шетке жетуі мүмкін.'},
     q:{ru:['Сколько сарбазов у каждого аула?','Восемь! И каждый может стать ханшей.'],kz:['Әр ауылда неше сарбаз бар?','Сегіз! Әрқайсысы ханым бола алады.']}}]},
  {id:'perpetual',icon:'queen',name:{ru:'Вечный шах',kz:'Мәңгі шах'},sub:{ru:'Как одна ханша спасла аул от поражения',kz:'Бір ханым ауылды жеңілістен қалай құтқарды'},
@@ -1864,6 +1864,7 @@ function drawLegBoard(){
   const pg=LSET()[legI].pages[legP],c=TB.s/8;
   let pcs=P_(pg.pos);
   if(pg.act==='promo'&&legPromo){pcs=pcs.filter(p=>p.t!=='P');const [cc,r]=sq('e8');pcs.push({t:PROMO_T[legPromo],w:true,c:cc,r});}
+  if(pg.done&&legPromo){pcs.forEach(p=>{if(p.t==='Q'&&p.w)p.t=PROMO_T[legPromo];});}
   $('pcs').innerHTML=pcs.slice().sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
   $('hl').innerHTML=(pg.marks||[]).map(([s2,k])=>{const [cc,r]=sq(s2),x=TB.x+cc*c,y=TB.y+r*c;
     if(k==='atk')return `<rect x="${x+2}" y="${y+2}" width="${c-4}" height="${c-4}" rx="4" fill="#E0584A" fill-opacity=".5" stroke="${C.red}" stroke-width="3"/>`;
@@ -1873,12 +1874,15 @@ function drawLegBoard(){
 }
 function renderLegend(){
   const T_=t(),lg=LSET()[legI],pg=lg.pages[legP],N=lg.pages.length,last=legP===N-1,q=pg.q[L];
+  /* последняя страница «Мечты сарбаза» говорит о той фигуре, которую выбрал ребёнок */
+  let tale=pg.t[L];
+  if(pg.done&&legPromo&&legPromo!=='queen'){const pr=PROMO.find(x=>x[0]===legPromo);tale=pr[2][L]+tale.slice(tale.indexOf('.')+1);}
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
    <section class="page paper" aria-live="polite">
     <div class="head">${medal(legI+1)}<div class="meta">${T_.legPage(legP+1,N)}</div><button type="button" class="btn btn-sm closeX" id="legClose">${T_.legBack}</button></div>
     <h1>${lg.name[L]}</h1>
     <div class="who">${T_.says}</div>
-    <div class="tale"><p>${pg.t[L]}</p></div>
+    <div class="tale"><p>${tale}</p></div>
     ${pg.act==='promo'?`<div><p class="note" style="margin-bottom:8px">${T_.promoPick}</p><div class="opts" id="legPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm${legPromo===k?' btn-gold':''}" data-pk="${k}" aria-pressed="${legPromo===k}">${n[L]}</button>`).join('')}</div></div>`:''}
     <div class="ask"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.asks}</b><span class="qtext">${q[0]}</span><br><button type="button" class="reveal" id="rev">${T_.ans}</button><span class="ans" id="ansT" hidden>${q[1]}</span></div></div>
     ${last?`<div class="row"><button type="button" class="btn btn-red" id="legDone">${T_.legDone} ✓</button></div>`:''}
