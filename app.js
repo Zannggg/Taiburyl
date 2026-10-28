@@ -879,15 +879,15 @@ function redrawBoard(){
   const P=G_.P,c=G_.c,k=G_.kind==='safe'?'king':G_.kind;
   const pc=$('pc');
   if(!G_.pos)pc.innerHTML='';
-  else{const kk=G_.promoted?(G_.promoKind||'queen'):k;pc.innerHTML=art(kk,0,0,{knight:c/92,rook:c/118,queen:c/138}[kk]||c/116);}
-  if(G_.enemyOn){const [x,y]=bottom(P.enemy[0],P.enemy[1]);$('en').innerHTML=G(x,y,c/150,tower(true));}else $('en').innerHTML='';
+  else{const kk=G_.promoted?(G_.promoKind||'queen'):k;pc.innerHTML=cellPiece(PIECE[kk].art(),'L'+kk,-c/2,-(c-6),c);}
+  if(G_.enemyOn)$('en').innerHTML=cellPiece(tower(true),'Eb',BX+P.enemy[0]*c,BY+P.enemy[1]*c,c);else $('en').innerHTML='';
   const marks=P.marks?P.marks.map(m=>m.join(',')):(G_.enemyOn?[...G_.blocked].filter(key=>key!==P.enemy.join(',')):[]);
   $('bl').innerHTML=marks.map(key=>{const [cc,r]=key.split(',').map(Number);const x=BX+cc*c,y=BY+r*c;
     return `<rect x="${x+3}" y="${y+3}" width="${c-6}" height="${c-6}" rx="6" fill="#E0584A" fill-opacity=".38" stroke="${C.red}" stroke-width="2.5"/><path d="M${x+c/2-8},${y+c/2-8} l16,16 M${x+c/2+8},${y+c/2-8} l-16,16" stroke="${C.red}" stroke-width="4" stroke-linecap="round"/>`;}).join('');
-  const one=(t,w,cc,r)=>{const [x,y]=bottom(cc,r);
-    if(t==='K')return G(x,y,c/116,person(w?KHAN_W:KHAN_B));
-    if(t==='R')return G(x,y,w?c/118:c/150,tower(!w));
-    return G(x,y,c/116,`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`);};
+  const one=(t,w,cc,r)=>{const x=BX+cc*c,y=BY+r*c;
+    if(t==='K')return cellPiece(person(w?KHAN_W:KHAN_B),'K'+(w?'w':'b'),x,y,c);
+    if(t==='R')return cellPiece(tower(!w),'R'+(w?'w':'b'),x,y,c);
+    return cellPiece(`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`,'P'+(w?'w':'b'),x,y,c);};
   $('ob').innerHTML=G_.walls.map(w=>one(w.t,w.w!==false,w.c,w.r)).join('')+G_.foes.map(f=>one('P',false,f[0],f[1])).join('');
   if(G_.pos)place(false);
 }
@@ -1062,16 +1062,36 @@ const PUZ=[
 ];
 let trTab=0, pzI=0, pzState=null, team={on:false,a:0,b:0,turn:0}, kn=null, pzDone=new Set();
 const TB={x:396,y:34,s:384};
+/* фигура целиком в своей клетке: границы рисунка меряются один раз (getBBox), масштаб и сдвиг подбираются так,
+   чтобы он занимал PFIT от клетки по центру; вложенный <svg> с overflow:hidden только страхует */
+const PFIT=.85,PBOX={};
+function pieceBox(key,inner){
+  if(PBOX[key])return PBOX[key];
+  let b={x:-40,y:-110,w:80,h:110};
+  try{
+    const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    sv.setAttribute('style','position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden');
+    sv.innerHTML=`<g>${inner}</g>`;document.body.appendChild(sv);
+    const r=sv.firstChild.getBBox();document.body.removeChild(sv);
+    if(r.width>1&&r.height>1)b={x:r.x-2,y:r.y-2,w:r.width+4,h:r.height+4};
+  }catch(e){}
+  return PBOX[key]=b;
+}
+function cellPiece(inner,key,x,y,cell,shadow){
+  const b=pieceBox(key,inner),s=Math.min(cell*PFIT/b.w,cell*PFIT/b.h);
+  const cx=cell/2,cy=cell/2,by=cy+b.h*s/2;
+  const sh=shadow?`<ellipse cx="${cx}" cy="${by-1}" rx="${Math.min(cell*.36,b.w*s/2)}" ry="${cell*.07}" fill="${shadow==='d'?'#2A1E1A':'#FFF6DC'}" opacity="${shadow==='d'?.18:.75}"/>`:'';
+  return `<svg x="${x}" y="${y}" width="${cell}" height="${cell}" viewBox="0 0 ${cell} ${cell}" overflow="hidden" style="overflow:hidden">${sh}<g transform="translate(${cx},${cy}) scale(${s}) translate(${-(b.x+b.w/2)},${-(b.y+b.h/2)})">${inner}</g></svg>`;
+}
 function pieceArt(p,cell){
-  const w=p.w; let inner,s=cell/108;
+  const w=p.w; let inner;
   if(p.t==='K') inner=person(w?KHAN_W:KHAN_B);
-  else if(p.t==='Q'){inner=person(as(w?WHITE:BLACK,{kind:'khansha'}));s=cell/128;}
-  else if(p.t==='R'){inner=tower(!w);s=cell/104;}
+  else if(p.t==='Q') inner=person(as(w?WHITE:BLACK,{kind:'khansha'}));
+  else if(p.t==='R') inner=tower(!w);
   else if(p.t==='B') inner=`<g transform="translate(-14,0)">${person(as(w?WHITE:BLACK,{kind:'archer'}))}</g>`;
-  else if(p.t==='N'){inner=horse(w?TAI:BH);s=cell/82;}
+  else if(p.t==='N') inner=horse(w?TAI:BH);
   else inner=`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`;
-  const bx=TB.x+p.c*cell+cell/2,by=TB.y+p.r*cell+cell-3;
-  return `<ellipse cx="${bx}" cy="${by-2}" rx="${cell*.36}" ry="${cell*.11}" fill="${w?'#2A1E1A':'#FFF6DC'}" opacity="${w?.18:.75}"/>`+G(bx,by,s,inner);
+  return cellPiece(inner,p.t+(w?'w':'b'),TB.x+p.c*cell,TB.y+p.r*cell,cell,w?'d':'l');
 }
 function boardSVG(extra){
   const c=TB.s/8;let s=land('day')+cloud(130,64,.6);
