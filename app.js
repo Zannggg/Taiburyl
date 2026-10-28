@@ -275,6 +275,12 @@ function boardRect(x,y,size){
   for(let i=0;i<n;i++){const p=x+6+i*((size-12)/(n-1));s+=`<path d="M${p-3},${y-5} l3,-3 l3,3 l-3,3 Z M${p-3},${y+size+5} l3,-3 l3,3 l-3,3 Z" fill="${C.goldL}"/>`;}
   return s;
 }
+/* рамка доски 8×8 с подписями a–h и 1–8 (для картинок-сказок, где доска нарисована отдельно от boardSVG) */
+function boardFrame(x,y,size,fs){
+  const c=size/8,pad=20;let s=`<rect x="${x-pad}" y="${y-pad}" width="${size+pad*2}" height="${size+pad*2}" rx="10" fill="${C.wood}" ${SW(3)}/><g pointer-events="none" font-family="Nunito, sans-serif" font-weight="900" font-size="${fs}" fill="#FFF1CF" text-anchor="middle">`;
+  for(let i=0;i<8;i++)s+=`<text x="${x+i*c+c/2}" y="${y+size+pad/2+fs*.35}">${'abcdefgh'[i]}</text><text x="${x-pad/2}" y="${y+i*c+c/2+fs*.35}">${8-i}</text>`;
+  return s+'</g>';
+}
 function starPts(cx,cy,R,r){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;p+=`${(cx+rr*Math.cos(a)).toFixed(1)},${(cy+rr*Math.sin(a)).toFixed(1)} `;}return p;}
 
 /* piece art, anchored bottom-centre */
@@ -424,7 +430,7 @@ function sBoard(){
   }
   return svg(land('day')+cloud(118,78,.8)+cloud(690,70,.7)
     +yurt(100,330,.72,false)+yurt(130,415,.9,false)+yurt(700,330,.72,true)+yurt(670,415,.9,true)
-    +boardRect(224,46,352)+sq
+    +boardFrame(224,46,352,15)+sq
     +`<text id="bigN" x="400" y="266" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="130" fill="${C.goldL}" stroke="${C.ink}" stroke-width="5" paint-order="stroke" opacity="0">64!</text>`);
 }
 const sPeople=()=>svg(land('day')+sun(400,70,26)+cloud(170,76,.8)+cloud(630,86,.8)
@@ -1214,13 +1220,26 @@ function enableDrag(svg,A){
 const dndRing=(cc,rr,x0,y0,c,cap)=>{const x=x0+cc*c+c/2,y=y0+rr*c+c/2;
   return cap?`<circle cx="${x}" cy="${y}" r="${c*.42}" fill="none" stroke="${C.red}" stroke-width="4" stroke-opacity=".8"/>`
             :`<circle cx="${x}" cy="${y}" r="${c*.3}" fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3" stroke-dasharray="6 4"/>`;};
+/* координаты доски: буквы a–h снизу, цифры 1–8 слева, прямо на деревянной рамке (не мешают фигурам).
+   При развороте доски (чёрные снизу) подписи идут в обратную сторону */
+const BPAD=20;
+function coordsHTML(flip){
+  const c=TB.s/8;let s='';
+  for(let i=0;i<8;i++){
+    s+=`<text x="${TB.x+i*c+c/2}" y="${TB.y+TB.s+BPAD/2+6}" text-anchor="middle">${'abcdefgh'[flip?7-i:i]}</text>`;
+    s+=`<text x="${TB.x-BPAD/2}" y="${TB.y+i*c+c/2+6}" text-anchor="middle">${flip?i+1:8-i}</text>`;
+  }
+  return s;
+}
+function setFlip(flip){const g=$('crd');if(g&&g.dataset.f!==(flip?'1':'0')){g.dataset.f=flip?'1':'0';g.innerHTML=coordsHTML(flip);}}
 function boardSVG(extra){
   const c=TB.s/8;let s=land('day')+cloud(130,64,.6);
   s+=G(150,432,1.25,person(KOB));
-  s+=boardRect(TB.x,TB.y,TB.s);
+  s+=`<rect x="${TB.x-BPAD}" y="${TB.y-BPAD}" width="${TB.s+BPAD*2}" height="${TB.s+BPAD*2}" rx="10" fill="${C.wood}" ${SW(3)}/>`;
+  s+=`<g id="crd" data-f="0" pointer-events="none" font-family="Nunito, sans-serif" font-weight="900" font-size="17" fill="#FFF1CF">${coordsHTML(false)}</g>`;
   for(let r=0;r<8;r++)for(let cc=0;cc<8;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${TB.x+cc*c}" y="${TB.y+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
   s+=`<g id="hl" pointer-events="none"></g><g id="pcs" pointer-events="none"></g><g id="fx2" pointer-events="none"></g>`+(extra||'');
-  return svg(s,t().trTitle,'386 24 404 404');
+  return svg(s,t().trTitle,'376 14 424 424');
 }
 function teamBar(){
   const T_=t();
@@ -3856,7 +3875,7 @@ function plFill(){
 }
 function plDraw(){
   if(PL.rev&&(PL.rev.phase==='show'||PL.rev.phase==='run')){revDraw();return;}
-  rvVB(false);$('fx2').innerHTML='';
+  rvVB(false);$('fx2').innerHTML='';setFlip(PL.flip);
   const c=TB.s/8,g=PL.g;let h='';
   const rect=(cc,rr,style)=>{const [x,y]=plPos(cc,rr);return `<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" ${style}/>`;};
   if(PL.last)[PL.last.from,PL.last.to].forEach(s=>{const [cc,rr]=sq(s);h+=rect(cc,rr,`fill="${C.goldL}" fill-opacity=".45"`);});
@@ -4237,14 +4256,14 @@ function revUpdate(){
 }
 function rvVB(wide){
   const sv=$('scene')&&$('scene').querySelector('svg');if(!sv)return;
-  sv.dataset.crop=wide?'352 24 438 404':'386 24 404 404';applyCrop();
+  sv.dataset.crop=wide?'352 14 448 424':'376 14 424 424';applyCrop();
   if(!wide&&$('evb'))$('evb').innerHTML='';
 }
 function revDraw(){
   const R=PL.rev;
   if(R.mode==='all'||R.phase==='run'){revDrawAll(R);return;}
   rvVB(false);
-  const s=R.slides[R.i],c=TB.s/8,flip=R.side==='b';
+  const s=R.slides[R.i],c=TB.s/8,flip=R.side==='b';setFlip(flip);
   const pos=(cc,rr)=>flip?[7-cc,7-rr]:[cc,rr];
   let h='';
   if(s.hl){const [cc,rr]=sq(s.hl),[x,y]=pos(cc,rr);h+=`<rect x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" fill="#E0584A" fill-opacity=".45" stroke="${C.red}" stroke-width="3"/>`;}
@@ -4268,7 +4287,7 @@ function rvPieces(fen,flip){
 }
 function revDrawAll(R){
   rvVB(true);
-  const it=R.sel>=0?R.items[R.sel]:null,flip=R.side==='b',c=TB.s/8;
+  const it=R.sel>=0?R.items[R.sel]:null,flip=R.side==='b',c=TB.s/8;setFlip(flip);
   const idx=it?(R.before?it.k:it.k+1):0;
   const fen=R.fens[idx];
   let ar=[],h='';
