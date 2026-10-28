@@ -756,6 +756,12 @@ function renderLesson(){
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${lessonSVG(Ls)}</div><section class="page paper" id="lpage" aria-live="polite"></section></div>`;
   startGame(Ls);
   fillPage();
+  enableDrag($('scene').querySelector('svg'),{
+    pick:(c,r)=>lstep===2&&G_&&!G_.over&&!G_.P.quiz&&G_.pos&&G_.pos[0]===c&&G_.pos[1]===r?legal():null,
+    el:()=>$('pc').querySelector('.pcg'),
+    click:(c,r)=>onCell({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    drop:(c,r)=>{const pc=$('pc');pc.style.transition='none';onCell({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)});pc.getBoundingClientRect();pc.style.transition='';},
+    reject:(c,r)=>onCell({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)})});
   $('scene').querySelector('svg').addEventListener('click',onCell);
 }
 function setStep(s){clearTimers();lstep=s;const h=$('hero');if(h)h.classList.remove('hop');fillPage();drawGame();}
@@ -1077,11 +1083,11 @@ function pieceBox(key,inner){
   }catch(e){}
   return PBOX[key]=b;
 }
-function cellPiece(inner,key,x,y,cell,shadow){
+function cellPiece(inner,key,x,y,cell,shadow,attrs){
   const b=pieceBox(key,inner),s=Math.min(cell*PFIT/b.w,cell*PFIT/b.h);
   const cx=cell/2,cy=cell/2,by=cy+b.h*s/2;
   const sh=shadow?`<ellipse cx="${cx}" cy="${by-1}" rx="${Math.min(cell*.36,b.w*s/2)}" ry="${cell*.07}" fill="${shadow==='d'?'#2A1E1A':'#FFF6DC'}" opacity="${shadow==='d'?.18:.75}"/>`:'';
-  return `<svg x="${x}" y="${y}" width="${cell}" height="${cell}" viewBox="0 0 ${cell} ${cell}" overflow="hidden" style="overflow:hidden">${sh}<g transform="translate(${cx},${cy}) scale(${s}) translate(${-(b.x+b.w/2)},${-(b.y+b.h/2)})">${inner}</g></svg>`;
+  return `<g class="pcg"${attrs||''}><svg x="${x}" y="${y}" width="${cell}" height="${cell}" viewBox="0 0 ${cell} ${cell}" overflow="hidden" style="overflow:hidden">${sh}<g transform="translate(${cx},${cy}) scale(${s}) translate(${-(b.x+b.w/2)},${-(b.y+b.h/2)})">${inner}</g></svg></g>`;
 }
 function pieceArt(p,cell){
   const w=p.w; let inner;
@@ -1091,8 +1097,75 @@ function pieceArt(p,cell){
   else if(p.t==='B') inner=`<g transform="translate(-14,0)">${person(as(w?WHITE:BLACK,{kind:'archer'}))}</g>`;
   else if(p.t==='N') inner=horse(w?TAI:BH);
   else inner=`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`;
-  return cellPiece(inner,p.t+(w?'w':'b'),TB.x+p.c*cell,TB.y+p.r*cell,cell,w?'d':'l');
+  return cellPiece(inner,p.t+(w?'w':'b'),TB.x+p.c*cell,TB.y+p.r*cell,cell,w?'d':'l',` data-c="${p.c}" data-r="${p.r}"`);
 }
+/* перетаскивание фигур (мышь и палец, pointer events) поверх обычных нажатий.
+   A.pick(c,r) -> список клеток [[c,r]…] | true (любая клетка) | null; A.begin(c,r) — выбрать фигуру (если нужно);
+   A.el(c,r) — группа фигуры; A.click(c,r) — тот же код, что у нажатия на клетку; A.hl — подсветка ходов поверх доски */
+function enableDrag(svg,A){
+  svg.style.touchAction='none';svg.style.userSelect='none';svg.style.webkitUserSelect='none';
+  let st=null,lastDrag=0,tw=0;
+  const local=(el,e)=>{const m=el.parentNode.getScreenCTM();if(!m)return {x:0,y:0};const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(m.inverse());};
+  const setT=(el,dx,dy,px,py,k)=>el.setAttribute('transform',`translate(${dx+px},${dy+py}) scale(${k}) translate(${-px},${-py})`);
+  const cellAtPoint=e=>{const n=document.elementFromPoint(e.clientX,e.clientY);const g=n&&n.closest&&n.closest('.gc');return g&&svg.contains(g)?[+g.dataset.c,+g.dataset.r]:null;};
+  const gcAt=(c,r)=>svg.querySelector(`.gc[data-c="${c}"][data-r="${r}"]`);
+  const clearHl=()=>{const g=svg.querySelector('#dnd');if(g)g.remove();};
+  svg.addEventListener('click',e=>{if(Date.now()-lastDrag<400){e.stopImmediatePropagation();e.preventDefault();}});
+  svg.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+    cancelAnimationFrame(tw);
+    const gc=e.target.closest&&e.target.closest('.gc');if(!gc||!svg.contains(gc))return;
+    const c=+gc.dataset.c,r=+gc.dataset.r,tg=A.pick(c,r);if(!tg)return;
+    st={id:e.pointerId,c,r,x0:e.clientX,y0:e.clientY,drag:false,tg};
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    if(!st.drag){
+      if(Math.hypot(e.clientX-st.x0,e.clientY-st.y0)<7)return;
+      if(A.begin)A.begin(st.c,st.r);
+      const el=A.el(st.c,st.r);if(!el){st=null;return;}
+      st.drag=true;st.el=el;
+      try{svg.setPointerCapture(e.pointerId);}catch(_){}
+      const p0=local(el,{clientX:st.x0,clientY:st.y0});st.px=p0.x;st.py=p0.y;
+      el.parentNode.appendChild(el);
+      if(A.hl&&Array.isArray(st.tg)){
+        const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='dnd';g.setAttribute('pointer-events','none');
+        g.innerHTML=st.tg.map(([cc,rr])=>A.hl(cc,rr)).join('');
+        const ref=svg.querySelector('#pcs')||svg.querySelector('#pc');ref.parentNode.insertBefore(g,ref);
+      }
+    }
+    const p=local(st.el,e);setT(st.el,p.x-st.px,p.y-st.py,st.px,st.py,1.15);
+    e.preventDefault();
+  });
+  const end=(e,cancel)=>{
+    if(!st||e.pointerId!==st.id)return;
+    const s=st;st=null;
+    if(!s.drag)return;
+    lastDrag=Date.now();clearHl();
+    try{svg.releasePointerCapture(e.pointerId);}catch(_){}
+    const to=cancel?null:cellAtPoint(e),el=s.el;
+    const ok=to&&(to[0]!==s.c||to[1]!==s.r)&&(s.tg===true||s.tg.some(([a,b])=>a===to[0]&&b===to[1]));
+    if(ok||(to&&s.tg===true&&(to[0]!==s.c||to[1]!==s.r))){
+      el.removeAttribute('transform');
+      if(A.drop)A.drop(to[0],to[1]);else A.click(to[0],to[1]);
+    }else if(to&&(to[0]!==s.c||to[1]!==s.r)&&A.reject){
+      A.reject(to[0],to[1]);
+    }
+    if(el.isConnected&&el.getAttribute('transform')){/* вернуть на место плавно */
+      const m=/translate\(([-\d.e]+),([-\d.e]+)\)/.exec(el.getAttribute('transform'));
+      const dx=m?+m[1]-s.px:0,dy=m?+m[2]-s.py:0,t0=performance.now(),D=RM?1:200;
+      const f=t=>{const k=Math.min(1,(t-t0)/D),q=1-(1-k)*(1-k),a=1-q;
+        if(!el.isConnected)return;
+        if(k>=1)el.removeAttribute('transform');else{setT(el,dx*a,dy*a,s.px,s.py,1+.15*a);tw=requestAnimationFrame(f);}};
+      tw=requestAnimationFrame(f);
+    }
+  };
+  svg.addEventListener('pointerup',e=>end(e,false));
+  svg.addEventListener('pointercancel',e=>end(e,true));
+}
+const dndRing=(cc,rr,x0,y0,c,cap)=>{const x=x0+cc*c+c/2,y=y0+rr*c+c/2;
+  return cap?`<circle cx="${x}" cy="${y}" r="${c*.42}" fill="none" stroke="${C.red}" stroke-width="4" stroke-opacity=".8"/>`
+            :`<circle cx="${x}" cy="${y}" r="${c*.3}" fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3" stroke-dasharray="6 4"/>`;};
 function boardSVG(extra){
   const c=TB.s/8;let s=land('day')+cloud(130,64,.6);
   s+=G(150,432,1.25,person(KOB));
@@ -1113,6 +1186,17 @@ function renderTrials(){
   const T_=t();
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
    <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
+  enableDrag($('scene').querySelector('svg'),{
+    pick:(c,r)=>{
+      if(trTab===1)return !kn.done&&kn.pos[0]===c&&kn.pos[1]===r?knMoves():null;
+      if(trTab!==0||pzState.done)return null;
+      const at=pzState.pcs.find(p=>p.c===c&&p.r===r);return at&&at.w?pzTargets(c,r):null;
+    },
+    begin:(c,r)=>{if(trTab===0)trClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)});},
+    el:(c,r)=>$('pcs').querySelector(`.pcg[data-c="${c}"][data-r="${r}"]`),
+    click:(c,r)=>trClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    reject:(c,r)=>trClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    hl:(cc,rr)=>hints?dndRing(cc,rr,TB.x,TB.y,TB.s/8,false):''});
   $('scene').querySelector('svg').addEventListener('click',trClick);
   if(trTab===0)startPuzzle();else if(trTab===1)startKnight(false);else startAldar();
 }
@@ -1165,6 +1249,15 @@ function fillTr(){
   if($('pzShow'))$('pzShow').onclick=()=>{S.show=true;S.msg=T_.showTxt;fillTr();drawPz();};
   if($('pzNext'))$('pzNext').onclick=()=>{pzI++;startPuzzle();};
   wireTr();
+}
+/* ходы выбранной белой фигуры в задаче: по chess.js; если позицию он не принял, true (любая клетка, решает обычная проверка) */
+function pzTargets(c,r){
+  try{
+    const b=Array.from({length:8},()=>Array(8).fill(''));
+    pzState.pcs.forEach(p=>{b[p.r][p.c]=p.w?p.t:p.t.toLowerCase();});
+    const fen=b.map(row=>{let o='',n=0;row.forEach(x=>{if(x){if(n){o+=n;n=0;}o+=x;}else n++;});return o+(n||'');}).join('/')+' w - - 0 1';
+    return new window.Chess(fen).moves({square:'abcdefgh'[c]+(8-r),verbose:true}).map(m=>sq(m.to));
+  }catch(e){return true;}
 }
 function trClick(e){
   const cell=e.target.closest('.gc');if(!cell)return;
@@ -3226,6 +3319,17 @@ function renderPlay(){
   const T_=t();
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG('<g id="evb" pointer-events="none"></g>')}</div>
    <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
+  enableDrag($('scene').querySelector('svg'),{
+    pick:(c,r)=>{
+      if(!window.Chess||!PL||PL.rev||PL.promo||PL.phase!=='play'&&PL.mode==='bot')return null;
+      if(PL.mode==='bot'&&(PL.thinking||PL.g.turn()!==PL.me))return null;
+      const g=PL.g;if(g.isGameOver())return null;
+      const [cc,rr]=plPos(c,r),p=g.get('abcdefgh'[cc]+(8-rr));
+      return p&&p.color===g.turn()?g.moves({square:'abcdefgh'[cc]+(8-rr),verbose:true}).map(m=>{const [mc,mr]=sq(m.to);return plPos(mc,mr);}):null;
+    },
+    begin:(c,r)=>plClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    el:(c,r)=>$('pcs').querySelector(`.pcg[data-c="${c}"][data-r="${r}"]`),
+    click:(c,r)=>plClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)})});
   $('scene').querySelector('svg').addEventListener('click',plClick);
   if(!window.Chess){
     $('tpage').innerHTML=`<h1>${T_.plT}</h1><p class="lead">${T_.plLoad}</p>`;
