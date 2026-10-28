@@ -292,55 +292,69 @@ const art=(kind,x,y,s)=>G(x,y,s*PIECE[kind].k,PIECE[kind].art());
 
 /* ================= content ================= */
 const LESSONS=[
+ {id:'board',kind:'board',isPaid:false,
+  name:{ru:'Шахматная доска',kz:'Шахмат тақтасы'},
+  intro:{ru:[],kz:[]},
+  outro:{ru:'Теперь ты знаешь имена всех клеток. Тайбурыл рад: дорогу по доске найдём вместе!',kz:'Енді сен барлық шаршының атын білесің. Тайбурыл қуанып тұр: тақтадағы жолды бірге табамыз!'},
+  teaser:{ru:'Тайбурыл ждёт тебя у доски. Здесь у каждой клетки есть имя.',kz:'Тайбурыл сені тақта жанында күтіп тұр. Мұнда әр шаршының өз аты бар.'}},
  {id:'story',kind:'story',isPaid:false,
   name:{ru:'Шахматная степь',kz:'Шахмат даласы'},
+  teaser:{ru:'Впереди сказка о двух аулах на клетчатой степи. Тайбурыл уже ждёт на дороге.',kz:'Алда шаршы далада тұрған екі ауыл туралы ертегі бар. Тайбурыл жолда күтіп тұр.'},
   intro:{ru:['Сначала сказка. Про два аула, которые жили на клетчатой степи.','Почитайте её вместе со взрослым, а потом возвращайся сюда за первым тұмаром.'],
          kz:['Алдымен ертегі. Шаршы далада тұрған екі ауыл туралы.','Оны үлкендермен бірге оқы, сосын осында қайта кел: алғашқы тұмар сені күтіп тұр.']},
   outro:{ru:'Вот и познакомились со всеми жителями шахматной степи.',kz:'Шахмат даласының тұрғындарымен танысып алдық.'}},
  {id:'rook',kind:'rook',isPaid:false,n:5,start:[0,4],stars:[[0,1],[3,1],[3,4]],
   name:{ru:'Ладья',kz:'Тура'},
+  teaser:{ru:'В этом ауле живёт ладья. Она любит ходить прямо и далеко.',kz:'Бұл ауылда тура тұрады. Ол түзу әрі алысқа жүргенді жақсы көреді.'},
   intro:{ru:['Это ладья. Ходит она только по прямой: вперёд, назад, вправо или влево.','За один ход может пройти хоть всю доску, но сворачивать по дороге не умеет.'],
          kz:['Бұл — тура. Ол тек түзу жүреді: алға, артқа, оңға не солға.','Бір жүрісте бүкіл тақтаны кесіп өте алады, бірақ жолда бұрылуды білмейді.']},
   task:{ru:'Помоги ладье собрать все звёздочки.',kz:'Тураға барлық жұлдызшаны жинауға көмектес.'},
   outro:{ru:'Ладья ходит только по прямой. Запомнили!',kz:'Тура тек түзу жүреді. Есте сақтадық!'}},
  {id:'bishop',kind:'bishop',isPaid:false,n:5,start:[2,4],stars:[[4,2],[2,0],[0,2]],
   name:{ru:'Слон',kz:'Піл'},
+  teaser:{ru:'Здесь живёт слон. Он ходит наискосок, как летит стрела.',kz:'Мұнда піл тұрады. Ол қиғаш жүреді, жебе ұшқандай.'},
   intro:{ru:['Слон ходит наискосок, как летит стрела.','Посмотри: он всегда остаётся на клетках одного цвета.'],
          kz:['Піл қиғаш жүреді — жебе ұшқандай.','Назар аудар: ол әрқашан бір түсті шаршыларда қалады.']},
   task:{ru:'Собери звёздочки, шагая наискосок.',kz:'Қиғаш жүріп, жұлдызшаларды жина.'},
   outro:{ru:'Слон ходит наискосок и не меняет цвет клетки.',kz:'Піл қиғаш жүреді және әрдайым бір түсті шаршыда қалады.'}},
  {id:'queen',kind:'queen',isPaid:false,n:5,start:[2,4],stars:[[2,1],[4,3],[0,1],[0,4]],
   name:{ru:'Ферзь',kz:'Уәзір'},
+  teaser:{ru:'В ауле ждёт ферзь, самая сильная фигура. Ей подвластны все дороги.',kz:'Ауылда уәзір күтіп тұр, ең күшті фигура. Оған барлық жол бағынады.'},
   intro:{ru:['Ферзь умеет ходить и как ладья, и как слон.','Прямо, наискосок, далеко или близко — как ему удобно.'],
          kz:['Уәзір тура сияқты да, піл сияқты да жүре алады.','Түзу де, қиғаш та, алысқа да, жақынға да — қалай ыңғайлы болса, солай.']},
   task:{ru:'Ферзю нужно обойти четыре звёздочки.',kz:'Уәзір төрт жұлдызшаны аралап шығуы керек.'},
   outro:{ru:'Сильнее ферзя в ауле никого нет.',kz:'Ауылда уәзірден күшті ешкім жоқ.'}},
  {id:'king',kind:'king',isPaid:false,n:5,start:[2,2],stars:[[1,1],[3,1],[3,3],[1,4]],
   name:{ru:'Король',kz:'Патша'},
+  teaser:{ru:'Тут живёт король. Он ходит не спеша, на одну клетку.',kz:'Мұнда патша тұрады. Ол асықпай, бір шаршыдан жүреді.'},
   intro:{ru:['Король — самый главный, но ходит не спеша.','Всего на одну клетку, зато в любую сторону.'],
          kz:['Патша — ең басты, бірақ асықпай жүреді.','Бір-ақ шаршы, есесіне кез келген жаққа.']},
   task:{ru:'Проведи короля по всем звёздочкам.',kz:'Патшаны барлық жұлдызшаларға апар.'},
   outro:{ru:'Король ходит на одну клетку. Береги его!',kz:'Патша бір шаршы жүреді. Оны қорға!'}},
  {id:'knight',kind:'knight',isPaid:false,n:5,start:[0,4],stars:[[1,2],[3,1],[4,3]],walls:[{t:'P',c:0,r:3},{t:'P',c:1,r:3},{t:'P',c:1,r:4},{t:'P',c:2,r:2}],
   name:{ru:'Конь',kz:'Ат'},
+  teaser:{ru:'В этом ауле конь прыгает буквой «Г». Прыгнуть через друзей он тоже умеет!',kz:'Бұл ауылда ат «Г» әрпімен секіреді. Достарының үстінен де секіре алады!'},
   intro:{ru:['Конь прыгает буквой «Г»: две клетки прямо и одну вбок.','И только он умеет перепрыгивать через других.'],
          kz:['Ат «Г» әрпімен секіреді: екі шаршы тік, бір шаршы бүйірге.','Басқа фигуралардың үстінен секіре алатыны — тек сол.']},
   task:{ru:'Коня окружили свои пешки. Перепрыгни через них буквой «Г» и собери звёздочки!',kz:'Атты өз пешкалары қоршап алды. Олардың үстінен «Г» әрпімен секіріп, жұлдызшаларды жина!'},
   outro:{ru:'Вот он, прыжок буквой «Г». Загородить коню дорогу нельзя: он просто перепрыгнет.',kz:'«Г» әрпімен секіру — аттың әдісі. Оның жолын бөгей алмайсың: ол жай ғана секіріп өтеді.'}},
  {id:'pawn',kind:'pawn',isPaid:false,n:5,start:[2,4],stars:[[3,0]],foes:[[2,2],[3,2]],
   name:{ru:'Пешка',kz:'Пешка'},
+  teaser:{ru:'Здесь маленькая смелая пешка. Она идёт только вперёд и мечтает дойти до края.',kz:'Мұнда кішкентай батыл пешка тұрады. Ол тек алға жүріп, шетке жетуді армандайды.'},
   intro:{ru:['Пешка смелая: она идёт только вперёд и никогда не отступает.','Первый шаг можно сделать сразу на две клетки.','А бьёт пешка по-особому: не прямо, а наискосок, на одну клетку вперёд.','Если пешка дойдёт до края доски, она может стать кем захочет, даже ферзём.'],
          kz:['Пешка батыл: тек алға жүреді, ешқашан шегінбейді.','Алғашқы қадамда бірден екі шаршы жүре алады.','Ал жауды басқаша жейді: тура емес, алдындағы қиғаш шаршыдағыны.','Пешка тақтаның шетіне жетсе, қалаған фигураға айнала алады, тіпті уәзірге.']},
   task:{ru:'Чёрная пешка загородила дорогу. Съешь другую наискосок и доведи свою пешку до края: пусть станет ферзём!',kz:'Қара пешка жолды бөгеп тұр. Екіншісін қиғаш жеп, өз пешкаңды шетке жеткіз: уәзір болсын!'},
   outro:{ru:'Пешка ходит прямо, а бьёт наискосок. Дойдя до края, она стала ферзём!',kz:'Пешка тура жүреді, ал қиғаш жейді. Шетке жетіп, ол уәзір болды!'}},
  {id:'safe',kind:'safe',isPaid:false,n:5,start:[1,4],stars:[[0,2],[2,1],[3,3]],enemy:[4,0],
   name:{ru:'Береги короля',kz:'Патшаны қорға'},
+  teaser:{ru:'В ауле есть опасные клетки. Нужно уберечь короля!',kz:'Ауылда қауіпті шаршылар бар. Патшаны қорғау керек!'},
   intro:{ru:['Чёрная ладья смотрит вдоль своих линий. Эти клетки отмечены красным.','Королю туда вставать нельзя. Обходи их стороной.'],
          kz:['Қара тура өз сызықтарын бақылап тұр. Ол шаршылар қызылмен белгіленген.','Патша ол шаршыларға тұра алмайды. Оларды айналып өт.']},
   task:{ru:'Собери звёздочки и не наступай на красные клетки.',kz:'Қызыл шаршыларға баспай, жұлдызшаларды жина.'},
   outro:{ru:'Король цел. Дальше — шах и мат.',kz:'Патша аман. Келесі сабақ — шах пен мат.'}},
  {id:'check',kind:'check',isPaid:false,n:5,
   name:{ru:'Шах и мат',kz:'Шах пен мат'},
+  teaser:{ru:'Тебя ждут шах и мат. Так заканчивается партия.',kz:'Сені шах пен мат күтіп тұр. Партия осылай аяқталады.'},
   intro:{ru:['Когда на короля нападают, это называется «шах». Король должен спастись сразу же!','Есть три способа: уйти, закрыться или съесть того, кто напал.','А если спастись нельзя никак, это «мат». Кто поставил мат — тот победил!'],
          kz:['Патшаға шабуыл жасалса, оны «шах» дейді. Патша бірден құтылуы керек!','Үш тәсіл бар: кету, жабылу немесе шабуыл жасағанды жеу.','Ал құтылудың еш жолы болмаса, бұл — «мат». Кім мат қойса — сол жеңеді!']},
   task:{ru:'Спаси короля от шаха тремя способами, а потом найди мат.',kz:'Патшаны шахтан үш тәсілмен құтқар, сосын матты тап.'},
@@ -364,14 +378,18 @@ const LESSONS=[
   ]},
  {id:'rules',kind:'rules',isPaid:false,
   name:{ru:'Правила',kz:'Ережелер'},
+  teaser:{ru:'Здесь старые обычаи двух аулов: рокировка, взятие на проходе и другие.',kz:'Мұнда екі ауылдың ескі әдет-ғұрыптары бар: рокировка, жолай жеу және басқалары.'},
   intro:{ru:[],kz:[]},
   outro:{ru:'Теперь ты знаешь все особые правила: рокировку, взятие на проходе, превращение пешки, пат и мат.',kz:'Енді сен барлық ерекше ережені білесің: рокировка, жолай жеу, пешканың айналуы, пат пен мат.'}},
  {id:'mates',kind:'mates',isPaid:true,
   name:{ru:'Простые маты',kz:'Қарапайым маттар'},
+  teaser:{ru:'В последнем ауле учатся ставить мат. Дорога была долгой, и ты почти дошёл.',kz:'Соңғы ауылда мат қоюды үйренеді. Жол ұзақ болды, сен жетуге таяу қалдың.'},
   intro:{ru:[],kz:[]},
   outro:{ru:'Ферзь, две ладьи, ладья и король: простые маты нам теперь знакомы. Ими заканчивается почти любая партия.',kz:'Уәзір, екі тура, тура мен патша: қарапайым маттармен таныстық. Дерлік кез келген партия солармен аяқталады.'}}
 ];
 const TEACH=[
+ {real:{ru:'Шахматная доска',kz:'Шахмат тақтасы'},goal:{ru:'Доска 8×8: 64 клетки, светлые и тёмные. Светлая клетка справа внизу. Горизонтали (цифры 1–8), вертикали (буквы a–h), диагонали. У каждой клетки есть имя: буква и цифра, например e4.',kz:'8×8 тақта: 64 шаршы, ашық және қою. Оң жақ төменде — ашық шаршы. Қатарлар (1–8 сандары), тік сызықтар (a–h әріптері), қиғаш сызықтар. Әр шаршының аты бар: әріп пен сан, мысалы, e4.'},
+  phys:{ru:'Разложите на полу 8 рядов по 8 листов, светлые и тёмные по очереди. Назовите клетку, например «e4!», ребёнок встаёт на неё. Потом меняйтесь ролями.',kz:'Еденге 8 қатар, әр қатарда 8 парақ қойыңдар: ашық және қою кезекпен. Шаршының атын атаңдар, мысалы, «e4!»: бала сол шаршыға тұрады. Сосын рөлмен алмасыңдар.'}},
  {real:{ru:'Знакомство с доской',kz:'Тақтамен танысу'},goal:{ru:'64 клетки, белые и чёрные, два аула. Белые ходят первыми: уступаем старшим. После игры говорим «рахмет».',kz:'64 шаршы, ақ және қара, екі ауыл. Ақтар бірінші жүреді: үлкенге жол береміз. Ойыннан кейін «рахмет» айтамыз.'},phys:{ru:'«Короли здороваются»: дети в парах жмут руки и говорят «рахмет».',kz:'«Патшалар амандасады»: балалар жұптасып қол алысып, «рахмет» айтады.'}},
  {real:{ru:'Ладья',kz:'Тура'},goal:{ru:'Ладья ходит по прямой на любое число клеток.',kz:'Тура түзу сызық бойымен кез келген қашықтыққа жүреді.'},phys:{ru:'Шагаем по комнате только прямо, поворот — на месте.',kz:'Бөлмеде тек тік жүреміз, бұрылыс — тұрған орында.'}},
  {real:{ru:'Слон',kz:'Піл'},goal:{ru:'Слон ходит по диагонали и остаётся на клетках одного цвета.',kz:'Піл қиғаш жүреді және бір түсті шаршыларда қалады.'},phys:{ru:'Натягиваем лук и делаем шаги наискосок.',kz:'Садақты тартып, қиғаш қадам басамыз.'}},
@@ -578,6 +596,12 @@ const h0=(location.hash||'').slice(1);if(h0==='teacher')view='teacher';else if(h
 const save=()=>{touchStreak();try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
 const isDone=i=>prog.done.includes(LESSONS[i].id);
 const nextIdx=()=>{const i=LESSONS.findIndex((_,k)=>!isDone(k));return i<0?null:i;};
+/* аулы открываются по очереди: аул открыт, если пройден предыдущий. Тот, у кого уже есть пройденные аулы, ничего не теряет:
+   открыто всё до последнего пройденного аула плюс один следующий. «Открыть все аулы» в кабинете воспитателя снимает порядок. */
+let openAll=false;try{openAll=localStorage.getItem('tb-openall')==='1';}catch(e){}
+const maxDone=()=>{let m=-1;LESSONS.forEach((l,i)=>{if(prog.done.includes(l.id))m=i;});return m;};
+const isGated=i=>!openAll&&i>maxDone()+1;
+const canOpen=i=>i>=0&&i<LESSONS.length&&!isGated(i);
 const $=id=>document.getElementById(id);
 const app=$('app');
 const t=()=>T[L];
@@ -607,7 +631,7 @@ function tumarSVG(i,got){
   <path d="M0,-34 L33,22 L-33,22 Z" fill="${inner}" stroke="${C.ink}" stroke-width="2"/>
   ${[-40,-20,0,20,40].map(x=>`<path d="M${x},36 L${x},58" stroke="${got?C.ink:'#B9A887'}" stroke-width="2"/><circle cx="${x}" cy="62" r="4.5" fill="${got?C.gold:'#D9CBAE'}" stroke="${got?C.ink:'#B9A887'}" stroke-width="1.6"/>`).join('')}
   ${horn(-36,26,.7,edge,0)}${horn(36,26,.7,edge,0)}
-  <g opacity="${got?1:.35}">${art(k,0,19,k==='story'?.46:k==='knight'?.42:k==='queen'?.25:k==='rook'?.34:.3)}</g>
+  <g opacity="${got?1:.35}">${art(k,0,19,k==='story'||k==='board'?.46:k==='knight'?.42:k==='queen'?.25:k==='rook'?.34:.3)}</g>
   ${got?'':`<text x="0" y="-2" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="28" fill="#9C8B6B">?</text>`}
   </svg>`;
 }
@@ -629,7 +653,8 @@ function render(){
 }
 
 /* ---------- map ---------- */
-const STOPS=[[95,392],[232,356],[378,390],[524,354],[672,380],[694,250],[540,222],[386,244]];
+const STOPS=[[70,398],[180,362],[295,396],[410,360],[525,394],[640,360],[735,285],[625,235],[510,268],[395,232],[280,266],[180,236]];
+const TOP_ROW=6; /* с этого номера дорога идёт по верхнему ряду справа налево */
 function roadPath(p){
   let d=`M${p[0][0]},${p[0][1]}`;
   for(let i=0;i<p.length-1;i++){
@@ -639,7 +664,15 @@ function roadPath(p){
   }
   return d;
 }
-function mapSVG(){
+/* два разных замка. Замок прогресса: шлагбаум на дороге, серый, снимается, когда пройден предыдущий аул.
+   Платный замок (isPaid, пока выключен AUL_LOCK): золотой навесной замок с монетой. Формы и цвета не совпадают. */
+const gateIcon=(x,y)=>`<g class="gate" pointer-events="none"><rect x="${x-25}" y="${y-13}" width="6" height="26" rx="2" fill="#8E8A84" ${SW(2)}/><rect x="${x+19}" y="${y-13}" width="6" height="26" rx="2" fill="#8E8A84" ${SW(2)}/>
+  <rect x="${x-22}" y="${y-5}" width="44" height="10" rx="3" fill="#EFEBE2" ${SW(2.2)}/><path d="M${x-14},${y+5} l7,-10 M${x-4},${y+5} l7,-10 M${x+6},${y+5} l7,-10" stroke="#8E8A84" stroke-width="3.4" stroke-linecap="round"/></g>`;
+const paidLockIcon=(x,y)=>`<g class="plock" pointer-events="none"><path d="M${x-7},${y-4} v-6 a7,7 0 0 1 14,0 v6" fill="none" ${SW(3)}/><rect x="${x-11}" y="${y-4}" width="22" height="17" rx="4" fill="${C.goldL}" ${SW(2.4)}/>
+  <circle cx="${x}" cy="${y+4.5}" r="3.6" fill="${C.gold}" ${SW(1.6)}/></g>`;
+/* opt.lit — номер аула, который сейчас «зажигается» (рисуется закрытым, пока не скажут иначе); opt.noHorse — без Тайбурыла */
+function mapSVG(opt){
+  opt=opt||{};
   const nx=nextIdx();
   let s=`<rect width="800" height="450" fill="url(#skday)"/>`+sun(712,62,22)+cloud(150,58,.6)+cloud(470,46,.5)+birds([[300,70,.7],[330,58,.6]])
    +mountains(-58)
@@ -654,21 +687,26 @@ function mapSVG(){
       <path d="${rd}" fill="none" stroke="#EBD6A6" stroke-width="25" stroke-linecap="round"/>
       <path d="${rd}" fill="none" stroke="#C9A867" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>`;
   STOPS.forEach((p,i)=>{
-    const d=isDone(i), now=i===nx, k=LESSONS[i].kind;
-    const sc=k==='story'?.36:k==='knight'?.4:k==='queen'?.21:k==='rook'?.3:.27;
-    s+=`<g class="stop" data-i="${i}" tabindex="0" role="button" aria-label="${i+1}. ${nm(i)}">
+    const d=isDone(i), k=LESSONS[i].kind;
+    const gated=opt.lockedIdx===i||(opt.lockedIdx==null&&isGated(i)), paid=isLocked(LESSONS[i]);
+    const now=!gated&&!d&&i===nx;
+    const sc=k==='story'||k==='board'?.36:k==='knight'?.4:k==='queen'?.21:k==='rook'?.3:.27;
+    s+=`<g class="stop${gated?' gated':''}${d?' done':''}${now?' now':''}${opt.glow===i?' glow':''}" data-i="${i}" tabindex="0" role="button" aria-label="${i+1}. ${nm(i)}${d?', '+t().done:gated?', '+t().gatedL:now?', '+t().now:''}"${gated?' aria-disabled="true"':''}>
       <circle cx="${p[0]}" cy="${p[1]}" r="60" fill="transparent"/>
       ${now?`<circle class="pulse" cx="${p[0]}" cy="${p[1]}" r="44" fill="none" stroke="${C.teal}" stroke-width="5" stroke-dasharray="9 6"/>`:''}
       <circle cx="${p[0]+2}" cy="${p[1]+4}" r="34" fill="${C.ink}" opacity=".25"/>
-      <circle class="disc" cx="${p[0]}" cy="${p[1]}" r="34" fill="${d?C.goldL:C.cream}" ${SW(3)}/>
-      <circle cx="${p[0]}" cy="${p[1]}" r="28" fill="none" stroke="${d?C.red:C.gold}" stroke-width="2" stroke-dasharray="3 3.5"/>
-      ${art(k,p[0],p[1]+(k==='story'?14:22),sc)}
-      <circle cx="${p[0]-23}" cy="${p[1]-23}" r="12" fill="${d?C.teal:C.red}" ${SW(2)}/>
+      ${opt.glow===i?`<circle class="ignite" cx="${p[0]}" cy="${p[1]}" r="40" fill="${C.goldL}" opacity=".0"/>`:''}
+      <circle class="disc" cx="${p[0]}" cy="${p[1]}" r="34" fill="${d?C.goldL:gated?'#CFCBC4':C.cream}" ${SW(3)}/>
+      <circle cx="${p[0]}" cy="${p[1]}" r="28" fill="none" stroke="${d?C.red:gated?'#A8A39B':C.gold}" stroke-width="2" stroke-dasharray="3 3.5"/>
+      <g opacity="${gated?.32:1}"${gated?' style="filter:grayscale(1)"':''}>${art(k,p[0],p[1]+(k==='story'||k==='board'?14:22),sc)}</g>
+      ${gated?gateIcon(p[0],p[1]+2):''}${paid&&!gated?paidLockIcon(p[0]+22,p[1]+22):''}
+      <circle cx="${p[0]-23}" cy="${p[1]-23}" r="12" fill="${d?C.teal:gated?'#8E8A84':C.red}" ${SW(2)}/>
       <text x="${p[0]-23}" y="${p[1]-18.5}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="13" fill="#fff">${i+1}</text>
       ${d?`<polygon points="${starPts(p[0]+24,p[1]-22,11,5)}" fill="${C.goldL}" ${SW(1.8)}/>`:''}
     </g>`;
   });
-  if(nx!=null){const p=STOPS[nx];s+=`<g pointer-events="none">${G(p[0]+58,p[1]+8,.5,horse(TAI,rider()),nx>=5)}</g>`;}
+  if(opt.noHorse){/* без Тайбурыла: его рисует анимация */}
+  else if(nx!=null){const p=STOPS[nx];s+=`<g pointer-events="none">${G(p[0]+58,p[1]+8,.5,horse(TAI,rider()),nx>=TOP_ROW)}</g>`;}
   else {const p=STOPS[STOPS.length-1];s+=`<g pointer-events="none">${G(p[0]-70,p[1]+10,.5,horse(TAI,rider()))}</g>`;}
   return svg(s,t().mapTitle);
 }
@@ -680,8 +718,8 @@ function renderMap(){
      <p class="tale" style="margin:0">${T_.mapLead}</p>
      <div class="prog"><div class="bar"><span style="width:${d/n*100}%"></span></div><b style="font-variant-numeric:tabular-nums">${d}/${n}</b></div>
      <button type="button" class="pathlink" id="pathLink">${T_.pathMini(RANKS[rankIdx(path)][1],path)}</button>
-     <ol class="lessons">${LESSONS.map((l,i)=>{const dn=isDone(i),now=i===nx;
-       return `<li><button type="button" data-i="${i}" class="${dn?'done':now?'now':''}"><span class="n">${i+1}</span>${nm(i)}<span class="st">${dn?T_.done:now?T_.now:''}</span></button></li>`;}).join('')}</ol>
+     <ol class="lessons">${LESSONS.map((l,i)=>{const dn=isDone(i),gt=isGated(i),now=!gt&&i===nx;
+       return `<li><button type="button" data-i="${i}" class="${dn?'done':gt?'gated':now?'now':''}"${gt?' aria-disabled="true"':''}><span class="n">${i+1}</span>${nm(i)}<span class="st">${dn?T_.done:gt?T_.gatedL:now?T_.now:''}</span></button></li>`;}).join('')}</ol>
      <div class="row" style="margin-top:auto"><button type="button" class="btn btn-red" id="goNext">${nx==null?T_.again:T_.go} →</button></div>
    </aside></div>`;
   const open=e=>{const g=e.target.closest('[data-i]');if(g)openLesson(+g.dataset.i);};
@@ -691,7 +729,8 @@ function renderMap(){
   $('goNext').onclick=()=>openLesson(nx==null?0:nx);
   $('pathLink').onclick=()=>{view='tumar';render();};
 }
-function openLesson(i){if(isLocked(LESSONS[i]))return;view='lesson';cur=i;lstep=0;spage=0;lph=0;au=null;render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
+function openLesson(i){if(isLocked(LESSONS[i]))return;
+  if(isGated(i)){toast(t().gatedMsg);return;}view='lesson';cur=i;lstep=0;spage=0;lph=0;au=null;render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
 
 /* ---------- lesson ---------- */
 const BX=376,BY=30,BS=390;
@@ -798,7 +837,7 @@ function fillPage(){
      <ol class="steps">${T_.stepNames.map((x,i)=>`<li><button type="button" data-go="${i}" class="${i<lstep?'ok':''}" ${i===lstep?'aria-current="step"':''}><i>${i<lstep?'✓':i+1}</i>${x}</button></li>`).join('')}</ol>
      ${body}
      <nav class="pager"><button type="button" class="btn" id="toMap">${T_.toMap}</button>
-       ${cur<n-1?`<button type="button" class="btn" id="nextL">${T_.next}</button>`:''}</nav>`;
+       ${cur<n-1&&canOpen(cur+1)?`<button type="button" class="btn" id="nextL">${T_.next}</button>`:''}</nav>`;
   $('lpage').onclick=e=>{const b=e.target.closest('[data-go]');if(b)setStep(+b.dataset.go);};
   $('toMap').onclick=()=>{view='map';render();};
   if($('nextL'))$('nextL').onclick=()=>openLesson(cur+1);
@@ -821,7 +860,7 @@ function renderStory(){
   const q=p.q[L];
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${p.scene()}</div>
    <section class="page paper" aria-live="polite">
-     <div class="head">${medal(1)}<div class="meta">${T_.storyPage(spage+1,N)}</div><button type="button" class="btn btn-sm closeX" id="closeS">${T_.closeTale}</button></div>
+     <div class="head">${medal(cur+1)}<div class="meta">${T_.storyPage(spage+1,N)}</div><button type="button" class="btn btn-sm closeX" id="closeS">${T_.closeTale}</button></div>
      ${p.title?`<h1>${p.title[L]}</h1><p class="sub">${p.sub[L]}</p>`:''}
      <div class="tale">${p.tale[L].map(x=>`<p>${x}</p>`).join('')}</div>
      <div class="row" id="act"></div>
@@ -837,7 +876,7 @@ function renderStory(){
   $('sPrev').onclick=()=>{if(spage>0){spage--;renderStory();}};
   if($('sNext'))$('sNext').onclick=()=>{spage++;renderStory();};
   app.querySelector('.dots').onclick=e=>{const b=e.target.closest('[data-p]');if(b){spage=+b.dataset.p;renderStory();}};
-  if(last){wirePhys();$('storyDone').onclick=()=>{clearTimers();complete(0);};}
+  if(last){wirePhys();$('storyDone').onclick=()=>{clearTimers();complete(LESSONS.findIndex(l=>l.kind==='story'));};}
   if(p.mount==='count')mountCount();
   if(p.mount==='sarbaz')mountSarbaz();
 }
@@ -1013,7 +1052,7 @@ window.addEventListener('resize',applyCrop);
 function renderTumar(){
   const T_=t();
   app.innerHTML=`<div class="sheet paper">${pathPanel()}<div><h1>${T_.tumTitle}</h1></div>
-   <div class="tinfo" style="max-width:640px">${tumarSVG(5,true)}<div><b>${T_.tumQ}</b><p>${T_.tumA}</p></div></div>
+   <div class="tinfo" style="max-width:640px">${tumarSVG(LESSONS.findIndex(l=>l.kind==='knight'),true)}<div><b>${T_.tumQ}</b><p>${T_.tumA}</p></div></div>
    <div class="prog" style="max-width:420px"><div class="bar"><span style="width:${prog.done.length/LESSONS.length*100}%"></span></div><b>${prog.done.length}/${LESSONS.length}</b></div>
    <div class="tgrid">${LESSONS.map((l,i)=>{const g=isDone(i);
      return `<button type="button" class="tcard ${g?'':'locked'}" data-i="${i}" style="cursor:pointer;font:inherit;color:inherit">${tumarSVG(i,g)}<b>${nm(i)}</b><small>${g?T_.got:T_.locked}</small></button>`;}).join('')}</div></div>`;
@@ -1029,7 +1068,7 @@ function renderTeacher(){
     body=`<p class="lead">${T_.progLead}</p><p class="note" style="max-width:75ch">${T_.orderWhy}</p>
      <div class="flow">${T_.flow.map(f=>`<div><b>${f[0]} <small style="font-size:.5em">${f[1]}</small></b><span>${f[2]}</span></div>`).join('')}</div>
      <div class="pgrid">${LESSONS.map((l,i)=>{const k=l.kind;
-       return `<div class="pcard"><svg viewBox="-40 -60 80 80" aria-hidden="true">${art(k,0,14,k==='story'?.5:k==='knight'?.55:k==='queen'?.33:.42)}</svg>
+       return `<div class="pcard"><svg viewBox="-40 -60 80 80" aria-hidden="true">${art(k,0,14,k==='story'||k==='board'?.5:k==='knight'?.55:k==='queen'?.33:.42)}</svg>
        <div><h3>${i+1}. ${nm(i)}</h3>${TEACH[i].real[L]!==nm(i)?`<div class="real">${TEACH[i].real[L]}</div>`:''}
        <p><em>${T_.goalL}</em> ${TEACH[i].goal[L]}</p><p><em>${T_.physL}</em> ${TEACH[i].phys[L]}</p></div></div>`;}).join('')}</div>`;
   } else {
@@ -1729,7 +1768,6 @@ PHYS.check={ru:'Игра «Шах!»: ведущий-ладья показыва
 TEACH.push({real:{ru:'Шах и мат',kz:'Шах пен мат'},
   goal:{ru:'Шах — нападение на короля. Три защиты: уйти, закрыться, взять нападающего. Мат — шах, от которого нет защиты: партия окончена. Пат — королю не напали, но ходить некуда: ничья.',kz:'Шах — патшаға шабуыл. Үш қорғаныс: кету, жабылу, шабуыл жасағанды жеу. Мат — қорғанысы жоқ шах: партия бітті. Пат — патшаға шабуыл жоқ, бірақ жүретін жер жоқ: тең ойын.'},
   phys:{ru:'Игра «Шах!»: ведущий говорит «Шах!» и показывает на короля, король отступает на шаг.',kz:'«Шах!» ойыны: жүргізуші «Шах!» деп патшаны көрсетеді, патша бір қадам шегінеді.'}});
-STOPS.push([236,236]);
 /* почему это мат — объяснение после каждой задачи */
 const WHY=[
  {ru:'Ладья напала на короля по линии — это шах. Король уйти не может: впереди его же пешки, а клетки сбоку тоже на линии ладьи. Закрыться нечем, съесть ладью нельзя. Мат!',
@@ -3222,7 +3260,6 @@ const saveAu=()=>{touchStreak();try{localStorage.setItem('tb-aul',JSON.stringify
 const auData=()=>AULS[LESSONS[cur].id];
 PIECE.rules={art:()=>`<rect x="-30" y="-92" width="60" height="84" rx="7" fill="${C.cream}" ${SW(4)}/><path d="M-18,-72 H18 M-18,-56 H18 M-18,-40 H18 M-18,-24 H4" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/>`,k:1};
 PIECE.mates={art:()=>person(as(WHITE,{kind:'khansha'})),k:1};
-STOPS.push([300,300],[460,300]);
 TEACH.push({real:{ru:'Особые правила',kz:'Ерекше ережелер'},goal:{ru:'Рокировка, взятие на проходе, превращение пешки, пат и мат. Каждое правило объясняется на доске и закрепляется задачами.',kz:'Рокировка, жолай жеу, пешканың айналуы, пат пен мат. Әр ереже тақтада түсіндіріліп, есептермен бекітіледі.'},
   phys:{ru:'Игра «Король прячется»: король делает два шага к ладье, ладья перепрыгивает через него. Потом повторяем с другой ладьёй.',kz:'«Патша тығылады» ойыны: патша тураға қарай екі қадам жасайды, тура оның үстінен өтеді. Содан кейін екінші турамен қайталаймыз.'}},
  {real:{ru:'Простые маты',kz:'Қарапайым маттар'},goal:{ru:'Мат ферзём, двумя ладьями («лесенка»), ладьёй и королём, мат по последней горизонтали и защита от него. Задачи идут от простых к сложным.',kz:'Уәзірмен, екі турамен («баспалдақ»), турамен және патшамен, соңғы қатардағы мат және одан қорғану. Есептер жеңілден қиынға қарай.'},
@@ -3239,14 +3276,54 @@ const auRect=(cc,r,fill,stroke,cls)=>{const c=TB.s/8;return `<rect${cls?` class=
 function auPaint(hl){
   const c=TB.s/8;if(!$('pcs'))return;
   $('hl').innerHTML=hl||'';
-  $('pcs').innerHTML=auPieces(au.ch).sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
+  $('pcs').innerHTML=(au.board?auBoardPcs():auPieces(au.ch)).sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
 }
+/* аул «Шахматная доска»: фигур на доске нет, кроме тех, что названы в самой задаче (pcs), а FEN нужен только chess.js */
+function auBoardPcs(){const src=au.step===1?auData().cards[au.card]:au.step===2&&au.S?au.S.z:null;return src&&src.pcs?P_(src.pcs):[];}
 function auStart(ti){
   const D=auData(),z=D.tasks[ti];
   au.ti=ti;au.ch=new window.Chess(z.fen);
-  au.S={z,sel:null,done:false,msg:'',miss:0,hint:false,show:false,ph:0,fin:null,promo:null,pend:null,qok:false};
+  au.S={z,sel:null,done:false,msg:'',miss:0,hint:false,show:false,ph:0,fin:null,promo:null,pend:null,qok:false,found:[],bad:null};
+}
+function auSqName(s,x0,y0,c){const [a,b]=auSq(s);return `<text x="${TB.x+a*c+c/2}" y="${TB.y+b*c+c/2+c*.14}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="${(c*.36).toFixed(1)}" fill="${C.ink}" stroke="#FFF8E8" stroke-width="3.5" paint-order="stroke" pointer-events="none">${s}</text>`;}
+function auBoardDraw(){
+  const S=au.S,z=S.z,c=TB.s/8;let h='';
+  const R=(s,fill,stroke,cls)=>{const [a,b]=auSq(s);return auRect(a,b,fill,stroke,cls);};
+  (z.hl||[]).forEach(s=>{h+=R(s,C.goldL+'99',C.red,'pulse');});
+  S.found.forEach(s=>{h+=R(s,'#7FD6C999',C.teal);});
+  if(S.bad)h+=R(S.bad,'#E0584A66',C.red);
+  if(S.hint&&!S.done&&z.k==='tap'){const [a,b]=auSq(z.to);
+    h+=`<rect x="${TB.x+a*c}" y="${TB.y}" width="${c}" height="${TB.s}" fill="${C.teal}" fill-opacity=".2"/><rect x="${TB.x}" y="${TB.y+b*c}" width="${TB.s}" height="${c}" fill="${C.teal}" fill-opacity=".2"/>`;}
+  if(S.show&&!S.done)(z.k==='tap'?[z.to]:z.set.filter(x=>!S.found.includes(x))).forEach(x=>{h+=R(x,C.goldL+'73',C.red,'pulse');});
+  if(S.done&&z.k==='tap')h+=R(z.to,'#7FD6C9AA',C.teal);
+  if(S.done&&z.parcel){const [a,b]=auSq(z.to),x=TB.x+a*c+c/2,y=TB.y+b*c+c/2;
+    h+=`<g pointer-events="none"><rect x="${x-c*.26}" y="${y-c*.2}" width="${c*.52}" height="${c*.4}" rx="4" fill="${C.goldL}" ${SW(2.4)}/><path d="M${x},${y-c*.2} v${c*.4} M${x-c*.26},${y} h${c*.52}" stroke="${C.red}" stroke-width="3.4"/></g>`;}
+  auPaint(h);
+}
+function auBoardTap(c,r){
+  const S=au.S,z=S.z;if(S.done)return;
+  const s='abcdefgh'[c]+(8-r),T_=t();S.bad=null;
+  if(z.k==='tap'){
+    if(s===z.to){S.done=true;S.found=[];auDone.add(z.id);saveAu();step();S.msg=T_.auDoneOk;}
+    else{S.miss++;S.bad=s;S.msg=T_.auSqWrong(s);auFill();auBoardDraw();auShake();return;}
+  }else{
+    if(S.found.includes(s))return;
+    if(z.set.includes(s)){S.found.push(s);
+      if(S.found.length===z.set.length){S.done=true;auDone.add(z.id);saveAu();step();S.msg=T_.auDoneOk;}
+      else S.msg=T_.auFound(S.found.length,z.set.length);}
+    else{S.miss++;S.bad=s;S.msg=T_.auSqNot(s);auFill();auBoardDraw();auShake();return;}
+  }
+  auFill();auBoardDraw();
+  if(S.done){const [a,b]=auSq(z.k==='tap'?z.to:s),fx=$('fx2'),cc=TB.s/8;
+    if(fx)fx.innerHTML=`<polygon class="burst" points="${starPts(TB.x+a*cc+cc/2,TB.y+b*cc+cc/2,cc*.4,cc*.18)}" fill="${C.goldL}" ${SW(2)}/>`;}
 }
 function auDraw(){
+  if(au.step===1&&au.board){const k=auData().cards[au.card],c=TB.s/8;au.ch=new window.Chess(k.fen);
+    let h=(k.hl2||[]).map(s=>{const [a,b]=auSq(s);return `<rect x="${TB.x+a*c}" y="${TB.y+b*c}" width="${c}" height="${c}" fill="${C.teal}" fill-opacity=".22"/>`;}).join('');
+    h+=(k.hl||[]).map(s=>{const [a,b]=auSq(s);return auRect(a,b,C.goldL+'99',C.red,'pulse');}).join('');
+    if(k.lab)h+=(k.hl||[]).map(s=>auSqName(s,0,0,c)).join('');
+    auPaint(h);return;}
+  if(au.step===2&&au.board){auBoardDraw();return;}
   if(au.step===1){const k=auData().cards[au.card];au.ch=new window.Chess(k.fen);auPaint((k.hl||[]).map(s=>{const [a,b]=auSq(s);return auRect(a,b,C.goldL+'66',C.red,'pulse');}).join(''));return;}
   if(au.step!==2)return;
   const S=au.S,z=S.z,c=TB.s/8;let h='';
@@ -3261,7 +3338,9 @@ function auDraw(){
 function auShake(){const m=$('msg');if(m){m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake');}}
 function auSquare(c,r){
   if(au.step!==2)return;
-  const S=au.S;if(S.done||S.z.k==='quiz'||S.promo||S.pend)return;
+  const S=au.S;
+  if(au.board){if(S.z.k==='tap'||S.z.k==='all')auBoardTap(c,r);return;}
+  if(S.done||S.z.k==='quiz'||S.promo||S.pend)return;
   const to='abcdefgh'[c]+(8-r),pc=au.ch.get(to);
   if(pc&&pc.color===au.ch.turn()){S.sel=to;S.msg='';auFill();auDraw();return;}
   if(!S.sel){S.msg=t().pick;auFill();auDraw();return;}
@@ -3307,7 +3386,7 @@ function renderAul(){
     window.addEventListener('chess-ready',()=>{if(view==='lesson')render();},{once:true});return;
   }
   const D=auData();
-  if(!au||au.id!==LESSONS[cur].id){au={id:LESSONS[cur].id,step:0,card:0,ti:0};
+  if(!au||au.id!==LESSONS[cur].id){au={id:LESSONS[cur].id,step:0,card:0,ti:0,board:!!D.board};
     const first=D.tasks.findIndex(z=>!auDone.has(z.id));au.ti=first<0?0:first;}
   if(!au.S)auStart(au.ti);
   const sc=au.step===0?svg(homeChessSVG(),T_.mapTitle):boardSVG();
@@ -3315,7 +3394,7 @@ function renderAul(){
   if(au.step>0){
     const svgEl=$('scene').querySelector('svg');
     enableDrag(svgEl,{
-      pick:(c,r)=>{if(au.step!==2||au.S.done||au.S.z.k==='quiz'||au.S.promo||au.S.pend)return null;
+      pick:(c,r)=>{if(au.board||au.step!==2||au.S.done||au.S.z.k==='quiz'||au.S.promo||au.S.pend)return null;
         const sqn='abcdefgh'[c]+(8-r),pc=au.ch.get(sqn);
         return pc&&pc.color===au.ch.turn()?au.ch.moves({square:sqn,verbose:true}).map(m=>auSq(m.to)):null;},
       begin:(c,r)=>auSquare(c,r),
@@ -3336,14 +3415,14 @@ function auFill(){
   const T_=t(),Ls=LESSONS[cur],D=auData(),n=LESSONS.length;
   const head=`<div class="head">${medal(cur+1)}<div class="meta">${T_.lessonOf(cur+1,n)}</div></div><h1>${Ls.name[L]}</h1>
    <ol class="steps">${T_.auSteps.map((x,i)=>`<li><button type="button" data-go="${i}" class="${i<au.step?'ok':''}" ${i===au.step?'aria-current="step"':''}><i>${i<au.step?'✓':i+1}</i>${x}</button></li>`).join('')}</ol>`;
-  const pager=`<nav class="pager"><button type="button" class="btn" id="toMap">${T_.toMap}</button>${cur<n-1?`<button type="button" class="btn" id="nextL">${T_.next}</button>`:''}</nav>`;
+  const pager=`<nav class="pager"><button type="button" class="btn" id="toMap">${T_.toMap}</button>${cur<n-1&&canOpen(cur+1)?`<button type="button" class="btn" id="nextL">${T_.next}</button>`:''}</nav>`;
   let body='';
   if(au.step===0){
     body=`<div class="who">${T_.says}</div><div class="tale">${D.tale[L].map(p=>`<p>${p}</p>`).join('')}</div>
       <div class="row"><button type="button" class="btn btn-red" data-go="1">${T_.nextP}</button></div>`;
   }else if(au.step===1){
     const N=D.cards.length,k=D.cards[au.card],last=au.card===N-1;
-    body=`<div class="meta" style="font-weight:800">${T_.auCardOf(au.card+1,N)}</div><h2 style="font-size:1.7rem">${k.t[L]}</h2>
+    body=`<div class="meta" style="font-weight:800">${D.cardOf?D.cardOf[L](au.card+1,N):T_.auCardOf(au.card+1,N)}</div><h2 style="font-size:1.7rem">${k.t[L]}</h2>
       <div class="tale">${k.p[L].map(p=>`<p>${p}</p>`).join('')}</div>
       ${last?`<div class="row"><button type="button" class="btn btn-red" data-go="2">${T_.auTasksGo}</button></div>`:''}
       <nav class="pager" style="margin-top:6px"><button type="button" class="btn" id="cPrev" ${au.card===0?'disabled':''}>${T_.prev}</button>
@@ -3382,9 +3461,9 @@ function auFill(){
   if($('cNext'))$('cNext').onclick=()=>{au.card++;auFill();auDraw();};
   if(au.step===2){
     const S=au.S,z=S.z;
-    if($('auHint'))$('auHint').onclick=()=>{S.hint=true;const pc=au.ch.get((S.ph===0?z.ok:S.fin)[0].slice(0,2));S.msg=T_.hintTxt(PNAME[pc.type.toUpperCase()][L]);auFill();auDraw();};
+    if($('auHint'))$('auHint').onclick=()=>{S.hint=true;if(au.board){S.msg=z.hint[L];auFill();auDraw();return;}const pc=au.ch.get((S.ph===0?z.ok:S.fin)[0].slice(0,2));S.msg=T_.hintTxt(PNAME[pc.type.toUpperCase()][L]);auFill();auDraw();};
     $('auAgain').onclick=()=>{clearTimers();auStart(au.ti);auFill();auDraw();};
-    if($('auShow'))$('auShow').onclick=()=>{S.show=true;S.msg=T_.showTxt;auFill();auDraw();};
+    if($('auShow'))$('auShow').onclick=()=>{S.show=true;S.msg=au.board?T_.auShowSq:T_.showTxt;auFill();auDraw();};
     if($('auNext'))$('auNext').onclick=()=>{clearTimers();auStart(au.ti+1);auFill();auDraw();};
     if($('auTum'))$('auTum').onclick=()=>complete(cur);
     if($('auHintT'))$('auHintT').onclick=()=>{hints=!hints;try{localStorage.setItem('tb-hints',hints?'1':'0');}catch(e){}$('auHintT').setAttribute('aria-pressed',hints);auDraw();};
@@ -3445,6 +3524,128 @@ AULS.mates={tale:{"ru":["Вечером хан (король) чёрного а�
   {"id":"m24","g":"back","lv":2,"fen":"r5k1/5ppp/8/8/8/8/5PPP/Q5K1 w - - 0 1","ok":["a1a8"],"name":{"ru":"Ферзь съедает ладью","kz":"Уәзір тураны жейді"},"say":{"ru":"Чёрная ладья стоит в углу. Ферзь может съесть её, и королю некуда деться. Найди ход.","kz":"Қара тура бұрышта тұр. Уәзір оны жей алады, ал патшаға барар жер жоқ. Жүрісті тап."},"why":{"ru":"Король заперт своими пешками, и ладья (или ферзь) напала на него по последней горизонтали. Закрыться и уйти нельзя.","kz":"Патша өз пешкаларымен қамалды, ал тура (не уәзір) оған соңғы қатар бойымен шабуыл жасады. Жабылуға да, кетуге де болмайды."}},
   {"id":"m25","g":"back","lv":1,"fen":"4r1k1/5ppp/8/8/8/5PBP/5PPP/6K1 w - - 0 1","ok":["g1f1","g3e5"],"name":{"ru":"Угроза твоему королю","kz":"Патшаңа төнген қауіп"},"say":{"ru":"Теперь чёрные хотят поставить мат тебе: ладья с e8 пойдёт на e1. Свои пешки заперли короля. Найди ход, после которого мата не будет.","kz":"Енді қаралар саған мат қойғысы келеді: e8-дегі тура e1-ге барады. Өз пешкаларың патшаны қамап қойды. Мат болмайтындай жүріс тап."},"why":{"ru":"Слон встал на линию e и закрыл дорогу ладье. Уйти королём на f1 тоже помогало: ладья на e1 попала бы под короля. Любой другой ход оставлял мат.","kz":"Піл e сызығына тұрып, тураның жолын жапты. Патшамен f1-ге кету де көмектесті: e1-ге барған тура патшаның соққысына түсер еді. Басқа кез келген жүріс матты қалдырды."}},
   {"id":"m26","g":"back","lv":2,"fen":"3q2k1/5ppp/8/8/5N2/5PPP/5PPP/6K1 w - - 0 1","ok":["f4d3","f4d5"],"name":{"ru":"Ферзь целится в d1","kz":"Уәзір d1-ге көздеп тұр"},"say":{"ru":"Чёрный ферзь на d8 хочет пойти на d1 и поставить мат. Король заперт своими пешками. Найди ход, после которого мата не будет.","kz":"d8-дегі қара уәзір d1-ге барып, мат қойғысы келеді. Патша өз пешкаларымен қамалған. Мат болмайтындай жүріс тап."},"why":{"ru":"Конь прыгнул на линию d и закрыл дорогу ферзю. Любой другой ход оставлял мат на d1.","kz":"Ат d сызығына секіріп, уәзірдің жолын жапты. Басқа кез келген жүріс d1-дегі матты қалдырды."}}]};
+/* ---- аул «Шахматная доска»: объяснения и игровые задачи без chess.js (FEN — только заглушка с двумя королями) ---- */
+PIECE.board={art:()=>{let g='';for(let r=0;r<4;r++)for(let c=0;c<4;c++)g+=`<rect x="${-36+c*18}" y="${-76+r*18}" width="18" height="18" fill="${(r+c)%2?'#B8783E':'#F1DDAF'}"/>`;
+  return `<rect x="-40" y="-80" width="80" height="84" rx="5" fill="${C.wood}" ${SW(2.5)}/>${g}<rect x="-36" y="-76" width="72" height="72" fill="none" ${SW(2)}/><rect x="0" y="-40" width="18" height="18" fill="${C.goldL}" ${SW(1.6)}/>`;},k:1};
+Object.assign(T.ru,{auSqWrong:s=>`Это клетка ${s}. Нужна другая. Попробуй ещё раз.`,auSqNot:s=>`Клетка ${s} не подходит. Ищем дальше.`,auFound:(a,b)=>`Найдено ${a} из ${b}`,
+  auShowSq:'Смотри: нужные клетки подсвечены. Нажми на них.',gatedL:'закрыт',gatedMsg:'Сначала пройди предыдущий аул.'});
+Object.assign(T.kz,{auSqWrong:s=>`Бұл ${s} шаршысы. Басқасы керек. Тағы бір рет байқап көр.`,auSqNot:s=>`${s} шаршысы келмейді. Әрі қарай іздейміз.`,auFound:(a,b)=>`Табылды: ${a}/${b}`,
+  auShowSq:'Қарашы: керек шаршылар белгіленді. Соларды бас.',gatedL:'жабық',gatedMsg:'Алдымен алдыңғы ауылды өт.'});
+{
+const FEN='4k3/8/8/8/8/8/8/4K3 w - - 0 1';
+const Q=(ru,kz)=>({ru,kz});
+const row=n=>'abcdefgh'.split('').map(f=>f+n), col=f=>[1,2,3,4,5,6,7,8].map(n=>f+n);
+const O=a=>({ru:a,kz:a});
+const COLOR={ru:['Светлая','Тёмная'],kz:['Ашық','Қою']};
+AULS.board={
+ board:true,
+ cardOf:{ru:(i,n)=>`Объяснение ${i} из ${n}`,kz:(i,n)=>`Түсіндірме ${i}/${n}`},
+ tale:{ru:['Тайбурыл привёз Қобыланды к большой клетчатой доске. Это шахматная доска. На ней мы играем.',
+           'На доске живут 64 клетки. Они стоят рядами, как маленькие домики. Одни светлые, другие тёмные.',
+           'У каждой клетки есть своё имя, как у людей в ауле. Тайбурыл знает их все. Хочешь узнать, как они называются?'],
+       kz:['Тайбурыл Қобыландыны үлкен шаршылы тақтаға алып келді. Бұл — шахмат тақтасы. Біз осында ойнаймыз.',
+           'Тақтада 64 шаршы тұр. Олар қатар-қатар, кішкентай үйшіктер сияқты. Біреулері ашық, біреулері қою.',
+           'Әр шаршының өз аты бар, ауылдағы адамдар сияқты. Тайбурыл олардың бәрін біледі. Аттарын білгің келе ме?']},
+ groups:[{id:'find',name:Q('Найди клетку','Шаршыны тап')},{id:'guide',name:Q('Посылка Тайбурыла','Тайбурылдың сәлемдемесі')},{id:'all',name:Q('Найди все клетки','Барлық шаршыны тап')},
+         {id:'color',name:Q('Цвет клетки','Шаршының түсі')},{id:'name',name:Q('Как называется клетка','Шаршының аты қалай')}],
+ cards:[
+  {t:Q('64 клетки','64 шаршы'),fen:FEN,
+   p:{ru:['Шахматная доска — это квадрат. В нём восемь рядов.','В каждом ряду по восемь клеток. Всего получается 64 клетки.'],
+      kz:['Шахмат тақтасы — шаршы. Онда сегіз қатар бар.','Әр қатарда сегізден шаршы. Барлығы 64 шаршы болады.']}},
+  {t:Q('Светлые и тёмные','Ашық және қою'),fen:FEN,hl:['a1','b1'],lab:true,
+   p:{ru:['Клетки идут по очереди: тёмная, светлая, тёмная, светлая.','Рядом со светлой клеткой всегда стоит тёмная. Посмотри на a1 и b1.'],
+      kz:['Шаршылар кезекпен тұрады: қою, ашық, қою, ашық.','Ашық шаршының қасында әрқашан қою шаршы тұрады. a1 мен b1-ге қарашы.']}},
+  {t:Q('Как поставить доску','Тақтаны қалай қою'),fen:FEN,hl:['h1'],lab:true,
+   p:{ru:['Доску ставят так, чтобы справа внизу была светлая клетка. Это клетка h1.','Запомни: «светлая справа». Если справа тёмная, доску нужно повернуть.'],
+      kz:['Тақтаны оң жақ төменгі бұрышта ашық шаршы болатындай етіп қояды. Бұл — h1 шаршысы.','Есіңде болсын: «ашық шаршы оң жақта». Оң жақта қою шаршы болса, тақтаны бұру керек.']}},
+  {t:Q('Горизонтали: цифры','Қатарлар: сандар'),fen:FEN,hl:row(3),
+   p:{ru:['Ряд слева направо называется горизонталь. Горизонталей восемь.','Их считают цифрами от 1 до 8, снизу вверх. Здесь подсвечена горизонталь 3.'],
+      kz:['Солдан оңға қарай тұрған қатарды қатар (горизонталь) дейді. Қатар сегіз.','Оларды 1-ден 8-ге дейінгі сандармен санайды, төменнен жоғары қарай. Мұнда 3-қатар белгіленген.']}},
+  {t:Q('Вертикали: буквы','Тік сызықтар: әріптер'),fen:FEN,hl:col('e'),
+   p:{ru:['Ряд снизу вверх называется вертикаль. Вертикалей тоже восемь.','Их называют буквами от a до h, слева направо. Здесь подсвечена вертикаль e.'],
+      kz:['Төменнен жоғары қарай тұрған қатарды тік сызық (вертикаль) дейді. Тік сызық та сегіз.','Оларды a-дан h-қа дейінгі әріптермен атайды, солдан оңға қарай. Мұнда e сызығы белгіленген.']}},
+  {t:Q('Диагонали','Қиғаш сызықтар'),fen:FEN,hl:['a1','b2','c3','d4','e5','f6','g7','h8'],
+   p:{ru:['Есть ещё диагонали. Они идут наискосок и проходят через клетки одного цвета.','Самая длинная диагональ идёт от a1 до h8.'],
+      kz:['Қиғаш сызықтар да бар. Олар қиғаш жүріп, бір түсті шаршылардан өтеді.','Ең ұзын қиғаш сызық a1-ден h8-ге дейін барады.']}},
+  {t:Q('У клетки есть имя','Шаршының аты бар'),fen:FEN,hl:['e4'],hl2:[...col('e'),...row(4)],lab:true,
+   p:{ru:['Имя клетки — это буква и цифра. Сначала буква, потом цифра.','Клетка e4 стоит там, где встретились вертикаль e и горизонталь 4.'],
+      kz:['Шаршының аты — әріп пен сан. Алдымен әріп, сосын сан.','e4 шаршысы e тік сызығы мен 4-қатар түйіскен жерде тұр.']}},
+  {t:Q('Центр доски','Тақта ортасы'),fen:FEN,hl:['d4','d5','e4','e5'],lab:true,
+   p:{ru:['Посередине доски четыре клетки: d4, d5, e4 и e5. Это центр.','Из центра фигуры видят всю доску. Поэтому его любят занимать.'],
+      kz:['Тақтаның ортасында төрт шаршы бар: d4, d5, e4 және e5. Бұл — орталық.','Орталықтан фигуралар бүкіл тақтаны көреді. Сондықтан оны алуды жақсы көреді.']}}
+ ],
+ tasks:[
+  {id:'b01',g:'find',lv:0,k:'tap',to:'e4',fen:FEN,name:Q('Клетка e4','e4 шаршысы'),
+   say:Q('Нажми на клетку e4.','e4 шаршысын бас.'),
+   hint:Q('Буква e — это вертикаль, цифра 4 — горизонталь. Клетка стоит там, где они встречаются.','e әрпі — тік сызық, 4 саны — қатар. Шаршы олар түйіскен жерде тұр.'),
+   why:Q('Верно! e4 — это вертикаль e и горизонталь 4.','Дұрыс! e4 — e тік сызығы мен 4-қатар.')},
+  {id:'b02',g:'find',lv:0,k:'tap',to:'a1',fen:FEN,name:Q('Клетка a1','a1 шаршысы'),
+   say:Q('Нажми на клетку a1.','a1 шаршысын бас.'),
+   hint:Q('Буква a — первая вертикаль слева. Цифра 1 — самая нижняя горизонталь.','a әрпі — солдағы бірінші тік сызық. 1 саны — ең төменгі қатар.'),
+   why:Q('Верно! a1 — левый нижний угол доски.','Дұрыс! a1 — тақтаның сол жақ төменгі бұрышы.')},
+  {id:'b03',g:'find',lv:1,k:'tap',to:'h8',fen:FEN,name:Q('Клетка h8','h8 шаршысы'),
+   say:Q('Теперь нажми на клетку h8.','Енді h8 шаршысын бас.'),
+   hint:Q('Буква h — последняя вертикаль справа. Цифра 8 — самая верхняя горизонталь.','h әрпі — оң жақтағы соңғы тік сызық. 8 саны — ең жоғарғы қатар.'),
+   why:Q('Верно! h8 — правый верхний угол.','Дұрыс! h8 — оң жақ жоғарғы бұрыш.')},
+  {id:'b04',g:'find',lv:1,k:'tap',to:'d5',fen:FEN,name:Q('Клетка в центре','Ортадағы шаршы'),
+   say:Q('Найди одну из центральных клеток: d5.','Орталық шаршылардың бірін тап: d5.'),
+   hint:Q('Буква d — четвёртая вертикаль слева. Цифра 5 — пятая горизонталь снизу.','d әрпі — солдан төртінші тік сызық. 5 саны — төменнен бесінші қатар.'),
+   why:Q('Верно! d5 — одна из четырёх клеток центра.','Дұрыс! d5 — орталықтағы төрт шаршының бірі.')},
+  {id:'b05',g:'guide',lv:0,k:'tap',to:'c6',parcel:true,fen:FEN,name:Q('Посылка на c6','c6-ға сәлемдеме'),
+   say:Q('Тайбурыл просит отвезти посылку на клетку c6. Нажми на неё.','Тайбурыл сәлемдемені c6 шаршысына апаруды сұрап тұр. Соны бас.'),
+   hint:Q('Буква c — третья вертикаль слева. Цифра 6 — шестая горизонталь снизу.','c әрпі — солдан үшінші тік сызық. 6 саны — төменнен алтыншы қатар.'),
+   why:Q('Посылка доставлена! Тайбурыл говорит «рахмет».','Сәлемдеме жеткізілді! Тайбурыл «рахмет» дейді.')},
+  {id:'b06',g:'guide',lv:1,k:'tap',to:'f2',parcel:true,fen:FEN,name:Q('Посылка на f2','f2-ге сәлемдеме'),
+   say:Q('Теперь посылка для клетки f2. Тайбурыл ждёт.','Енді f2 шаршысына сәлемдеме бар. Тайбурыл күтіп тұр.'),
+   hint:Q('Буква f — шестая вертикаль слева. Цифра 2 — вторая горизонталь снизу.','f әрпі — солдан алтыншы тік сызық. 2 саны — төменнен екінші қатар.'),
+   why:Q('Доставлено! f2 — вертикаль f и горизонталь 2.','Жеткізілді! f2 — f тік сызығы мен 2-қатар.')},
+  {id:'b07',g:'guide',lv:2,k:'tap',to:'g7',parcel:true,fen:FEN,name:Q('Посылка на g7','g7-ге сәлемдеме'),
+   say:Q('Последняя посылка едет на клетку g7. Найдёшь её?','Соңғы сәлемдеме g7 шаршысына барады. Табасың ба?'),
+   hint:Q('Буква g — седьмая вертикаль слева. Цифра 7 — седьмая горизонталь снизу.','g әрпі — солдан жетінші тік сызық. 7 саны — төменнен жетінші қатар.'),
+   why:Q('Доставлено! Тайбурыл доволен.','Жеткізілді! Тайбурыл риза.')},
+  {id:'b08',g:'all',lv:1,k:'all',set:row(3),fen:FEN,name:Q('Горизонталь 3','3-қатар'),
+   say:Q('Найди все клетки горизонтали 3. Их восемь.','3-қатардың барлық шаршысын тап. Олар сегіз.'),
+   hint:Q('Горизонталь идёт слева направо. Цифра у всех клеток одна и та же: 3.','Қатар солдан оңға қарай барады. Барлық шаршыда сан бірдей: 3.'),
+   why:Q('Все восемь клеток найдены! У них у всех цифра 3: a3, b3, c3, d3, e3, f3, g3, h3.','Сегіз шаршының бәрі табылды! Бәрінде 3 саны бар: a3, b3, c3, d3, e3, f3, g3, h3.')},
+  {id:'b09',g:'all',lv:1,k:'all',set:col('c'),fen:FEN,name:Q('Вертикаль c','c тік сызығы'),
+   say:Q('Найди все клетки вертикали c.','c тік сызығының барлық шаршысын тап.'),
+   hint:Q('Вертикаль идёт снизу вверх. Буква у всех клеток одна и та же: c.','Тік сызық төменнен жоғары қарай барады. Барлық шаршыда әріп бірдей: c.'),
+   why:Q('Верно! У всех этих клеток буква c: от c1 до c8.','Дұрыс! Бұл шаршылардың бәрінде c әрпі бар: c1-ден c8-ге дейін.')},
+  {id:'b10',g:'all',lv:2,k:'all',set:['b1','d1','f1','h1'],fen:FEN,name:Q('Светлые клетки горизонтали 1','1-қатардағы ашық шаршылар'),
+   say:Q('Найди все светлые клетки самой нижней горизонтали.','Ең төменгі қатардағы барлық ашық шаршыны тап.'),
+   hint:Q('Нижняя горизонталь — это цифра 1. Клетки в ней идут: тёмная, светлая, тёмная, светлая.','Төменгі қатар — 1 саны. Ондағы шаршылар: қою, ашық, қою, ашық.'),
+   why:Q('Четыре светлые клетки: b1, d1, f1 и h1. Тёмная a1 стоит в начале.','Төрт ашық шаршы: b1, d1, f1 және h1. Қою a1 басында тұр.')},
+  {id:'b11',g:'all',lv:2,k:'all',set:['a1','b2','c3','d4','e5','f6','g7','h8'],fen:FEN,name:Q('Длинная диагональ','Ұзын қиғаш сызық'),
+   say:Q('Найди все клетки диагонали от a1 до h8.','a1-ден h8-ге дейінгі қиғаш сызықтың барлық шаршысын тап.'),
+   hint:Q('Начни с угла a1 и иди наискосок вправо и вверх: b2, c3 и дальше.','a1 бұрышынан бастап, қиғаш оңға және жоғары қарай жүр: b2, c3 және әрі қарай.'),
+   why:Q('Верно! У каждой клетки диагонали буква и цифра идут по порядку: a1, b2, c3…','Дұрыс! Қиғаш сызықтың әр шаршысында әріп пен сан бірінен соң бірі келеді: a1, b2, c3…')},
+  {id:'b12',g:'color',lv:0,k:'quiz',hl:['a1'],fen:FEN,a:1,opts:COLOR,name:Q('Цвет клетки a1','a1 шаршысының түсі'),
+   say:Q('Какого цвета клетка a1?','a1 шаршысы қандай түсті?'),
+   why:Q('a1 тёмная. Левый нижний угол всегда тёмный.','a1 — қою. Сол жақ төменгі бұрыш әрқашан қою болады.')},
+  {id:'b13',g:'color',lv:0,k:'quiz',hl:['h1'],fen:FEN,a:0,opts:COLOR,name:Q('Цвет клетки h1','h1 шаршысының түсі'),
+   say:Q('А какого цвета клетка h1?','Ал h1 шаршысы қандай түсті?'),
+   why:Q('h1 светлая. Помнишь? Светлая клетка стоит справа внизу.','h1 — ашық. Есіңде ме? Ашық шаршы оң жақ төменде тұрады.')},
+  {id:'b14',g:'color',lv:1,k:'quiz',hl:['d4'],fen:FEN,a:1,opts:COLOR,name:Q('Цвет клетки d4','d4 шаршысының түсі'),
+   say:Q('Какого цвета клетка d4?','d4 шаршысы қандай түсті?'),
+   why:Q('d4 тёмная. Клетки идут по очереди, поэтому рядом e4 светлая.','d4 — қою. Шаршылар кезекпен тұрады, сондықтан қасындағы e4 — ашық.')},
+  {id:'b15',g:'name',lv:0,k:'quiz',hl:['e4'],fen:FEN,a:0,opts:O(['e4','d4','e5']),name:Q('Как называется клетка','Шаршының аты қалай'),
+   say:Q('Как называется подсвеченная клетка?','Белгіленген шаршының аты қалай?'),
+   why:Q('Верно, это e4: вертикаль e и горизонталь 4.','Дұрыс, бұл e4: e тік сызығы мен 4-қатар.')},
+  {id:'b16',g:'name',lv:1,k:'quiz',hl:['g1'],fen:FEN,a:2,opts:O(['a7','g8','g1']),name:Q('Нижний ряд','Төменгі қатар'),
+   say:Q('Как называется подсвеченная клетка?','Белгіленген шаршының аты қалай?'),
+   why:Q('Верно, это g1: седьмая вертикаль и самая нижняя горизонталь.','Дұрыс, бұл g1: жетінші тік сызық және ең төменгі қатар.')},
+  {id:'b17',g:'name',lv:1,k:'quiz',hl:['b6'],fen:FEN,a:1,opts:O(['6b','b6','b5']),name:Q('Сначала буква','Алдымен әріп'),
+   say:Q('Как правильно назвать подсвеченную клетку?','Белгіленген шаршыны қалай дұрыс атайды?'),
+   why:Q('Верно, это b6. Сначала буква, потом цифра.','Дұрыс, бұл b6. Алдымен әріп, сосын сан.')},
+  {id:'b18',g:'name',lv:2,k:'quiz',hl:['h3'],fen:FEN,a:1,opts:O(['c8','h3','h8']),name:Q('Клетка у правого края','Оң жақ шеттегі шаршы'),
+   say:Q('Как называется подсвеченная клетка?','Белгіленген шаршының аты қалай?'),
+   why:Q('Верно, это h3: последняя вертикаль и третья горизонталь.','Дұрыс, бұл h3: соңғы тік сызық және үшінші қатар.')},
+  {id:'b19',g:'name',lv:2,k:'quiz',hl:['e1'],pcs:'wke1',fen:FEN,a:0,opts:O(['e1','e8','d1']),name:Q('Где стоит король','Патша қайда тұр'),
+   say:Q('Король стоит на подсвеченной клетке. Как она называется?','Патша белгіленген шаршыда тұр. Оның аты қалай?'),
+   why:Q('Верно, король стоит на e1. Так начинается партия.','Дұрыс, патша e1-де тұр. Партия осылай басталады.')}
+ ]
+};
+}
 /* AUL-END */
 /* ================= wiring ================= */
 $('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render();};
