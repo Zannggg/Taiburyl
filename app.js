@@ -756,6 +756,12 @@ function renderLesson(){
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${lessonSVG(Ls)}</div><section class="page paper" id="lpage" aria-live="polite"></section></div>`;
   startGame(Ls);
   fillPage();
+  enableDrag($('scene').querySelector('svg'),{
+    pick:(c,r)=>lstep===2&&G_&&!G_.over&&!G_.P.quiz&&G_.pos&&G_.pos[0]===c&&G_.pos[1]===r?legal():null,
+    el:()=>$('pc').querySelector('.pcg'),
+    click:(c,r)=>onCell({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    drop:(c,r)=>{const pc=$('pc');pc.style.transition='none';onCell({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)});pc.getBoundingClientRect();pc.style.transition='';},
+    reject:(c,r)=>onCell({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)})});
   $('scene').querySelector('svg').addEventListener('click',onCell);
 }
 function setStep(s){clearTimers();lstep=s;const h=$('hero');if(h)h.classList.remove('hop');fillPage();drawGame();}
@@ -879,15 +885,15 @@ function redrawBoard(){
   const P=G_.P,c=G_.c,k=G_.kind==='safe'?'king':G_.kind;
   const pc=$('pc');
   if(!G_.pos)pc.innerHTML='';
-  else{const kk=G_.promoted?(G_.promoKind||'queen'):k;pc.innerHTML=art(kk,0,0,{knight:c/92,rook:c/118,queen:c/138}[kk]||c/116);}
-  if(G_.enemyOn){const [x,y]=bottom(P.enemy[0],P.enemy[1]);$('en').innerHTML=G(x,y,c/150,tower(true));}else $('en').innerHTML='';
+  else{const kk=G_.promoted?(G_.promoKind||'queen'):k;pc.innerHTML=cellPiece(PIECE[kk].art(),'L'+kk,-c/2,-(c-6),c);}
+  if(G_.enemyOn)$('en').innerHTML=cellPiece(tower(true),'Eb',BX+P.enemy[0]*c,BY+P.enemy[1]*c,c);else $('en').innerHTML='';
   const marks=P.marks?P.marks.map(m=>m.join(',')):(G_.enemyOn?[...G_.blocked].filter(key=>key!==P.enemy.join(',')):[]);
   $('bl').innerHTML=marks.map(key=>{const [cc,r]=key.split(',').map(Number);const x=BX+cc*c,y=BY+r*c;
     return `<rect x="${x+3}" y="${y+3}" width="${c-6}" height="${c-6}" rx="6" fill="#E0584A" fill-opacity=".38" stroke="${C.red}" stroke-width="2.5"/><path d="M${x+c/2-8},${y+c/2-8} l16,16 M${x+c/2+8},${y+c/2-8} l-16,16" stroke="${C.red}" stroke-width="4" stroke-linecap="round"/>`;}).join('');
-  const one=(t,w,cc,r)=>{const [x,y]=bottom(cc,r);
-    if(t==='K')return G(x,y,c/116,person(w?KHAN_W:KHAN_B));
-    if(t==='R')return G(x,y,w?c/118:c/150,tower(!w));
-    return G(x,y,c/116,`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`);};
+  const one=(t,w,cc,r)=>{const x=BX+cc*c,y=BY+r*c;
+    if(t==='K')return cellPiece(person(w?KHAN_W:KHAN_B),'K'+(w?'w':'b'),x,y,c);
+    if(t==='R')return cellPiece(tower(!w),'R'+(w?'w':'b'),x,y,c);
+    return cellPiece(`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`,'P'+(w?'w':'b'),x,y,c);};
   $('ob').innerHTML=G_.walls.map(w=>one(w.t,w.w!==false,w.c,w.r)).join('')+G_.foes.map(f=>one('P',false,f[0],f[1])).join('');
   if(G_.pos)place(false);
 }
@@ -1062,17 +1068,104 @@ const PUZ=[
 ];
 let trTab=0, pzI=0, pzState=null, team={on:false,a:0,b:0,turn:0}, kn=null, pzDone=new Set();
 const TB={x:396,y:34,s:384};
-function pieceArt(p,cell){
-  const w=p.w; let inner,s=cell/108;
-  if(p.t==='K') inner=person(w?KHAN_W:KHAN_B);
-  else if(p.t==='Q'){inner=person(as(w?WHITE:BLACK,{kind:'khansha'}));s=cell/128;}
-  else if(p.t==='R'){inner=tower(!w);s=cell/104;}
-  else if(p.t==='B') inner=`<g transform="translate(-14,0)">${person(as(w?WHITE:BLACK,{kind:'archer'}))}</g>`;
-  else if(p.t==='N'){inner=horse(w?TAI:BH);s=cell/82;}
-  else inner=`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`;
-  const bx=TB.x+p.c*cell+cell/2,by=TB.y+p.r*cell+cell-3;
-  return `<ellipse cx="${bx}" cy="${by-2}" rx="${cell*.36}" ry="${cell*.11}" fill="${w?'#2A1E1A':'#FFF6DC'}" opacity="${w?.18:.75}"/>`+G(bx,by,s,inner);
+/* фигура целиком в своей клетке: границы рисунка меряются один раз (getBBox), масштаб и сдвиг подбираются так,
+   чтобы он занимал PFIT от клетки по центру; вложенный <svg> с overflow:hidden только страхует */
+const PFIT=.85,PBOX={};
+function pieceBox(key,inner){
+  if(PBOX[key])return PBOX[key];
+  let b={x:-40,y:-110,w:80,h:110};
+  try{
+    const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    sv.setAttribute('style','position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden');
+    sv.innerHTML=`<g>${inner}</g>`;document.body.appendChild(sv);
+    const r=sv.firstChild.getBBox();document.body.removeChild(sv);
+    if(r.width>1&&r.height>1)b={x:r.x-2,y:r.y-2,w:r.width+4,h:r.height+4};
+  }catch(e){}
+  return PBOX[key]=b;
 }
+function cellPiece(inner,key,x,y,cell,shadow,attrs){
+  const b=pieceBox(key,inner),s=Math.min(cell*PFIT/b.w,cell*PFIT/b.h);
+  const cx=cell/2,cy=cell/2,by=cy+b.h*s/2;
+  const sh=shadow?`<ellipse cx="${cx}" cy="${by-1}" rx="${Math.min(cell*.36,b.w*s/2)}" ry="${cell*.07}" fill="${shadow==='d'?'#2A1E1A':'#FFF6DC'}" opacity="${shadow==='d'?.18:.75}"/>`:'';
+  return `<g class="pcg"${attrs||''}><svg x="${x}" y="${y}" width="${cell}" height="${cell}" viewBox="0 0 ${cell} ${cell}" overflow="hidden" style="overflow:hidden">${sh}<g transform="translate(${cx},${cy}) scale(${s}) translate(${-(b.x+b.w/2)},${-(b.y+b.h/2)})">${inner}</g></svg></g>`;
+}
+function pieceArt(p,cell){
+  const w=p.w; let inner;
+  if(p.t==='K') inner=person(w?KHAN_W:KHAN_B);
+  else if(p.t==='Q') inner=person(as(w?WHITE:BLACK,{kind:'khansha'}));
+  else if(p.t==='R') inner=tower(!w);
+  else if(p.t==='B') inner=`<g transform="translate(-14,0)">${person(as(w?WHITE:BLACK,{kind:'archer'}))}</g>`;
+  else if(p.t==='N') inner=horse(w?TAI:BH);
+  else inner=`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`;
+  return cellPiece(inner,p.t+(w?'w':'b'),TB.x+p.c*cell,TB.y+p.r*cell,cell,w?'d':'l',` data-c="${p.c}" data-r="${p.r}"`);
+}
+/* перетаскивание фигур (мышь и палец, pointer events) поверх обычных нажатий.
+   A.pick(c,r) -> список клеток [[c,r]…] | true (любая клетка) | null; A.begin(c,r) — выбрать фигуру (если нужно);
+   A.el(c,r) — группа фигуры; A.click(c,r) — тот же код, что у нажатия на клетку; A.hl — подсветка ходов поверх доски */
+function enableDrag(svg,A){
+  svg.style.touchAction='none';svg.style.userSelect='none';svg.style.webkitUserSelect='none';
+  let st=null,lastDrag=0,tw=0;
+  const local=(el,e)=>{const m=el.parentNode.getScreenCTM();if(!m)return {x:0,y:0};const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(m.inverse());};
+  const setT=(el,dx,dy,px,py,k)=>el.setAttribute('transform',`translate(${dx+px},${dy+py}) scale(${k}) translate(${-px},${-py})`);
+  const cellAtPoint=e=>{const n=document.elementFromPoint(e.clientX,e.clientY);const g=n&&n.closest&&n.closest('.gc');return g&&svg.contains(g)?[+g.dataset.c,+g.dataset.r]:null;};
+  const gcAt=(c,r)=>svg.querySelector(`.gc[data-c="${c}"][data-r="${r}"]`);
+  const clearHl=()=>{const g=svg.querySelector('#dnd');if(g)g.remove();};
+  svg.addEventListener('click',e=>{if(Date.now()-lastDrag<400){e.stopImmediatePropagation();e.preventDefault();}});
+  svg.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+    cancelAnimationFrame(tw);
+    const gc=e.target.closest&&e.target.closest('.gc');if(!gc||!svg.contains(gc))return;
+    const c=+gc.dataset.c,r=+gc.dataset.r,tg=A.pick(c,r);if(!tg)return;
+    st={id:e.pointerId,c,r,x0:e.clientX,y0:e.clientY,drag:false,tg};
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    if(!st.drag){
+      if(Math.hypot(e.clientX-st.x0,e.clientY-st.y0)<7)return;
+      if(A.begin)A.begin(st.c,st.r);
+      const el=A.el(st.c,st.r);if(!el){st=null;return;}
+      st.drag=true;st.el=el;
+      try{svg.setPointerCapture(e.pointerId);}catch(_){}
+      const p0=local(el,{clientX:st.x0,clientY:st.y0});st.px=p0.x;st.py=p0.y;
+      el.parentNode.appendChild(el);
+      if(A.hl&&Array.isArray(st.tg)){
+        const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='dnd';g.setAttribute('pointer-events','none');
+        g.innerHTML=st.tg.map(([cc,rr])=>A.hl(cc,rr)).join('');
+        const ref=svg.querySelector('#pcs')||svg.querySelector('#pc');ref.parentNode.insertBefore(g,ref);
+      }
+    }
+    const p=local(st.el,e);setT(st.el,p.x-st.px,p.y-st.py,st.px,st.py,1.15);
+    e.preventDefault();
+  });
+  const end=(e,cancel)=>{
+    if(!st||e.pointerId!==st.id)return;
+    const s=st;st=null;
+    if(!s.drag)return;
+    lastDrag=Date.now();clearHl();
+    try{svg.releasePointerCapture(e.pointerId);}catch(_){}
+    const to=cancel?null:cellAtPoint(e),el=s.el;
+    const ok=to&&(to[0]!==s.c||to[1]!==s.r)&&(s.tg===true||s.tg.some(([a,b])=>a===to[0]&&b===to[1]));
+    if(ok||(to&&s.tg===true&&(to[0]!==s.c||to[1]!==s.r))){
+      el.removeAttribute('transform');
+      if(A.drop)A.drop(to[0],to[1]);else A.click(to[0],to[1]);
+    }else if(to&&(to[0]!==s.c||to[1]!==s.r)&&A.reject){
+      A.reject(to[0],to[1]);
+    }
+    if(el.isConnected&&el.getAttribute('transform')){/* вернуть на место плавно */
+      const m=/translate\(([-\d.e]+),([-\d.e]+)\)/.exec(el.getAttribute('transform'));
+      const dx=m?+m[1]-s.px:0,dy=m?+m[2]-s.py:0,t0=performance.now(),D=RM?1:200;
+      const f=t=>{const k=Math.min(1,(t-t0)/D),q=1-(1-k)*(1-k),a=1-q;
+        if(!el.isConnected)return;
+        if(k>=1)el.removeAttribute('transform');else{setT(el,dx*a,dy*a,s.px,s.py,1+.15*a);tw=requestAnimationFrame(f);}};
+      tw=requestAnimationFrame(f);
+    }
+  };
+  svg.addEventListener('pointerup',e=>end(e,false));
+  svg.addEventListener('pointercancel',e=>end(e,true));
+}
+const dndRing=(cc,rr,x0,y0,c,cap)=>{const x=x0+cc*c+c/2,y=y0+rr*c+c/2;
+  return cap?`<circle cx="${x}" cy="${y}" r="${c*.42}" fill="none" stroke="${C.red}" stroke-width="4" stroke-opacity=".8"/>`
+            :`<circle cx="${x}" cy="${y}" r="${c*.3}" fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3" stroke-dasharray="6 4"/>`;};
 function boardSVG(extra){
   const c=TB.s/8;let s=land('day')+cloud(130,64,.6);
   s+=G(150,432,1.25,person(KOB));
@@ -1093,6 +1186,17 @@ function renderTrials(){
   const T_=t();
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
    <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
+  enableDrag($('scene').querySelector('svg'),{
+    pick:(c,r)=>{
+      if(trTab===1)return !kn.done&&kn.pos[0]===c&&kn.pos[1]===r?knMoves():null;
+      if(trTab!==0||pzState.done)return null;
+      const at=pzState.pcs.find(p=>p.c===c&&p.r===r);return at&&at.w?pzTargets(c,r):null;
+    },
+    begin:(c,r)=>{if(trTab===0)trClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)});},
+    el:(c,r)=>$('pcs').querySelector(`.pcg[data-c="${c}"][data-r="${r}"]`),
+    click:(c,r)=>trClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    reject:(c,r)=>trClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    hl:(cc,rr)=>hints?dndRing(cc,rr,TB.x,TB.y,TB.s/8,false):''});
   $('scene').querySelector('svg').addEventListener('click',trClick);
   if(trTab===0)startPuzzle();else if(trTab===1)startKnight(false);else startAldar();
 }
@@ -1145,6 +1249,15 @@ function fillTr(){
   if($('pzShow'))$('pzShow').onclick=()=>{S.show=true;S.msg=T_.showTxt;fillTr();drawPz();};
   if($('pzNext'))$('pzNext').onclick=()=>{pzI++;startPuzzle();};
   wireTr();
+}
+/* ходы выбранной белой фигуры в задаче: по chess.js; если позицию он не принял, true (любая клетка, решает обычная проверка) */
+function pzTargets(c,r){
+  try{
+    const b=Array.from({length:8},()=>Array(8).fill(''));
+    pzState.pcs.forEach(p=>{b[p.r][p.c]=p.w?p.t:p.t.toLowerCase();});
+    const fen=b.map(row=>{let o='',n=0;row.forEach(x=>{if(x){if(n){o+=n;n=0;}o+=x;}else n++;});return o+(n||'');}).join('/')+' w - - 0 1';
+    return new window.Chess(fen).moves({square:'abcdefgh'[c]+(8-r),verbose:true}).map(m=>sq(m.to));
+  }catch(e){return true;}
 }
 function trClick(e){
   const cell=e.target.closest('.gc');if(!cell)return;
@@ -1768,7 +1881,7 @@ const LEG=[
    {pos:'wpe7 wkc1 bkh5',act:'promo',marks:[['e8','ok']],
     t:{ru:'И вот сарбаз дошёл до края! Теперь он может стать ханшей, башней, лучником или Тайбурылом. Только ханом стать нельзя: хан у аула один.',kz:'Міне, сарбаз шетке жетті! Енді ол ханым, мұнара, садақшы немесе Тайбурыл бола алады. Тек хан бола алмайды: ауылдың ханы біреу.'},
     q:{ru:['Почему чаще всего сарбаз становится ханшей?','Потому что ханша самая сильная: она ходит и как башня, и как лучник.'],kz:['Неге сарбаз көбінесе ханым болады?','Өйткені ханым ең күшті: ол мұнарадай да, садақшыдай да жүреді.']}},
-   {pos:'wqe8 wkc1 bkh5',
+   {pos:'wqe8 wkc1 bkh5',done:true,
     t:{ru:'Вот так маленький сарбаз стал ханшей. Поэтому сарбазов зря не отдают: любой из них может однажды дойти до края.',kz:'Осылай кішкентай сарбаз ханымға айналды. Сондықтан сарбаздарды бекер бермейді: кез келгені бір күні шетке жетуі мүмкін.'},
     q:{ru:['Сколько сарбазов у каждого аула?','Восемь! И каждый может стать ханшей.'],kz:['Әр ауылда неше сарбаз бар?','Сегіз! Әрқайсысы ханым бола алады.']}}]},
  {id:'perpetual',icon:'queen',name:{ru:'Вечный шах',kz:'Мәңгі шах'},sub:{ru:'Как одна ханша спасла аул от поражения',kz:'Бір ханым ауылды жеңілістен қалай құтқарды'},
@@ -1864,6 +1977,7 @@ function drawLegBoard(){
   const pg=LSET()[legI].pages[legP],c=TB.s/8;
   let pcs=P_(pg.pos);
   if(pg.act==='promo'&&legPromo){pcs=pcs.filter(p=>p.t!=='P');const [cc,r]=sq('e8');pcs.push({t:PROMO_T[legPromo],w:true,c:cc,r});}
+  if(pg.done&&legPromo){pcs.forEach(p=>{if(p.t==='Q'&&p.w)p.t=PROMO_T[legPromo];});}
   $('pcs').innerHTML=pcs.slice().sort((a,b)=>a.r-b.r).map(p=>pieceArt(p,c)).join('');
   $('hl').innerHTML=(pg.marks||[]).map(([s2,k])=>{const [cc,r]=sq(s2),x=TB.x+cc*c,y=TB.y+r*c;
     if(k==='atk')return `<rect x="${x+2}" y="${y+2}" width="${c-4}" height="${c-4}" rx="4" fill="#E0584A" fill-opacity=".5" stroke="${C.red}" stroke-width="3"/>`;
@@ -1873,12 +1987,15 @@ function drawLegBoard(){
 }
 function renderLegend(){
   const T_=t(),lg=LSET()[legI],pg=lg.pages[legP],N=lg.pages.length,last=legP===N-1,q=pg.q[L];
+  /* последняя страница «Мечты сарбаза» говорит о той фигуре, которую выбрал ребёнок */
+  let tale=pg.t[L];
+  if(pg.done&&legPromo&&legPromo!=='queen'){const pr=PROMO.find(x=>x[0]===legPromo);tale=pr[2][L]+tale.slice(tale.indexOf('.')+1);}
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG()}</div>
    <section class="page paper" aria-live="polite">
     <div class="head">${medal(legI+1)}<div class="meta">${T_.legPage(legP+1,N)}</div><button type="button" class="btn btn-sm closeX" id="legClose">${T_.legBack}</button></div>
     <h1>${lg.name[L]}</h1>
     <div class="who">${T_.says}</div>
-    <div class="tale"><p>${pg.t[L]}</p></div>
+    <div class="tale"><p>${tale}</p></div>
     ${pg.act==='promo'?`<div><p class="note" style="margin-bottom:8px">${T_.promoPick}</p><div class="opts" id="legPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm${legPromo===k?' btn-gold':''}" data-pk="${k}" aria-pressed="${legPromo===k}">${n[L]}</button>`).join('')}</div></div>`:''}
     <div class="ask"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.asks}</b><span class="qtext">${q[0]}</span><br><button type="button" class="reveal" id="rev">${T_.ans}</button><span class="ans" id="ansT" hidden>${q[1]}</span></div></div>
     ${last?`<div class="row"><button type="button" class="btn btn-red" id="legDone">${T_.legDone} ✓</button></div>`:''}
@@ -3202,6 +3319,17 @@ function renderPlay(){
   const T_=t();
   app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG('<g id="evb" pointer-events="none"></g>')}</div>
    <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
+  enableDrag($('scene').querySelector('svg'),{
+    pick:(c,r)=>{
+      if(!window.Chess||!PL||PL.rev||PL.promo||PL.phase!=='play'&&PL.mode==='bot')return null;
+      if(PL.mode==='bot'&&(PL.thinking||PL.g.turn()!==PL.me))return null;
+      const g=PL.g;if(g.isGameOver())return null;
+      const [cc,rr]=plPos(c,r),p=g.get('abcdefgh'[cc]+(8-rr));
+      return p&&p.color===g.turn()?g.moves({square:'abcdefgh'[cc]+(8-rr),verbose:true}).map(m=>{const [mc,mr]=sq(m.to);return plPos(mc,mr);}):null;
+    },
+    begin:(c,r)=>plClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)}),
+    el:(c,r)=>$('pcs').querySelector(`.pcg[data-c="${c}"][data-r="${r}"]`),
+    click:(c,r)=>plClick({target:$('scene').querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)})});
   $('scene').querySelector('svg').addEventListener('click',plClick);
   if(!window.Chess){
     $('tpage').innerHTML=`<h1>${T_.plT}</h1><p class="lead">${T_.plLoad}</p>`;
