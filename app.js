@@ -1026,20 +1026,71 @@ function phaseDone(){
   if(Ls.phases&&lph<Ls.phases.length-1){lph++;startGame(Ls);fillPage();const m=$('msg');if(m)m.textContent=t().phaseOk;}
   else complete(cur);
 }
+/* ---------- после аула: награда → Тайбурыл скачет к следующему аулу → аул загорается → фраза-тизер ---------- */
+Object.assign(T.ru,{openAllL:'Открыть все аулы',openAllD:'Для занятий в центре: все аулы доступны сразу, без прохождения по порядку. Хранится только на этом устройстве.',jRide:n=>`Тайбурыл скачет к аулу «${n}»…`,jOpen:n=>`Открылся аул «${n}»!`,jSkip:'Пропустить',jEnter:'В аул →',jFurther:'Дальше →'});
+Object.assign(T.kz,{openAllL:'Барлық ауылды ашу',openAllD:'Орталықтағы сабақтарға: барлық ауыл бірден ашық, ретімен өтудің қажеті жоқ. Тек осы құрылғыда сақталады.',jRide:n=>`Тайбурыл «${n}» ауылына шауып барады…`,jOpen:n=>`«${n}» ауылы ашылды!`,jSkip:'Өткізіп жіберу',jEnter:'Ауылға →',jFurther:'Әрі қарай →'});
+function segPath(i){
+  const p=STOPS,p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;
+  const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+  return `M${p1[0]},${p1[1]} C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0]},${p2[1]}`;
+}
+const closeOv=()=>{const ov=$('ov');ov.hidden=true;ov.innerHTML='';};
+function journey(i){
+  const T_=t(),nx=i+1,ov=$('ov'),name=nm(nx);
+  ov.innerHTML=`<div class="ovc jny" role="dialog" aria-modal="true" aria-labelledby="jt">
+    <div class="jmap" id="jmap">${mapSVG({lockedIdx:nx,noHorse:true})}</div>
+    <div class="jtxt" aria-live="polite"><b id="jt"></b><span id="jx"></span></div>
+    <div class="row" id="jrow" style="justify-content:center"></div></div>`;
+  ov.hidden=false;
+  const svgEl=$('jmap').querySelector('svg'),dir=STOPS[nx][0]<STOPS[i][0];
+  const horseG=document.createElementNS('http://www.w3.org/2000/svg','g');horseG.setAttribute('pointer-events','none');
+  svgEl.appendChild(horseG);
+  const put=(x,y,fl)=>{horseG.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${(fl==null?dir:fl)?-.5:.5},.5)`);};
+  horseG.innerHTML=horse(TAI,rider());
+  let raf=0,done=false;
+  const finish=()=>{
+    if(done)return;done=true;cancelAnimationFrame(raf);
+    /* аул «загорается»: меняется только его группа на карте, остальная карта не перерисовывается (не дёргается) */
+    const tmp=document.createElement('div');tmp.innerHTML=mapSVG({glow:nx,noHorse:true});
+    const ng=tmp.querySelector(`.stop[data-i="${nx}"]`),og=svgEl.querySelector(`.stop[data-i="${nx}"]`);
+    if(ng&&og)og.replaceWith(ng);
+    put(STOPS[nx][0]+58,STOPS[nx][1]+8,nx>=TOP_ROW);   /* там же, где Тайбурыл стоит на карте */
+    $('jt').textContent=T_.jOpen(name);$('jx').textContent=LESSONS[nx].teaser[L];$('jx').classList.add('on');
+    $('jrow').innerHTML=`<button type="button" class="btn" id="jMap">${T_.toMapBtn}</button><button type="button" class="btn btn-red" id="jGo">${T_.jEnter}</button>`;
+    $('jMap').onclick=()=>{closeOv();view='map';render();};
+    $('jGo').onclick=()=>{closeOv();openLesson(nx);};
+    $('jGo').focus();
+  };
+  $('jt').textContent=T_.jRide(name);
+  if(RM){finish();return;}
+  $('jrow').innerHTML=`<button type="button" class="btn btn-sm" id="jSkip">${T_.jSkip}</button>`;
+  $('jSkip').onclick=finish;$('jSkip').focus();
+  $('jmap').onclick=finish;
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',segPath(i));
+  const len=path.getTotalLength(),D=2600,t0=performance.now();
+  const f=now=>{
+    if(done)return;
+    const k=Math.min(1,(now-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;   /* плавный разгон и торможение */
+    const pt=path.getPointAtLength(len*e);
+    put(pt.x,pt.y+6-Math.abs(Math.sin(k*Math.PI*9))*3*(k<1?1:0));
+    if(k<1)raf=requestAnimationFrame(f);else finish();
+  };
+  put(STOPS[i][0],STOPS[i][1]+6);
+  raf=requestAnimationFrame(f);
+}
 function complete(i){
-  const id=LESSONS[i].id;
-  if(!prog.done.includes(id)){prog.done.push(id);save();}
+  const id=LESSONS[i].id,wasNew=!prog.done.includes(id);
+  if(wasNew){prog.done.push(id);save();}
   step();
-  const T_=t(),last=i===LESSONS.length-1;
+  const T_=t(),nx=i+1<LESSONS.length?i+1:-1,ride=wasNew&&nx>=0&&!isDone(nx);
   const ov=$('ov');
   ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="ovh">${tumarSVG(i,true)}
-    <h2 id="ovh">${T_.hooray}</h2><p><b>${T_.gotT(nm(i))}</b></p><p>${LESSONS[i].outro[L]}</p><p class="why">${T_.tumWhy}</p>${feelHTML('done')}
+    <h2 id="ovh">${T_.hooray}</h2><p><b>${T_.gotT(nm(i))}</b></p><p class="hero"><small>${T_.says}</small>${LESSONS[i].outro[L]}</p>${feelHTML('done')}
     <div class="row" style="justify-content:center;margin-top:6px"><button type="button" class="btn" id="ovMap">${T_.toMapBtn}</button>
-    ${last?'':`<button type="button" class="btn btn-red" id="ovNext">${T_.nextBtn} →</button>`}</div></div>`;
+    ${nx<0?'':ride?`<button type="button" class="btn btn-red" id="ovNext">${T_.jFurther}</button>`:`<button type="button" class="btn btn-red" id="ovNext">${T_.nextBtn} →</button>`}</div></div>`;
   ov.hidden=false;
-  const close=()=>{ov.hidden=true;ov.innerHTML='';};
-  $('ovMap').onclick=()=>{close();view='map';render();};
-  if($('ovNext')){$('ovNext').onclick=()=>{close();openLesson(i+1);};$('ovNext').focus();} else $('ovMap').focus();
+  $('ovMap').onclick=()=>{closeOv();view='map';render();};
+  if($('ovNext')){$('ovNext').onclick=()=>{if(ride)journey(i);else{closeOv();openLesson(nx);}};$('ovNext').focus();} else $('ovMap').focus();
 }
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov'){$('ov').hidden=true;$('ov').innerHTML='';if(view==='lesson')view='map';else if(view==='alesson')view='amap';render();}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden){$('ov').hidden=true;$('ov').innerHTML='';if(view==='lesson')view='map';else if(view==='alesson')view='amap';render();}});
@@ -1071,7 +1122,7 @@ function renderTeacher(){
   const T_=t();
   let body='';
   if(tTab===0){
-    body=`<p class="lead">${T_.progLead}</p><p class="note" style="max-width:75ch">${T_.orderWhy}</p>
+    body=`<div class="box" style="max-width:75ch"><button type="button" class="toggle" id="openAllT" aria-pressed="${openAll}"><i></i>${T_.openAllL}</button><p class="note" style="margin:6px 0 0">${T_.openAllD}</p></div><p class="lead">${T_.progLead}</p><p class="note" style="max-width:75ch">${T_.orderWhy}</p>
      <div class="flow">${T_.flow.map(f=>`<div><b>${f[0]} <small style="font-size:.5em">${f[1]}</small></b><span>${f[2]}</span></div>`).join('')}</div>
      <div class="pgrid">${LESSONS.map((l,i)=>{const k=l.kind;
        return `<div class="pcard"><svg viewBox="-40 -60 80 80" aria-hidden="true">${art(k,0,14,k==='story'||k==='board'?.5:k==='knight'?.55:k==='queen'?.33:.42)}</svg>
@@ -1088,6 +1139,7 @@ function renderTeacher(){
    <div class="tabs" role="tablist">${T_.tTabs.map((x,i)=>`<button type="button" role="tab" data-t="${i}" ${i===tTab?'aria-current="true" aria-selected="true"':'aria-selected="false"'}>${x}</button>`).join('')}</div>
    ${body}</div>`;
   app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tTab=+b.dataset.t;renderTeacher();}};
+  if($('openAllT'))$('openAllT').onclick=()=>{openAll=!openAll;try{localStorage.setItem('tb-openall',openAll?'1':'0');}catch(e){}renderTeacher();};
   if($('reset'))$('reset').onclick=()=>{prog={done:[]};try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}path=0;savePath();$('resetMsg').textContent=T_.resetDone;};
 }
 

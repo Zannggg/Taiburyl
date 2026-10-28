@@ -430,3 +430,24 @@ button.pzn,.pzn,.nav .navhome,.closeX,.feel button,.toggle,.snd,.lang button{min
 .flashsq{animation:flashsq .6s ease-in-out infinite alternate}
 @keyframes flashsq{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){.flashsq{animation:none}}
+
+/* награда и путь к следующему аулу */
+.ovc .hero{font-style:italic;max-width:34ch;margin-inline:auto}
+.ovc .hero small{display:block;font-style:normal;font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.ovc.jny{max-width:600px}
+.jny .jmap{width:100%;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid var(--ink)}
+.jny .jmap svg{display:block;width:100%;height:auto;box-shadow:none;border-radius:0}
+.jny .jtxt{min-height:9.4rem;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:flex-start}
+.jny .jtxt b{font-family:var(--display);font-weight:400;font-size:1.35rem;line-height:1.2;color:var(--felt-deep)}
+.jny .jtxt span{font-size:1.02rem;max-width:40ch;opacity:0;transition:opacity .5s ease-out}
+.jny .jtxt span.on{opacity:1}
+.jny #jrow{min-height:48px;align-items:center}
+.ignite{transform-box:fill-box;transform-origin:center;animation:ignite 1.2s ease-out 1}
+@keyframes ignite{0%{opacity:0;transform:scale(.5)}35%{opacity:.9}100%{opacity:0;transform:scale(1.9)}}
+.stop.glow .disc{animation:lit 1.2s ease-out 1}
+@keyframes lit{0%{filter:grayscale(1) brightness(1)}100%{filter:none}}
+.stop.gated{cursor:not-allowed}
+.stop.gated:hover .disc{filter:none}
+.lessons .gated{opacity:.62;background:rgba(220,216,208,.5)}
+.lessons .gated .n{background:#CFCBC4;border-color:#8E8A84;color:#5b5750}
+@media (prefers-reduced-motion: reduce){.ignite,.stop.glow .disc{animation:none}.jny .jtxt span{transition:none}}
