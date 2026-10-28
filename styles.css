@@ -423,3 +423,10 @@ button.pzn,.pzn,.nav .navhome,.closeX,.feel button,.toggle,.snd,.lang button{min
 .rvtab td{font-variant-numeric:tabular-nums}
 [data-d][aria-pressed="true"]{background:var(--gold);box-shadow:0 0 0 3px var(--felt-deep)}
 .page>*{flex-shrink:0}
+
+/* названия клеток в тексте — кнопки, подсвечивающие клетку на доске */
+.sqref{font:inherit;font-weight:900;color:var(--felt-deep);background:#FFF1CF;border:1.5px solid var(--gold);border-radius:7px;padding:0 .32em;margin:0 .05em;cursor:pointer;line-height:1.25;text-decoration:underline dotted;text-underline-offset:3px}
+.sqref:hover{background:var(--gold-l)}
+.flashsq{animation:flashsq .6s ease-in-out infinite alternate}
+@keyframes flashsq{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.flashsq{animation:none}}

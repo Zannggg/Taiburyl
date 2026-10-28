@@ -1223,20 +1223,40 @@ const dndRing=(cc,rr,x0,y0,c,cap)=>{const x=x0+cc*c+c/2,y=y0+rr*c+c/2;
 /* координаты доски: буквы a–h снизу, цифры 1–8 слева, прямо на деревянной рамке (не мешают фигурам).
    При развороте доски (чёрные снизу) подписи идут в обратную сторону */
 const BPAD=20;
+/* рамка влезает в окно 16…434 (по вертикали) и 16…784, поэтому слева и снизу под подписи 20 и 16, сверху и справа — узкий край */
 function coordsHTML(flip){
   const c=TB.s/8;let s='';
   for(let i=0;i<8;i++){
-    s+=`<text x="${TB.x+i*c+c/2}" y="${TB.y+TB.s+BPAD/2+6}" text-anchor="middle">${'abcdefgh'[flip?7-i:i]}</text>`;
+    s+=`<text x="${TB.x+i*c+c/2}" y="${TB.y+TB.s+12.5}" text-anchor="middle">${'abcdefgh'[flip?7-i:i]}</text>`;
     s+=`<text x="${TB.x-BPAD/2}" y="${TB.y+i*c+c/2+6}" text-anchor="middle">${flip?i+1:8-i}</text>`;
   }
   return s;
 }
 function setFlip(flip){const g=$('crd');if(g&&g.dataset.f!==(flip?'1':'0')){g.dataset.f=flip?'1':'0';g.innerHTML=coordsHTML(flip);}}
+/* названия клеток в тексте (g1, e5…) становятся кнопками: нажал — клетка на доске подсвечивается */
+const SQ_RE=/(?<![A-Za-z0-9])([a-h][1-8])(?![A-Za-z0-9])/g;
+const sqText=h=>String(h==null?'':h).split(/(<[^>]+>)/).map(x=>x[0]==='<'?x:x.replace(SQ_RE,'<button type="button" class="sqref" data-sq="$1">$1</button>')).join('');
+let flashT=0;
+function flashSq(list){
+  const sv=$('scene')&&$('scene').querySelector('svg'),crd=$('crd');if(!sv||!crd)return;
+  const flip=crd.dataset.f==='1',c=TB.s/8;
+  const old=$('flash');if(old)old.remove();
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='flash';g.setAttribute('pointer-events','none');
+  g.innerHTML=list.map(q=>{let [cc,rr]=sq(q);if(flip){cc=7-cc;rr=7-rr;}
+    return `<rect class="flashsq" x="${TB.x+cc*c+1.5}" y="${TB.y+rr*c+1.5}" width="${c-3}" height="${c-3}" rx="5" fill="${C.goldL}" fill-opacity=".5" stroke="${C.red}" stroke-width="4"/>`;}).join('');
+  sv.appendChild(g);
+  clearTimeout(flashT);flashT=setTimeout(()=>{const f=$('flash');if(f)f.remove();},3600);
+  const r=$('scene').getBoundingClientRect();
+  if(r.top<0||r.bottom>window.innerHeight*.6)$('scene').scrollIntoView({block:'start',behavior:RM?'auto':'smooth'});
+}
+/* подсказка с названием клетки сама подсвечивает её */
+const flashIn=txt=>{const m=String(txt||'').match(SQ_RE);if(m)flashSq([...new Set(m)]);};
+app.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.sqref');if(b)flashSq([b.dataset.sq]);});
 function boardSVG(extra){
   const c=TB.s/8;let s=land('day')+cloud(130,64,.6);
   s+=G(150,432,1.25,person(KOB));
-  s+=`<rect x="${TB.x-BPAD}" y="${TB.y-BPAD}" width="${TB.s+BPAD*2}" height="${TB.s+BPAD*2}" rx="10" fill="${C.wood}" ${SW(3)}/>`;
-  s+=`<g id="crd" data-f="0" pointer-events="none" font-family="Nunito, sans-serif" font-weight="900" font-size="17" fill="#FFF1CF">${coordsHTML(false)}</g>`;
+  s+=`<rect x="${TB.x-BPAD}" y="${TB.y-12}" width="${TB.s+BPAD+4}" height="${TB.s+28}" rx="8" fill="${C.wood}" ${SW(3)}/>`;
+  s+=`<g id="crd" data-f="0" pointer-events="none" font-family="Nunito, sans-serif" font-weight="900" font-size="16" fill="#FFF1CF">${coordsHTML(false)}</g>`;
   for(let r=0;r<8;r++)for(let cc=0;cc<8;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${TB.x+cc*c}" y="${TB.y+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
   s+=`<g id="hl" pointer-events="none"></g><g id="pcs" pointer-events="none"></g><g id="fx2" pointer-events="none"></g>`+(extra||'');
   return svg(s,t().trTitle,'376 14 424 424');
@@ -1304,13 +1324,13 @@ function fillTr(){
    <div class="row" style="gap:10px"><span class="chip">${T_.grp[z.g||'mate']}</span><span class="chip">${T_.lvTag[z.lv||0]}</span></div>
    <h2 style="font-size:1.7rem">${pzI+1}. ${z.name[L]}</h2>
    <div class="who">${T_.says}</div>
-   <div class="tale" style="font-size:1.12rem"><p>${z.say[L]}</p></div>${isDone(CHECK_I)||z.g==='win'||z.g==='fork'?'':`<div class="row" style="gap:8px"><span class="note" style="flex:1 1 220px">${T_.needCheck}</span><button type="button" class="btn btn-sm btn-gold" id="toCheck">${T_.openCheck}</button></div>`}
-   <div class="msg" id="msg">${S.msg}</div>${S.done?`<p class="lead">${z.why[L]}</p>${feelHTML('done')}`:''}
+   <div class="tale" style="font-size:1.12rem"><p>${sqText(z.say[L])}</p></div>${isDone(CHECK_I)||z.g==='win'||z.g==='fork'?'':`<div class="row" style="gap:8px"><span class="note" style="flex:1 1 220px">${T_.needCheck}</span><button type="button" class="btn btn-sm btn-gold" id="toCheck">${T_.openCheck}</button></div>`}
+   <div class="msg" id="msg">${sqText(S.msg)}</div>${S.done?`<p class="lead">${sqText(z.why[L])}</p>${feelHTML('done')}`:''}
    <div class="row"><button type="button" class="btn btn-sm" id="pzHint">💡 ${T_.hint}</button><button type="button" class="btn btn-sm" id="pzAgain">↺ ${T_.again}</button>${S.miss>=2&&!S.done&&!S.show?`<button type="button" class="btn btn-sm btn-gold" id="pzShow">${T_.showMove}</button>`:''}
    ${pzI<PUZ.length-1?`<button type="button" class="btn btn-red btn-sm" id="pzNext">${T_.next}</button>`:''}</div>
    ${teamBar()}`;
   $('tpage').querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{pzI=+b.dataset.pz;startPuzzle();});
-  $('pzHint').onclick=()=>{S.hint=true;S.msg=T_.hintTxt(PNAME[z.hp][L]);fillTr();drawPz();};
+  $('pzHint').onclick=()=>{S.hint=true;S.msg=T_.hintTxt(PNAME[z.hp][L]);fillTr();drawPz();flashIn(S.msg);};
   $('pzAgain').onclick=()=>startPuzzle();
   if($('toCheck'))$('toCheck').onclick=()=>openLesson(CHECK_I);
   if($('pzShow'))$('pzShow').onclick=()=>{S.show=true;S.msg=T_.showTxt;fillTr();drawPz();};
@@ -2061,9 +2081,9 @@ function renderLegend(){
     <div class="head">${medal(legI+1)}<div class="meta">${T_.legPage(legP+1,N)}</div><button type="button" class="btn btn-sm closeX" id="legClose">${T_.legBack}</button></div>
     <h1>${lg.name[L]}</h1>
     <div class="who">${T_.says}</div>
-    <div class="tale"><p>${tale}</p></div>
+    <div class="tale"><p>${sqText(tale)}</p></div>
     ${pg.act==='promo'?`<div><p class="note" style="margin-bottom:8px">${T_.promoPick}</p><div class="opts" id="legPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm${legPromo===k?' btn-gold':''}" data-pk="${k}" aria-pressed="${legPromo===k}">${n[L]}</button>`).join('')}</div></div>`:''}
-    <div class="ask"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.asks}</b><span class="qtext">${q[0]}</span><br><button type="button" class="reveal" id="rev">${T_.ans}</button><span class="ans" id="ansT" hidden>${q[1]}</span></div></div>
+    <div class="ask"><svg viewBox="0 0 104 86" aria-hidden="true">${mini}</svg><div><b>${T_.asks}</b><span class="qtext">${sqText(q[0])}</span><br><button type="button" class="reveal" id="rev">${T_.ans}</button><span class="ans" id="ansT" hidden>${sqText(q[1])}</span></div></div>
     ${last?`<div class="row"><button type="button" class="btn btn-red" id="legDone">${T_.legDone} ✓</button></div>`:''}
     ${lg.src?`<p class="note">${T_.srcL} ${lg.src[L]}</p>`:''}
     <nav class="pager"><button type="button" class="btn" id="lPrev" ${legP===0?'disabled':''}>${T_.prev}</button>
@@ -3437,12 +3457,12 @@ function auFill(){
   const pager=`<nav class="pager"><button type="button" class="btn" id="toMap">${T_.toMap}</button>${cur<n-1&&canOpen(cur+1)?`<button type="button" class="btn" id="nextL">${T_.next}</button>`:''}</nav>`;
   let body='';
   if(au.step===0){
-    body=`<div class="who">${T_.says}</div><div class="tale">${D.tale[L].map(p=>`<p>${p}</p>`).join('')}</div>
+    body=`<div class="who">${T_.says}</div><div class="tale">${D.tale[L].map(p=>`<p>${sqText(p)}</p>`).join('')}</div>
       <div class="row"><button type="button" class="btn btn-red" data-go="1">${T_.nextP}</button></div>`;
   }else if(au.step===1){
     const N=D.cards.length,k=D.cards[au.card],last=au.card===N-1;
     body=`<div class="meta" style="font-weight:800">${D.cardOf?D.cardOf[L](au.card+1,N):T_.auCardOf(au.card+1,N)}</div><h2 style="font-size:1.7rem">${k.t[L]}</h2>
-      <div class="tale">${k.p[L].map(p=>`<p>${p}</p>`).join('')}</div>
+      <div class="tale">${k.p[L].map(p=>`<p>${sqText(p)}</p>`).join('')}</div>
       ${last?`<div class="row"><button type="button" class="btn btn-red" data-go="2">${T_.auTasksGo}</button></div>`:''}
       <nav class="pager" style="margin-top:6px"><button type="button" class="btn" id="cPrev" ${au.card===0?'disabled':''}>${T_.prev}</button>
        <div class="dots">${D.cards.map((_,i)=>`<button type="button" class="dot" aria-label="${i+1}" ${i===au.card?'aria-current="true"':''} data-c="${i}"></button>`).join('')}</div>
@@ -3455,10 +3475,10 @@ function auFill(){
     body=`<div class="meta" style="font-weight:800">${T_.auSolved(done,N)}</div>${rows}
       <div class="row" style="gap:10px"><span class="chip">${g.name[L]}</span><span class="chip">${T_.lvTag[z.lv]}</span><span class="chip">${T_.auTaskOf(au.ti+1,N)}</span></div>
       <h2 style="font-size:1.7rem">${au.ti+1}. ${z.name[L]}</h2>
-      <div class="who">${T_.says}</div><div class="tale" style="font-size:1.12rem"><p>${z.say[L]}</p></div>
+      <div class="who">${T_.says}</div><div class="tale" style="font-size:1.12rem"><p>${sqText(z.say[L])}</p></div>
       ${z.k==='quiz'?`<div class="opts" id="qOpts">${z.opts[L].map((o,i)=>`<button type="button" class="btn${S.qok&&i===z.a?' ok':''}" data-q="${i}">${o}</button>`).join('')}</div>`:''}
-      <div class="msg" id="msg">${S.promo?auPromoHTML():S.msg}</div>
-      ${S.done?`<p class="lead">${z.why[L]}</p>${feelHTML('done')}`:''}
+      <div class="msg" id="msg">${S.promo?auPromoHTML():sqText(S.msg)}</div>
+      ${S.done?`<p class="lead">${sqText(z.why[L])}</p>${feelHTML('done')}`:''}
       ${S.done&&all&&!isDone(cur)?`<div class="row"><b>${T_.auAll}</b><button type="button" class="btn btn-red" id="auTum">${T_.takeTumar} →</button></div>`:''}
       <div class="row">${z.k==='quiz'?'':`<button type="button" class="btn btn-sm" id="auHint">💡 ${T_.hint}</button>`}<button type="button" class="btn btn-sm" id="auAgain">↺ ${T_.again}</button>
        ${S.miss>=2&&!S.done&&!S.show&&z.k!=='quiz'?`<button type="button" class="btn btn-sm btn-gold" id="auShow">${T_.showMove}</button>`:''}
@@ -3480,7 +3500,7 @@ function auFill(){
   if($('cNext'))$('cNext').onclick=()=>{au.card++;auFill();auDraw();};
   if(au.step===2){
     const S=au.S,z=S.z;
-    if($('auHint'))$('auHint').onclick=()=>{S.hint=true;if(au.board){S.msg=z.hint[L];auFill();auDraw();return;}const pc=au.ch.get((S.ph===0?z.ok:S.fin)[0].slice(0,2));S.msg=T_.hintTxt(PNAME[pc.type.toUpperCase()][L]);auFill();auDraw();};
+    if($('auHint'))$('auHint').onclick=()=>{S.hint=true;if(au.board){S.msg=z.hint[L];auFill();auDraw();flashIn(S.msg);return;}const pc=au.ch.get((S.ph===0?z.ok:S.fin)[0].slice(0,2));S.msg=T_.hintTxt(PNAME[pc.type.toUpperCase()][L]);auFill();auDraw();};
     $('auAgain').onclick=()=>{clearTimers();auStart(au.ti);auFill();auDraw();};
     if($('auShow'))$('auShow').onclick=()=>{S.show=true;S.msg=au.board?T_.auShowSq:T_.showTxt;auFill();auDraw();};
     if($('auNext'))$('auNext').onclick=()=>{clearTimers();auStart(au.ti+1);auFill();auDraw();};
@@ -4150,7 +4170,7 @@ function revShow(T_,R,tp){
   const s=R.slides[R.i],n=R.slides.length;
   const leg=s.arrows.length?`<p class="note" style="margin:0">${s.arrows.length>1?T_.rvLegend:T_.rvLegendG}</p>`:'';
   const acc=s.acc?`<p class="note" style="margin:0"><b>${T_.rvAcc}: ${rvPct(rvSideAcc(R,R.side))}</b> · ${T_.rvBest}: ${R.items.filter(i=>i.color===R.side&&i.cat==='best').length}</p>`:'';
-  tp.innerHTML=revHead(T_,T_.rvCoachN[coachId])+`<div class="coach"><div class="cfig">${coachFig(coachId)}</div><div class="cbub" aria-live="polite">${s.t.map(o=>o[L]).join(' ')}</div></div>${acc}${leg}
+  tp.innerHTML=revHead(T_,T_.rvCoachN[coachId])+`<div class="coach"><div class="cfig">${coachFig(coachId)}</div><div class="cbub" aria-live="polite">${sqText(s.t.map(o=>o[L]).join(' '))}</div></div>${acc}${leg}
    <div class="row" style="align-items:center"><button type="button" class="btn btn-sm rvnav" id="rvP" aria-label="${T_.rvPrev}" ${R.i?'':'disabled'}>←</button><b class="tally">${R.i+1}/${n}</b><button type="button" class="btn btn-sm rvnav" id="rvN" aria-label="${T_.rvNext}" ${R.i<n-1?'':'disabled'}>→</button></div>
    <div class="row"><button type="button" class="btn btn-gold" id="rvAll">${T_.rvAll}</button><button type="button" class="btn btn-sm btn-red" id="rvX">${T_.rvClose}</button></div>`;
   $('rvP').onclick=()=>revStep(-1);$('rvN').onclick=()=>revStep(1);
