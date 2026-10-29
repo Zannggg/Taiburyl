@@ -364,6 +364,19 @@ test('сброс пароля админом: временный пароль р
   assert.equal((await d.post('/api/auth/login', { email, password: temp })).status, 200);
 });
 
+test('сброс пароля без Wrangler (--sql): SQL для D1 Console даёт рабочий временный пароль', async () => {
+  const email = uniqueEmail('resetsql');
+  const c = client();
+  await register(c, 'parent', email);
+  const out = execFileSync('node', ['scripts/reset_password.js', email, '--sql'], { cwd: ROOT, encoding: 'utf8' });
+  const temp = /:\s+([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})/.exec(out)[1];
+  const sql = out.split('\n').filter((l) => /^(DELETE|UPDATE) /.test(l)).join('\n');
+  assert.equal(sql.split('\n').length, 2);
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'taiburyl', '--local', '--persist-to', STATE, '--command', sql], { cwd: ROOT, stdio: 'pipe' });
+  assert.equal((await c.get('/api/auth/me')).status, 401);
+  assert.equal((await client().post('/api/auth/login', { email, password: temp })).status, 200);
+});
+
 test('экспорт: все таблицы, данные на месте, детей без лишних полей', async () => {
   const c = client();
   const { email } = await register(c, 'parent');
