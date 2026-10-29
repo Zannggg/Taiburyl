@@ -161,3 +161,4 @@ sh deploy.sh && npm run dev   # сайт + API на http://localhost:8788
 - **`INTERNAL` на всех `/api` запросах** — нет привязки `DB`, нулевой ID в `wrangler.toml` или не применены миграции.
 - **Сборка падает на `sh deploy.sh`** — смотрите лог: обычно нет одной из папок (`fonts`, `audio`) или файла из списка.
 - **Вход не работает на `http://`** — cookie помечена `Secure`; на `https://` и `localhost` работает.
+
