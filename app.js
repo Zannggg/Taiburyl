@@ -10,6 +10,10 @@ const G=(x,y,s,inner,flip,rot)=>`<g transform="translate(${x},${y})${rot?` rotat
 const SW=w=>`stroke="${C.ink}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 const as=(a,b)=>Object.assign({},a,b);
 let L='kz';
+/* LS — хранилище прогресса. У гостя это обычный localStorage. Когда выбран ребёнок (auth.js), ov подменяет его,
+   а RELOAD перечитывает всё состояние из нового источника. Остальные ключи (tb-lang, tb-hints, tb-sound…) идут прямо в localStorage. */
+const LS={ov:null,getItem(k){return this.ov?this.ov.get(k):localStorage.getItem(k);},setItem(k,v){if(this.ov)this.ov.set(k,v);else localStorage.setItem(k,v);}};
+const RELOAD=[];
 
 /* ================= drawing kit ================= */
 const DEFS=`<defs>
@@ -596,10 +600,10 @@ const T={
 /* ================= state ================= */
 let view='map', cur=0, tTab=0, hints=true, prog={done:[]};
 try{const s=localStorage.getItem('tb-lang');if(s==='kz'||s==='ru')L=s;}catch(e){}
-try{const p=JSON.parse(localStorage.getItem('tb-prog')||'null');if(p&&Array.isArray(p.done)){const ok=new Set(LESSONS.map(l=>l.id));prog={done:[...new Set(p.done.filter(x=>typeof x==='string'&&ok.has(x)))]};}}catch(e){}
+const loadProg=()=>{prog={done:[]};try{const p=JSON.parse(LS.getItem('tb-prog')||'null');if(p&&Array.isArray(p.done)){const ok=new Set(LESSONS.map(l=>l.id));prog={done:[...new Set(p.done.filter(x=>typeof x==='string'&&ok.has(x)))]};}}catch(e){}};RELOAD.push(loadProg);loadProg();
 try{const h=localStorage.getItem('tb-hints');if(h==='0')hints=false;}catch(e){}
 const h0=(location.hash||'').slice(1);if(h0==='teacher')view='teacher';else if(h0==='tumar')view='tumar';else if(h0==='trial')view='trials';else if(h0==='aldar')view='aldar';
-const save=()=>{touchStreak();try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
+const save=()=>{touchStreak();try{LS.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
 const isDone=i=>prog.done.includes(LESSONS[i].id);
 const nextIdx=()=>{const i=LESSONS.findIndex((_,k)=>!isDone(k));return i<0?null:i;};
 /* аулы открываются по очереди: аул открыт, если пройден предыдущий. Тот, у кого уже есть пройденные аулы, ничего не теряет:
@@ -650,12 +654,12 @@ function render(){
   $('tagline').textContent=T_.tag;
   $('foot').textContent=T_.foot;
   $('lkz').setAttribute('aria-pressed',L==='kz');$('lru').setAttribute('aria-pressed',L==='ru');
-  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['home','korkyt','ktale','tasks','parent'].includes(view))setMode('chess');
+  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['home','korkyt','ktale','tasks','parent','adult','group'].includes(view))setMode('chess');
   const sel={lesson:'map',legend:'legends',alesson:'amap',trials:'tasks',aldar:'tasks'}[view]||view;
   $('nav').innerHTML=navItems(T_).map(([k,l,ic])=>k==='home'?`<button type="button" data-v="home" class="navhome" aria-label="${l}" title="${l}">${ic}</button>`:`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ic}${l}</button>`).join('');
-  $('nav').hidden=view==='home'||view==='parent';
+  $('nav').hidden=view==='home'||view==='parent'||view==='adult'||view==='group';
   ({home:renderHome,map:renderMap,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
-    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay}[view]||renderTeacher)();
+    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app)}[view]||renderTeacher)();
 }
 
 /* ---------- map ---------- */
@@ -1140,7 +1144,7 @@ function renderTeacher(){
    ${body}</div>`;
   app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tTab=+b.dataset.t;renderTeacher();}};
   if($('openAllT'))$('openAllT').onclick=()=>{openAll=!openAll;try{localStorage.setItem('tb-openall',openAll?'1':'0');}catch(e){}renderTeacher();};
-  if($('reset'))$('reset').onclick=()=>{prog={done:[]};try{localStorage.setItem('tb-prog',JSON.stringify(prog));}catch(e){}path=0;savePath();$('resetMsg').textContent=T_.resetDone;};
+  if($('reset'))$('reset').onclick=()=>{prog={done:[]};try{LS.setItem('tb-prog',JSON.stringify(prog));}catch(e){}path=0;savePath();$('resetMsg').textContent=T_.resetDone;};
 }
 
 /* ================= trials (3–4 grade) ================= */
@@ -1517,15 +1521,15 @@ Object.assign(T.kz,{
 /* --- Путь батыра --- */
 const RANKS=[[0,'Бала'],[3,'Сарбаз'],[8,'Жігіт'],[15,'Батыр'],[25,'Ер батыр'],[40,'Қаһарман']];
 let path=0;
-try{const n=parseInt(localStorage.getItem('tb-path')||'0',10);if(Number.isInteger(n)&&n>=0&&n<100000)path=n;}catch(e){}
-const savePath=()=>{try{localStorage.setItem('tb-path',String(path));}catch(e){}};
+const loadPath=()=>{path=0;try{const n=parseInt(LS.getItem('tb-path')||'0',10);if(Number.isInteger(n)&&n>=0&&n<100000)path=n;}catch(e){}};RELOAD.push(loadPath);loadPath();
+const savePath=()=>{try{LS.setItem('tb-path',String(path));}catch(e){}};
 const rankIdx=n=>{let k=0;RANKS.forEach(([v],i)=>{if(n>=v)k=i;});return k;};
 const toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.appendChild(toastEl);
 let toastT=null;
 function toast(msg){if(streakNote){msg=msg?msg+' · '+streakNote:streakNote;streakNote='';}toastEl.textContent=msg;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),2600);}
 /* ================= стрик: дни подряд, ключ tb-streak (только дата устройства и число) ================= */
 let streak={last:'',n:0},streakNote='';
-try{const o=JSON.parse(localStorage.getItem('tb-streak')||'null');if(o&&/^\d{4}-\d{2}-\d{2}$/.test(o.last)&&Number.isInteger(o.n)&&o.n>0&&o.n<100000)streak={last:o.last,n:o.n};}catch(e){}
+const loadStreak=()=>{streak={last:'',n:0};try{const o=JSON.parse(LS.getItem('tb-streak')||'null');if(o&&/^\d{4}-\d{2}-\d{2}$/.test(o.last)&&Number.isInteger(o.n)&&o.n>0&&o.n<100000)streak={last:o.last,n:o.n};}catch(e){}};RELOAD.push(loadStreak);loadStreak();
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayNum=k=>{const p=k.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])/864e5;};
 /* сколько дней серии показывать сейчас: пропущенный день обнуляет показ, но не пишет в хранилище */
@@ -1537,7 +1541,7 @@ function touchStreak(){
   else if(diff===1)streak.n++;
   else if(diff>1){streakNote=t().streakNew;streak.n=1;}
   streak.last=today;
-  try{localStorage.setItem('tb-streak',JSON.stringify(streak));}catch(e){}
+  try{LS.setItem('tb-streak',JSON.stringify(streak));}catch(e){}
   syncStreak();
   if(streakNote)setTimeout(()=>{if(streakNote)toast('');},0);
 }
@@ -1976,7 +1980,8 @@ function renderHome(){
      <div class="hbody"><span class="chip">${T_.hAge}</span><h2>${T_.hAldT}</h2><p>${T_.hAldD}</p><button type="button" class="btn btn-red" data-m="aldar">${T_.hGo} →</button></div></article>
     <article class="hcard"><div class="hscene">${svg(homeTasksSVG(),T_.hTasksT)}</div>
      <div class="hbody"><span class="chip">${T_.hTasksAge}</span><h2>${T_.hTasksT}</h2><p>${T_.hTasksD}</p><button type="button" class="btn btn-red" data-m="tasks">${T_.hGo} →</button></div></article>
-   </div></div>`;
+   </div><div id="authHome"></div></div>`;
+  if(window.TBAuth)TBAuth.mountHome($('authHome'));
   $('toKor').onclick=()=>{view='korkyt';render();window.scrollTo({top:0});};
   app.querySelector('.home-cards').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(m==='tasks')view='tasks';else{setMode(m);view=m==='aldar'?'amap':'map';}render();window.scrollTo({top:0});};
 }
@@ -2097,8 +2102,8 @@ const HLEG=[
 let legSet=0;
 const LSET=()=>legSet?HLEG:LEG;
 let legI=0,legP=0,legPromo=null; const legDone=new Set();
-try{const a=JSON.parse(localStorage.getItem('tb-leg')||'[]');if(Array.isArray(a))a.forEach(x=>{if(LEG.some(l=>l.id===x)||HLEG.some(l=>l.id===x))legDone.add(x);});}catch(e){}
-const saveLeg=()=>{touchStreak();try{localStorage.setItem('tb-leg',JSON.stringify([...legDone]));}catch(e){}};
+const loadLeg=()=>{legDone.clear();try{const a=JSON.parse(LS.getItem('tb-leg')||'[]');if(Array.isArray(a))a.forEach(x=>{if(LEG.some(l=>l.id===x)||HLEG.some(l=>l.id===x))legDone.add(x);});}catch(e){}};RELOAD.push(loadLeg);loadLeg();
+const saveLeg=()=>{touchStreak();try{LS.setItem('tb-leg',JSON.stringify([...legDone]));}catch(e){}};
 const PROMO_T={queen:'Q',rook:'R',bishop:'B',knight:'N'};
 function renderLegends(){
   const T_=t();
@@ -2201,8 +2206,8 @@ const ALES=[
 ];
 let alc=0,alStep=0,alPage=0,alTask=0,alS={ok:false,msg:'',hint:false};
 const aprog=new Set();
-try{const a=JSON.parse(localStorage.getItem('tb-aprog')||'[]');if(Array.isArray(a))a.forEach(x=>{if(ALES.some(l=>l.id===x))aprog.add(x);});}catch(e){}
-const saveAprog=()=>{touchStreak();try{localStorage.setItem('tb-aprog',JSON.stringify([...aprog]));}catch(e){}};
+const loadAprog=()=>{aprog.clear();try{const a=JSON.parse(LS.getItem('tb-aprog')||'[]');if(Array.isArray(a))a.forEach(x=>{if(ALES.some(l=>l.id===x))aprog.add(x);});}catch(e){}};RELOAD.push(loadAprog);loadAprog();
+const saveAprog=()=>{touchStreak();try{LS.setItem('tb-aprog',JSON.stringify([...aprog]));}catch(e){}};
 const aNext=()=>{const i=ALES.findIndex(l=>!aprog.has(l.id));return i<0?null:i;};
 function amapSVG(){
   let s=land('day')+sun(700,70,26)+cloud(120,70,.7)+cloud(560,54,.5);
@@ -2879,8 +2884,8 @@ const KOR=[
   ]}
 ];
 let korI=0,korP=0; const korDone=new Set();
-try{const a=JSON.parse(localStorage.getItem('tb-kor')||'[]');if(Array.isArray(a))a.forEach(x=>{if(KOR.some(k=>k.id===x))korDone.add(x);});}catch(e){}
-const saveKor=()=>{touchStreak();try{localStorage.setItem('tb-kor',JSON.stringify([...korDone]));}catch(e){}};
+const loadKor=()=>{korDone.clear();try{const a=JSON.parse(LS.getItem('tb-kor')||'[]');if(Array.isArray(a))a.forEach(x=>{if(KOR.some(k=>k.id===x))korDone.add(x);});}catch(e){}};RELOAD.push(loadKor);loadKor();
+const saveKor=()=>{touchStreak();try{LS.setItem('tb-kor',JSON.stringify([...korDone]));}catch(e){}};
 function korIcon(k){
   if(k==='korkyt')return `<svg viewBox="-46 -175 108 180" aria-hidden="true">${korkytFig()}</svg>`;
   if(k==='kob')return `<svg viewBox="-62 -128 124 132" aria-hidden="true">${horse(TAI,rider())}</svg>`;
@@ -3119,8 +3124,8 @@ const PUZ4=[{"id":"f9","g":"fork","lv":1,"pcs":"bqd8 bkh8 bpg7 bph7 wne5 wpf2 wp
 PUZ2.concat(PUZ3,PUZ4).forEach(z=>PUZ.push(Object.assign({},z,{pcs:P_(z.pcs)})));
 {const ord={mate:0,win:1,fork:2,save:3};const tmp=PUZ.slice().sort((a,b)=>ord[a.g]-ord[b.g]||a.lv-b.lv);PUZ.length=0;tmp.forEach(z=>PUZ.push(z));}
 const puzOk=z=>({win:t().okWin,fork:t().okFork,save:t().okSave}[z.g]||t().mate);
-try{const a=JSON.parse(localStorage.getItem('tb-pz')||'[]');if(Array.isArray(a))a.forEach(id=>{const i=PUZ.findIndex(z=>z.id===id);if(i>=0)pzDone.add(i);});}catch(e){}
-const savePz=()=>{touchStreak();try{localStorage.setItem('tb-pz',JSON.stringify([...pzDone].map(i=>PUZ[i].id)));}catch(e){}};
+const loadPz=()=>{pzDone.clear();try{const a=JSON.parse(LS.getItem('tb-pz')||'[]');if(Array.isArray(a))a.forEach(id=>{const i=PUZ.findIndex(z=>z.id===id);if(i>=0)pzDone.add(i);});}catch(e){}};RELOAD.push(loadPz);loadPz();
+const savePz=()=>{touchStreak();try{LS.setItem('tb-pz',JSON.stringify([...pzDone].map(i=>PUZ[i].id)));}catch(e){}};
 function puzRow(){
   const T_=t();
   return `<div class="pzgroups">${['mate','win','fork','save'].map(g=>`<div class="pzg"><b>${T_.grp[g]}</b><div class="row" style="gap:6px">${PUZ.map((z,i)=>z.g!==g?'':`<button type="button" class="pzn lv${z.lv} ${i===pzI?'on':''} ${pzDone.has(i)?'ok':''}" data-pz="${i}" aria-label="${i+1}. ${z.name[L]}" title="${T_.lvTag[z.lv]}">${i+1}</button>`).join('')}</div></div>`).join('')}<div class="pzlegend">${T_.lvTag.map((x,i)=>`<span><i class="lv${i}"></i>${x}</span>`).join('')}</div></div>`;
@@ -3131,8 +3136,8 @@ function puzRow(){
 const AQM3=[{"lv": 0, "v": "🍏🍏🍏🍏🍏🍏", "q": {"ru": "Аружан собрала 6 яблок и 2 отдала Ерасылу. Сколько яблок у Аружан осталось?", "kz": "Аружан 6 алма жинап, 2-еуін Ерасылға берді. Аружанда неше алма қалды?"}, "o": ["3", "4", "8"], "a": 1, "h": {"ru": "Убери 2 яблока из 6 и посчитай остальные.", "kz": "6 алманың 2-еуін алып таста да, қалғанын сана."}, "e": {"ru": "6 − 2 = 4. У Аружан четыре яблока.", "kz": "6 − 2 = 4. Аружанда төрт алма қалды."}}, {"lv": 0, "v": "🐑🐑🐑🐑🐑🐑🐑🐑🐑", "q": {"ru": "Сколько здесь овец?", "kz": "Мұнда неше қой бар?"}, "o": ["8", "9", "10"], "a": 1, "h": {"ru": "Считай по рядам: сначала верхний, потом нижний.", "kz": "Қатармен сана: алдымен жоғарғысын, сосын төменгісін."}, "e": {"ru": "Девять овец: пять сверху и четыре снизу.", "kz": "Тоғыз қой: жоғарыда бес, төменде төрт."}}, {"lv": 0, "v": {"t": "3 + 4"}, "q": {"ru": "Утром Құртқа принесла Тайбурылу 3 ведра воды, а вечером ещё 4. Сколько вёдер за день?", "kz": "Құртқа Тайбурылға таңертең 3 шелек, кешке тағы 4 шелек су әкелді. Бір күнде неше шелек?"}, "o": ["6", "7", "8"], "a": 1, "h": {"ru": "К 3 прибавь 4: четыре, пять, шесть, семь.", "kz": "3-ке 4-ті қос: төрт, бес, алты, жеті."}, "e": {"ru": "3 + 4 = 7 вёдер.", "kz": "3 + 4 = 7 шелек."}}, {"lv": 0, "v": {"t": "10 − 3"}, "q": {"ru": "Кенжекей пожарила 10 баурсаков. Гости съели 3. Сколько баурсаков осталось?", "kz": "Кенжекей 10 бауырсақ пісірді. Қонақтар 3-еуін жеді. Неше бауырсақ қалды?"}, "o": ["6", "7", "13"], "a": 1, "h": {"ru": "От 10 отсчитай назад три: 9, 8, 7.", "kz": "10-нан артқа қарай үшеуін сана: 9, 8, 7."}, "e": {"ru": "10 − 3 = 7 баурсаков.", "kz": "10 − 3 = 7 бауырсақ."}}, {"lv": 0, "v": {"t": "9   ?   6"}, "q": {"ru": "Какой знак поставить между 9 и 6?", "kz": "9 бен 6-ның арасына қандай белгі қоямыз?"}, "o": [">", "<", "="], "a": 0, "h": {"ru": "Клювик знака смотрит на меньшее число.", "kz": "Белгінің тұмсығы кіші санға қарайды."}, "e": {"ru": "9 > 6: девять больше шести, клювик смотрит на 6.", "kz": "9 > 6: тоғыз алтыдан үлкен, тұмсығы 6-ға қарайды."}}, {"lv": 0, "v": {"t": "8 : 2"}, "q": {"ru": "Аружан и Ерасыл разделили 8 асыков поровну. Сколько асыков у каждого?", "kz": "Аружан мен Ерасыл 8 асықты тең бөлісті. Әрқайсысында неше асық?"}, "o": ["3", "4", "6"], "a": 1, "h": {"ru": "Раздавай по одному: Аружан, Ерасыл, Аружан, Ерасыл…", "kz": "Бір-бірден тарат: Аружанға, Ерасылға, Аружанға, Ерасылға…"}, "e": {"ru": "8 : 2 = 4. По четыре асыка каждому.", "kz": "8 : 2 = 4. Әрқайсысына төрт асықтан."}}, {"lv": 0, "v": {"t": "1 · 2 · 3"}, "q": {"ru": "Аружан стоит в очереди третьей. Сколько человек перед ней?", "kz": "Аружан кезекте үшінші тұр. Оның алдында неше адам бар?"}, "o": ["2", "3", "4"], "a": 0, "h": {"ru": "Если она третья, то перед ней стоят первый и второй.", "kz": "Ол үшінші болса, алдында біріншісі мен екіншісі тұр."}, "e": {"ru": "Перед Аружан два человека.", "kz": "Аружанның алдында екі адам тұр."}}, {"lv": 0, "v": "CCC", "q": {"ru": "Тақия стоит 5 тиынов, а у Ерасыла 3 тиына. Сколько тиынов не хватает?", "kz": "Тақия 5 тиын тұрады, ал Ерасылда 3 тиын бар. Қанша тиын жетпейді?"}, "o": ["1", "2", "8"], "a": 1, "h": {"ru": "Досчитай от 3 до 5: четыре, пять.", "kz": "3-тен 5-ке дейін санап көр: төрт, бес."}, "e": {"ru": "5 − 3 = 2. Не хватает двух тиынов.", "kz": "5 − 3 = 2. Екі тиын жетпейді."}}, {"lv": 0, "v": {"t": "7 = ?"}, "q": {"ru": "В неделе 7 дней. Ерасыл решал задачи 7 дней подряд. Сколько это недель?", "kz": "Аптада 7 күн бар. Ерасыл 7 күн қатарынан есеп шығарды. Бұл неше апта?"}, "o": ["1", "2", "7"], "a": 0, "h": {"ru": "Сколько дней в одной неделе?", "kz": "Бір аптада неше күн бар?"}, "e": {"ru": "7 дней — ровно одна неделя.", "kz": "7 күн — дәл бір апта."}}, {"lv": 0, "v": "🐫🐫🐫🐫", "q": {"ru": "У бая было 4 верблюда. Все 4 ушли с караваном. Сколько верблюдов осталось?", "kz": "Байда 4 түйе болды. 4-еуі де керуенмен кетіп қалды. Неше түйе қалды?"}, "o": ["0", "1", "4"], "a": 0, "h": {"ru": "Если ушли все, кто остался?", "kz": "Бәрі кетсе, кім қалады?"}, "e": {"ru": "4 − 4 = 0. Ни одного.", "kz": "4 − 4 = 0. Бірде-біреуі қалмады."}}, {"lv": 1, "v": {"t": "3 × 4"}, "q": {"ru": "Құртқа шьёт 3 тұмара в день. Сколько тұмаров она сошьёт за 4 дня?", "kz": "Құртқа күніне 3 тұмар тігеді. 4 күнде неше тұмар тігеді?"}, "o": ["7", "12", "34"], "a": 1, "h": {"ru": "3 + 3 + 3 + 3 = ?", "kz": "3 + 3 + 3 + 3 = ?"}, "e": {"ru": "3 × 4 = 12 тұмаров.", "kz": "3 × 4 = 12 тұмар."}}, {"lv": 1, "v": {"t": "18 : 6"}, "q": {"ru": "В юрту пришли 18 гостей. За каждый дастархан садятся 6 человек. Сколько дастарханов нужно?", "kz": "Киіз үйге 18 қонақ келді. Әр дастарханға 6 адам отырады. Неше дастархан керек?"}, "o": ["2", "3", "4"], "a": 1, "h": {"ru": "Сколько раз по 6 помещается в 18?", "kz": "18-де 6 неше рет бар?"}, "e": {"ru": "18 : 6 = 3, потому что 6 × 3 = 18.", "kz": "18 : 6 = 3, өйткені 6 × 3 = 18."}}, {"lv": 1, "v": {"t": "15:00 + 45 мин"}, "q": {"ru": "Урок шахмат начался в 15:00 и длился 45 минут. Во сколько он закончился?", "kz": "Шахмат сабағы 15:00-де басталып, 45 минутқа созылды. Ол сағат нешеде бітті?"}, "o": ["15:30", "15:45", "16:45"], "a": 1, "h": {"ru": "45 минут — это меньше часа.", "kz": "45 минут — бір сағаттан аз."}, "e": {"ru": "15:00 + 45 минут = 15:45.", "kz": "15:00 + 45 минут = 15:45."}}, {"lv": 1, "v": {"t": "9 м + 4 м"}, "q": {"ru": "Кенжекей сплела аркан длиной 9 м, а аркан Ер Төстіка на 4 м длиннее. Какой длины аркан Ер Төстіка?", "kz": "Кенжекей ұзындығы 9 м арқан өрді, ал Ер Төстіктің арқаны 4 м ұзынырақ. Ер Төстіктің арқанының ұзындығы қанша?"}, "o": ["5 м", "13 м", "14 м"], "a": 1, "h": {"ru": "«Длиннее» значит прибавить.", "kz": "«Ұзынырақ» — қосу керек деген сөз."}, "e": {"ru": "9 + 4 = 13 м.", "kz": "9 + 4 = 13 м."}}, {"lv": 1, "v": {"t": "5 + 5 + 12"}, "q": {"ru": "Баурсак стоит 5 тиынов, айран — 12 тиынов. Аружан купила 2 баурсака и айран. Сколько она заплатила?", "kz": "Бауырсақ 5 тиын, айран 12 тиын тұрады. Аружан 2 бауырсақ пен айран сатып алды. Ол қанша төледі?"}, "o": ["17", "22", "27"], "a": 1, "h": {"ru": "Сначала сложи два баурсака, потом прибавь айран.", "kz": "Алдымен екі бауырсақты қос, сосын айранды қос."}, "e": {"ru": "5 + 5 = 10, 10 + 12 = 22 тиына.", "kz": "5 + 5 = 10, 10 + 12 = 22 тиын."}}, {"lv": 1, "v": {"t": "30 − 8 − 8"}, "q": {"ru": "У Алдара 30 тиынов. Он купил 2 лепёшки по 8 тиынов. Сколько тиынов у него осталось?", "kz": "Алдарда 30 тиын бар. Ол 8 тиыннан 2 нан сатып алды. Оның неше тиыны қалды?"}, "o": ["14", "16", "22"], "a": 0, "h": {"ru": "Две лепёшки стоят 8 + 8.", "kz": "Екі нан 8 + 8 тұрады."}, "e": {"ru": "8 + 8 = 16, 30 − 16 = 14 тиынов.", "kz": "8 + 8 = 16, 30 − 16 = 14 тиын."}}, {"lv": 1, "v": {"t": "8 × 8"}, "q": {"ru": "На шахматной доске 8 рядов, в каждом 8 клеток. Сколько всего клеток?", "kz": "Шахмат тақтасында 8 қатар, әр қатарда 8 шаршы. Барлығы неше шаршы?"}, "o": ["16", "56", "64"], "a": 2, "h": {"ru": "Вспомни сказку о шахматной степи.", "kz": "Шахмат даласы туралы ертегіні еске түсір."}, "e": {"ru": "8 × 8 = 64 клетки.", "kz": "8 × 8 = 64 шаршы."}}, {"lv": 1, "v": "🐎", "q": {"ru": "Половина табуна — 15 коней. Сколько коней во всём табуне?", "kz": "Үйірдің жартысы — 15 жылқы. Бүкіл үйірде неше жылқы бар?"}, "o": ["15", "30", "45"], "a": 1, "h": {"ru": "Половина — одна из двух равных частей.", "kz": "Жартысы — екі тең бөліктің біреуі."}, "e": {"ru": "15 + 15 = 30 коней.", "kz": "15 + 15 = 30 жылқы."}}, {"lv": 1, "v": {"t": "20 × 3"}, "q": {"ru": "Ерасыл играет в шахматы по 20 минут в день. Сколько минут за 3 дня?", "kz": "Ерасыл күн сайын 20 минут шахмат ойнайды. 3 күнде неше минут?"}, "o": ["23", "60", "80"], "a": 1, "h": {"ru": "20 + 20 + 20 = ?", "kz": "20 + 20 + 20 = ?"}, "e": {"ru": "20 × 3 = 60 минут — ровно час.", "kz": "20 × 3 = 60 минут — дәл бір сағат."}}, {"lv": 1, "v": {"t": "□ + 9 = 17"}, "q": {"ru": "Какое число Алдар спрятал в квадратике?", "kz": "Алдар шаршыға қандай санды жасырды?"}, "o": ["7", "8", "26"], "a": 1, "h": {"ru": "Сделай наоборот: 17 − 9.", "kz": "Керісінше жаса: 17 − 9."}, "e": {"ru": "17 − 9 = 8. Проверим: 8 + 9 = 17.", "kz": "17 − 9 = 8. Тексерейік: 8 + 9 = 17."}}],AQL3=[{"lv": 0, "v": null, "q": {"ru": "Что лишнее: тұмар, саукеле, тақия?", "kz": "Қайсысы артық: тұмар, сәукеле, тақия?"}, "o": {"ru": ["Тұмар", "Саукеле", "Тақия"], "kz": ["Тұмар", "Сәукеле", "Тақия"]}, "a": 0, "h": {"ru": "Что из этого надевают на голову?", "kz": "Бұлардың қайсысын басқа киеді?"}, "e": {"ru": "Саукеле и тақия — головные уборы, а тұмар — оберег.", "kz": "Сәукеле мен тақия — бас киім, ал тұмар — бойтұмар."}}, {"lv": 0, "v": "🐎🐑🐑🐎🐑🐑❓", "q": {"ru": "Конь, овца, овца, конь, овца, овца… Кто пойдёт следующим?", "kz": "Ат, қой, қой, ат, қой, қой… Келесі кім жүреді?"}, "o": ["🐎", "🐑"], "a": 0, "h": {"ru": "Посчитай, сколько овец идёт после каждого коня.", "kz": "Әр аттан кейін неше қой жүретінін сана."}, "e": {"ru": "После двух овец снова идёт конь.", "kz": "Екі қойдан кейін тағы ат жүреді."}}, {"lv": 0, "v": null, "q": {"ru": "Аружан пришла раньше Ерасыла, а Ерасыл раньше Алдара. Кто пришёл последним?", "kz": "Аружан Ерасылдан бұрын келді, ал Ерасыл Алдардан бұрын келді. Ең соңынан кім келді?"}, "o": ["Аружан", "Ерасыл", "Алдар"], "a": 2, "h": {"ru": "Расставь их по порядку: кто первый, кто второй?", "kz": "Оларды ретімен қой: кім бірінші, кім екінші?"}, "e": {"ru": "Аружан → Ерасыл → Алдар. Последним пришёл Алдар.", "kz": "Аружан → Ерасыл → Алдар. Ең соңынан Алдар келді."}}, {"lv": 0, "v": "🐎 🐢", "q": {"ru": "Тайбурыл быстрый, а черепаха…", "kz": "Тайбурыл жүйрік, ал тасбақа…"}, "o": {"ru": ["медленная", "большая", "зелёная"], "kz": ["баяу", "үлкен", "жасыл"]}, "a": 0, "h": {"ru": "Подбери слово с противоположным смыслом.", "kz": "Мағынасы қарама-қарсы сөзді тап."}, "e": {"ru": "Быстрый — медленный. Это слова-противоположности.", "kz": "Жүйрік — баяу. Бұлар — мағынасы қарама-қарсы сөздер."}}, {"lv": 0, "v": null, "q": {"ru": "Что не подходит: лето, понедельник, осень?", "kz": "Қайсысы сәйкес келмейді: жаз, дүйсенбі, күз?"}, "o": {"ru": ["Лето", "Понедельник", "Осень"], "kz": ["Жаз", "Дүйсенбі", "Күз"]}, "a": 1, "h": {"ru": "Два слова — времена года. А третье?", "kz": "Екі сөз — жыл мезгілдері. Ал үшіншісі?"}, "e": {"ru": "Понедельник — день недели, а не время года.", "kz": "Дүйсенбі — апта күні, жыл мезгілі емес."}}, {"lv": 0, "v": null, "q": {"ru": "Ферзь ходит и как ладья, и как слон. Может ли он ходить буквой «Г»?", "kz": "Уәзір тура сияқты да, піл сияқты да жүреді. Ол «Г» әрпімен жүре ала ма?"}, "o": {"ru": ["Да", "Нет"], "kz": ["Иә", "Жоқ"]}, "a": 1, "h": {"ru": "Кто в шахматах прыгает буквой «Г»?", "kz": "Шахматта «Г» әрпімен кім секіреді?"}, "e": {"ru": "Нет. Буквой «Г» прыгает только конь.", "kz": "Жоқ. «Г» әрпімен тек ат секіреді."}}, {"lv": 0, "v": null, "q": {"ru": "Сегодня пятница. Какой день был вчера?", "kz": "Бүгін жұма. Кеше қай күн болды?"}, "o": {"ru": ["Четверг", "Суббота", "Среда"], "kz": ["Бейсенбі", "Сенбі", "Сәрсенбі"]}, "a": 0, "h": {"ru": "Вчера — это на один день назад.", "kz": "Кеше — бір күн бұрын."}, "e": {"ru": "Перед пятницей идёт четверг.", "kz": "Жұманың алдында бейсенбі болады."}}, {"lv": 0, "v": {"t": "10 · 20 · 30 · ?"}, "q": {"ru": "Какое число будет следующим?", "kz": "Келесі қандай сан болады?"}, "o": ["31", "40", "50"], "a": 1, "h": {"ru": "Сколько прибавляется каждый раз?", "kz": "Әр жолы қанша қосылады?"}, "e": {"ru": "Каждый раз +10: 30 + 10 = 40.", "kz": "Әр жолы +10: 30 + 10 = 40."}}, {"lv": 0, "v": "🦅", "q": {"ru": "У всех птиц есть крылья. Беркут — птица. Есть ли у беркута крылья?", "kz": "Барлық құстың қанаты бар. Бүркіт — құс. Бүркіттің қанаты бар ма?"}, "o": {"ru": ["Да", "Нет", "Неизвестно"], "kz": ["Иә", "Жоқ", "Белгісіз"]}, "a": 0, "h": {"ru": "Беркут — птица, а у всех птиц…", "kz": "Бүркіт — құс, ал барлық құстың…"}, "e": {"ru": "Да. Если у всех птиц есть крылья, то и у беркута тоже.", "kz": "Иә. Барлық құстың қанаты болса, бүркіттің де қанаты бар."}}, {"lv": 0, "v": "🔴🔴🟦🔴", "q": {"ru": "Какая фигура лишняя?", "kz": "Қай пішін артық?"}, "o": ["🔴", "🟦"], "a": 1, "h": {"ru": "Посмотри на форму и цвет.", "kz": "Пішіні мен түсіне қара."}, "e": {"ru": "Три круга и один квадрат. Квадрат лишний.", "kz": "Үш дөңгелек пен бір шаршы. Шаршы артық."}}, {"lv": 1, "v": null, "q": {"ru": "Ерасыл стоит лицом к Аружан и поднял правую руку. Для Аружан эта рука слева или справа?", "kz": "Ерасыл Аружанға қарап тұрып, оң қолын көтерді. Аружан үшін бұл қол сол жақта ма, оң жақта ма?"}, "o": {"ru": ["Слева", "Справа"], "kz": ["Сол жақта", "Оң жақта"]}, "a": 0, "h": {"ru": "Встань напротив кого-нибудь и проверь.", "kz": "Біреуге қарама-қарсы тұрып, тексеріп көр."}, "e": {"ru": "Когда двое стоят лицом друг к другу, правая рука одного — слева для другого.", "kz": "Екі адам бір-біріне қарап тұрғанда, біреуінің оң қолы екіншісі үшін сол жақта болады."}}, {"lv": 1, "v": null, "q": {"ru": "Алдар говорит: «Я старше Ерасыла». Ерасыл говорит: «Я старше Алдара». Могут ли быть правы оба?", "kz": "Алдар: «Мен Ерасылдан үлкенмін», — дейді. Ерасыл: «Мен Алдардан үлкенмін», — дейді. Екеуі де дұрыс айтуы мүмкін бе?"}, "o": {"ru": ["Да", "Нет"], "kz": ["Иә", "Жоқ"]}, "a": 1, "h": {"ru": "Могут ли двое быть старше друг друга?", "kz": "Екі адам бір-бірінен үлкен бола ала ма?"}, "e": {"ru": "Нет. Старше может быть только один из них, значит, кто-то ошибается.", "kz": "Жоқ. Екеуінің біреуі ғана үлкен, демек, біреуі қателесіп тұр."}}, {"lv": 1, "v": null, "q": {"ru": "На доске остались только два короля. Кто выиграет?", "kz": "Тақтада тек екі патша қалды. Кім жеңеді?"}, "o": {"ru": ["Белые", "Чёрные", "Ничья"], "kz": ["Ақтар", "Қаралар", "Тең ойын"]}, "a": 2, "h": {"ru": "Вспомни легенду «Одни короли».", "kz": "«Жалғыз патшалар» аңызын еске түсір."}, "e": {"ru": "Один король не может поставить мат другому. Это ничья.", "kz": "Бір патша екіншісіне мат қоя алмайды. Бұл — тең ойын."}}, {"lv": 1, "v": {"t": "2 · 5 · 8 · 11 · ?"}, "q": {"ru": "Какое число будет следующим?", "kz": "Келесі қандай сан болады?"}, "o": ["13", "14", "15"], "a": 1, "h": {"ru": "На сколько увеличивается число каждый раз?", "kz": "Сан әр жолы қаншаға өседі?"}, "e": {"ru": "Каждый раз +3: 11 + 3 = 14.", "kz": "Әр жолы +3: 11 + 3 = 14."}}, {"lv": 1, "v": null, "q": {"ru": "Рюкзак Аружан тяжелее рюкзака Ерасыла, но легче рюкзака Айши. Чей рюкзак самый тяжёлый?", "kz": "Аружанның сөмкесі Ерасылдікінен ауыр, бірақ Айшанікінен жеңіл. Кімнің сөмкесі ең ауыр?"}, "o": ["Аружан", "Ерасыл", "Айша"], "a": 2, "h": {"ru": "Расставь рюкзаки от лёгкого к тяжёлому.", "kz": "Сөмкелерді жеңілінен ауырына қарай ретте."}, "e": {"ru": "Ерасыл → Аружан → Айша. Самый тяжёлый рюкзак у Айши.", "kz": "Ерасыл → Аружан → Айша. Ең ауыр сөмке — Айшанікі."}}, {"lv": 1, "v": null, "q": {"ru": "Аружан, Ерасыл и Айша после игры пожали руки: каждый каждому один раз. Сколько было рукопожатий?", "kz": "Аружан, Ерасыл және Айша ойыннан кейін бір-бірімен бір реттен қол алысты. Барлығы неше рет қол алысты?"}, "o": ["2", "3", "6"], "a": 1, "h": {"ru": "Выпиши пары: Аружан и Ерасыл, …", "kz": "Жұптарды жаз: Аружан мен Ерасыл, …"}, "e": {"ru": "Аружан–Ерасыл, Аружан–Айша, Ерасыл–Айша. Всего три.", "kz": "Аружан–Ерасыл, Аружан–Айша, Ерасыл–Айша. Барлығы үш рет."}}, {"lv": 1, "v": null, "q": {"ru": "Ерасыл поставил в ряд 5 столбиков и натянул верёвку между соседними. Сколько кусков верёвки понадобилось?", "kz": "Ерасыл 5 бағананы қатарға қойып, көрші бағаналардың арасына арқан керді. Неше арқан кесіндісі керек болды?"}, "o": ["4", "5", "6"], "a": 0, "h": {"ru": "Нарисуй 5 точек и соедини соседние.", "kz": "5 нүкте салып, көршілерін қос."}, "e": {"ru": "Между 5 столбиками 4 промежутка, значит, 4 куска.", "kz": "5 бағананың арасында 4 аралық бар, демек, 4 кесінді."}}, {"lv": 1, "v": null, "q": {"ru": "Аружан задумала число. Оно больше 5, меньше 8 и чётное. Какое это число?", "kz": "Аружан бір сан ойлады. Ол 5-тен үлкен, 8-ден кіші және жұп. Бұл қандай сан?"}, "o": ["6", "7", "8"], "a": 0, "h": {"ru": "Между 5 и 8 есть 6 и 7. Какое из них чётное?", "kz": "5 пен 8-дің арасында 6 мен 7 бар. Қайсысы жұп?"}, "e": {"ru": "Подходят 6 и 7, но чётное только 6.", "kz": "6 мен 7 сәйкес келеді, бірақ жұбы тек 6."}}, {"lv": 1, "v": null, "q": {"ru": "Слон стоит на белой клетке. Может ли он когда-нибудь попасть на чёрную?", "kz": "Піл ақ шаршыда тұр. Ол бір күні қара шаршыға бара ала ма?"}, "o": {"ru": ["Да", "Нет"], "kz": ["Иә", "Жоқ"]}, "a": 1, "h": {"ru": "Вспомни, как ходит слон.", "kz": "Пілдің қалай жүретінін еске түсір."}, "e": {"ru": "Нет. Слон ходит наискосок и всегда остаётся на клетках своего цвета.", "kz": "Жоқ. Піл қиғаш жүреді және әрдайым өз түсіндегі шаршыда қалады."}}, {"lv": 1, "v": null, "q": {"ru": "Аружан на 2 года старше Ерасыла. На сколько лет она будет старше через 5 лет?", "kz": "Аружан Ерасылдан 2 жас үлкен. 5 жылдан кейін ол Ерасылдан неше жас үлкен болады?"}, "o": ["2", "5", "7"], "a": 0, "h": {"ru": "Через 5 лет оба станут старше на 5 лет.", "kz": "5 жылдан кейін екеуінің де жасы 5-ке қосылады."}, "e": {"ru": "Разница в возрасте не меняется: всё так же 2 года.", "kz": "Жас айырмасы өзгермейді: бәрібір 2 жас."}}];
 AQ.math.push(...AQM2,...AQM3);AQ.logic.push(...AQL2,...AQL3);
 ['math','logic'].forEach((k,ti)=>{AQ[k].forEach((z,i)=>{z.id=(ti?'l':'m')+i;});AQ[k].sort((a,b)=>a.lv-b.lv);});
-try{const a=JSON.parse(localStorage.getItem('tb-ald')||'[]');if(Array.isArray(a))a.forEach(id=>{if(typeof id!=='string')return;const ti=id[0]==='l'?1:0,i=(ti?AQ.logic:AQ.math).findIndex(z=>z.id===id);if(i>=0)aDone[ti].add(i);});}catch(e){}
-const saveAld=()=>{touchStreak();try{localStorage.setItem('tb-ald',JSON.stringify([...[...aDone[0]].map(i=>AQ.math[i].id),...[...aDone[1]].map(i=>AQ.logic[i].id)]));}catch(e){}};
+const loadAld=()=>{aDone[0].clear();aDone[1].clear();try{const a=JSON.parse(LS.getItem('tb-ald')||'[]');if(Array.isArray(a))a.forEach(id=>{if(typeof id!=='string')return;const ti=id[0]==='l'?1:0,i=(ti?AQ.logic:AQ.math).findIndex(z=>z.id===id);if(i>=0)aDone[ti].add(i);});}catch(e){}};RELOAD.push(loadAld);loadAld();
+const saveAld=()=>{touchStreak();try{LS.setItem('tb-ald',JSON.stringify([...[...aDone[0]].map(i=>AQ.math[i].id),...[...aDone[1]].map(i=>AQ.logic[i].id)]));}catch(e){}};
 function aldRow(list,i){
   const T_=t();
   return `<div class="pzgroups">${[0,1].map(lv=>`<div class="pzg"><b>${T_.lvl[lv]}</b><div class="row" style="gap:6px">${list.map((z,k)=>z.lv!==lv?'':`<button type="button" class="pzn ${k===i?'on':''} ${aDone[aTab].has(k)?'ok':''}" data-aq="${k}" aria-label="${k+1}">${k+1}</button>`).join('')}</div></div>`).join('')}</div>`;
@@ -3346,8 +3351,8 @@ const isLocked=l=>AUL_LOCK&&!!l.isPaid;
 const AULS={};
 let au=null;
 const auDone=new Set();
-try{const a=JSON.parse(localStorage.getItem('tb-aul')||'[]');if(Array.isArray(a))a.forEach(x=>{if(typeof x==='string')auDone.add(x);});}catch(e){}
-const saveAu=()=>{touchStreak();try{localStorage.setItem('tb-aul',JSON.stringify([...auDone]));}catch(e){}};
+const loadAu=()=>{auDone.clear();try{const a=JSON.parse(LS.getItem('tb-aul')||'[]');if(Array.isArray(a))a.forEach(x=>{if(typeof x==='string')auDone.add(x);});}catch(e){}};RELOAD.push(loadAu);loadAu();
+const saveAu=()=>{touchStreak();try{LS.setItem('tb-aul',JSON.stringify([...auDone]));}catch(e){}};
 const auData=()=>AULS[LESSONS[cur].id];
 PIECE.rules={art:()=>`<rect x="-30" y="-92" width="60" height="84" rx="7" fill="${C.cream}" ${SW(4)}/><path d="M-18,-72 H18 M-18,-56 H18 M-18,-40 H18 M-18,-24 H4" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/>`,k:1};
 PIECE.mates={art:()=>person(as(WHITE,{kind:'khansha'})),k:1};
@@ -3817,8 +3822,8 @@ function botFig(id){
   return `<svg viewBox="-62 -128 124 132" aria-hidden="true">${horse(TAI,rider())}</svg>`;
 }
 let botWins={aldar:0,ertostik:0,kobylandy:0};
-try{const o=JSON.parse(localStorage.getItem('tb-botwins')||'null');if(o)BOTS.forEach(b=>{if(Number.isInteger(o[b])&&o[b]>0&&o[b]<100000)botWins[b]=o[b];});}catch(e){}
-const saveBotWins=()=>{try{localStorage.setItem('tb-botwins',JSON.stringify(botWins));}catch(e){}};
+const loadBotWins=()=>{BOTS.forEach(b=>{botWins[b]=0;});try{const o=JSON.parse(LS.getItem('tb-botwins')||'null');if(o)BOTS.forEach(b=>{if(Number.isInteger(o[b])&&o[b]>0&&o[b]<100000)botWins[b]=o[b];});}catch(e){}};RELOAD.push(loadBotWins);loadBotWins();
+const saveBotWins=()=>{try{LS.setItem('tb-botwins',JSON.stringify(botWins));}catch(e){}};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const uciMove=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
 function plBotChoose(){
@@ -4413,6 +4418,85 @@ function syncMusic(){
 $('snd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tb-sound',sndOn?'1':'0');}catch(e){}syncMusic();};
 document.addEventListener('pointerdown',()=>{if(sndOn&&bgm.paused)syncMusic();});
 document.addEventListener('visibilitychange',syncMusic);
-{const _render=render;render=function(){_render();syncMusic();syncStreak();};}
+{const _render=render;render=function(){_render();syncMusic();syncStreak();if(window.TBAuth)TBAuth.chrome();};}
+/* ================= мост для auth.js: регистрация, кабинеты, прогресс на сервере =================
+   Записи прогресса для API (aul_id / task_id; status всегда 'solved', stars 0, tumar_id только у уроков шахмат):
+     chess.<урок>/lesson · chess.<урок>/<задача аула> · aldar.<урок>/lesson · tales.<id>/tale · legends.<id>/legend
+     tasks.chess/<id задачи> · tasks.math/<id> · tasks.logic/<id>
+   Когда выбран ребёнок, LS.ov подменяет localStorage: прогресс гостя не трогается, а изменения уходят в auth.js на синхронизацию. */
+let accessState=null; /* ответ /api/access/me. AUL_LOCK пока выключен; когда включим, замок читает hasFullAccess() */
+const hasFullAccess=()=>!!(accessState&&accessState.full_access);
+const BR_ID=/^[A-Za-z0-9_.:-]{1,64}$/;
+const brAulOf=()=>{const m={};Object.keys(AULS).forEach(k=>{((AULS[k]&&AULS[k].tasks)||[]).forEach(z=>{m[z.id]=k;});});return m;};
+const brSrcMem=()=>({prog:prog.done.slice(),aprog:[...aprog],kor:[...korDone],leg:[...legDone],pz:[...pzDone].map(i=>PUZ[i].id),
+  ald:[...aDone[0]].map(i=>AQ.math[i].id).concat([...aDone[1]].map(i=>AQ.logic[i].id)),aul:[...auDone]});
+function brSrcGuest(){
+  const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
+  const arr=a=>Array.isArray(a)?a:[];
+  const p=rd('tb-prog');
+  return {prog:p&&Array.isArray(p.done)?p.done:[],aprog:arr(rd('tb-aprog')),kor:arr(rd('tb-kor')),leg:arr(rd('tb-leg')),pz:arr(rd('tb-pz')),ald:arr(rd('tb-ald')),aul:arr(rd('tb-aul'))};
+}
+function brRecords(src){
+  const out=[],au=brAulOf();
+  const known={prog:new Set(LESSONS.map(l=>l.id)),aprog:new Set(ALES.map(l=>l.id)),kor:new Set(KOR.map(k=>k.id)),leg:new Set(LEG.concat(HLEG).map(l=>l.id)),
+    pz:new Set(PUZ.map(z=>z.id)),ald:new Set(AQ.math.concat(AQ.logic).map(z=>z.id))};
+  const ok=(k,id)=>typeof id==='string'&&known[k].has(id);
+  const add=(a,t,tm)=>{if(BR_ID.test(a)&&BR_ID.test(t))out.push({aul_id:a,task_id:t,status:'solved',stars:0,tumar_id:tm||null});};
+  src.prog.forEach(id=>{if(ok('prog',id))add('chess.'+id,'lesson',id);});
+  src.aprog.forEach(id=>{if(ok('aprog',id))add('aldar.'+id,'lesson');});
+  src.kor.forEach(id=>{if(ok('kor',id))add('tales.'+id,'tale');});
+  src.leg.forEach(id=>{if(ok('leg',id))add('legends.'+id,'legend');});
+  src.pz.forEach(id=>{if(ok('pz',id))add('tasks.chess',id);});
+  src.ald.forEach(id=>{if(ok('ald',id))add(id[0]==='l'?'tasks.logic':'tasks.math',id);});
+  src.aul.forEach(id=>{if(typeof id==='string'&&au[id])add('chess.'+au[id],id);});
+  return out;
+}
+function brAdd(list){
+  const au=brAulOf();let n=0;
+  list.forEach(r=>{
+    if(!r||r.status!=='solved'||typeof r.aul_id!=='string'||typeof r.task_id!=='string')return;
+    n++;
+    const i=r.aul_id.indexOf('.'),kind=r.aul_id.slice(0,i),key=r.aul_id.slice(i+1),task=r.task_id;
+    if(kind==='chess'){if(task==='lesson'){if(LESSONS.some(l=>l.id===key)&&!prog.done.includes(key))prog.done.push(key);}else if(au[task]===key)auDone.add(task);}
+    else if(kind==='aldar'){if(task==='lesson'&&ALES.some(l=>l.id===key))aprog.add(key);}
+    else if(kind==='tales'){if(KOR.some(k=>k.id===key))korDone.add(key);}
+    else if(kind==='legends'){if(LEG.some(l=>l.id===key)||HLEG.some(l=>l.id===key))legDone.add(key);}
+    else if(kind==='tasks'){
+      if(key==='chess'){const j=PUZ.findIndex(z=>z.id===task);if(j>=0)pzDone.add(j);}
+      else{const ti=key==='logic'?1:0,j=(ti?AQ.logic:AQ.math).findIndex(z=>z.id===task);if(j>=0)aDone[ti].add(j);}
+    }
+  });
+  if(path<n){path=n;savePath();} /* шагов на Пути батыра у ребёнка не меньше, чем выполненных заданий */
+}
+function brCatalog(){
+  const out=[];
+  LESSONS.forEach(l=>out.push({id:'chess.'+l.id,name:l.name,total:1+((AULS[l.id]&&AULS[l.id].tasks)||[]).length}));
+  ALES.forEach(l=>out.push({id:'aldar.'+l.id,name:l.name,total:1}));
+  KOR.forEach(k=>out.push({id:'tales.'+k.id,name:k.name,total:1}));
+  LEG.concat(HLEG).forEach(l=>out.push({id:'legends.'+l.id,name:l.name,total:1}));
+  [['chess',4,PUZ.length],['math',5,AQ.math.length],['logic',6,AQ.logic.length]].forEach(([k,i,n])=>out.push({id:'tasks.'+k,name:{ru:T.ru.parRows[i],kz:T.kz.parRows[i]},total:n}));
+  return out;
+}
+const AV_ART={
+  tulpar:['-62 -104 124 108',()=>horse(TAI)],at:['-62 -104 124 108',()=>horse(WH)],
+  samuryk:['-170 -90 340 190',()=>samrukBig()],burkit:['-22 -56 44 66',()=>eagle()],
+  tura:['-34 -100 68 104',()=>tower(false)],uazir:['-34 -132 68 138',()=>person(as(WHITE,{kind:'khansha'}))],
+  pil:['-34 -132 68 138',()=>person(as(WHITE,{kind:'archer'}))],patsha:['-34 -132 68 138',()=>person(as(WHITE,{kind:'khan',elder:true}))]
+};
+const brAvatar=id=>AV_ART[id]?`<svg viewBox="${AV_ART[id][0]}" aria-hidden="true">${AV_ART[id][1]()}</svg>`:'';
+const TBAPP={
+  lang:()=>L,view:()=>view,setLang:l=>setLang(l),
+  go(v){clearTimers();view=v;render();window.scrollTo({top:0});},
+  render:()=>render(),
+  softRender(){if(['home','map','tumar','parent','amap','tasks','legends','korkyt'].includes(view))render();},
+  toast:m=>toast(m),
+  exportRecords:()=>brRecords(brSrcMem()),guestRecords:()=>brRecords(brSrcGuest()),
+  addRecords:brAdd,catalog:brCatalog,avatar:brAvatar,
+  enterChild(ov){LS.ov=ov;RELOAD.forEach(f=>f());syncStreak();},
+  leaveChild(){LS.ov=null;RELOAD.forEach(f=>f());syncStreak();},
+  setAccess(a){accessState=a;}
+};
+if(window.TBAuth)window.TBAuth.init(TBAPP);
+
 render();
 })();
