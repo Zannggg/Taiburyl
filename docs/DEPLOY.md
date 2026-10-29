@@ -36,12 +36,16 @@ Wrangler на компьютере и ручная загрузка папки �
 ## Шаг 3. Применить миграции к обеим базам (дашборд, D1 Console)
 Cloudflare не применяет миграции сам. Делается вручную, один раз на базу и по разу на каждую новую миграцию.
 
+D1 Console склеивает текст в одну строку, и комментарии `--` «съедают» всё после себя («No SQL statements detected»). Поэтому для консоли есть отдельные копии без комментариев: **`migrations/console/`**. SQL в них тот же, что в `migrations/` (проверено: обе версии дают одну и ту же схему из 8 таблиц, в том числе когда текст склеен в одну строку). Копируйте только из `migrations/console/`, а не из `migrations/`.
+
 Для базы `taiburyl-preview`, затем так же для `taiburyl`:
 1. D1 → нужная база → вкладка **Console**.
-2. На GitHub откройте `migrations/0001_init.sql` → кнопка **Raw** → выделить всё и скопировать.
-3. Вставьте в Console → **Execute**. Должно пройти без красных ошибок. (Если консоль ругается на несколько команд сразу — вставляйте по одной команде `CREATE TABLE …;` / `CREATE INDEX …;`.)
-4. То же с `migrations/0002_support.sql`.
-5. Проверка: выполните `SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;` — должно быть 8 таблиц + служебные: `access_codes, children, group_tokens, groups, progress, rate_limits, sessions, users`.
+2. На GitHub откройте `migrations/console/0001_init.sql` → кнопка **Raw** → выделить всё (Ctrl+A) и скопировать.
+3. Вставьте в Console → **Execute**. Должно пройти без красных ошибок.
+4. То же с `migrations/console/0002_support.sql`. Порядок важен: сначала 0001, потом 0002.
+5. Проверка: выполните `SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;` — должно быть 8 таблиц: `access_codes, children, group_tokens, groups, progress, rate_limits, sessions, users`.
+
+Если консоль всё же ругается на несколько команд сразу, вставляйте по одной команде (`CREATE TABLE …;` или `CREATE INDEX …;`).
 
 Журнал применённого (ведите сами, отмечайте при каждой новой миграции в `migrations/`):
 
@@ -50,7 +54,7 @@ Cloudflare не применяет миграции сам. Делается в�
 | 0001_init.sql | ☐ | ☐ |
 | 0002_support.sql | ☐ | ☐ |
 
-Новая миграция = новый файл `migrations/0003_….sql` в репозитории. Сначала применяйте её к `taiburyl-preview`, проверяйте на Preview-адресе, и только потом к `taiburyl`, перед merge в `main`. Не правьте уже применённые файлы.
+Новая миграция = новый файл `migrations/0003_….sql` в репозитории **и** его копия без комментариев `migrations/console/0003_….sql` (комментарии `--` убрать, каждая команда оканчивается `;`). Сначала применяйте её к `taiburyl-preview`, проверяйте на Preview-адресе, и только потом к `taiburyl`, перед merge в `main`. Не правьте уже применённые файлы.
 
 *Автоматизация (по желанию, потом):* миграции можно применять GitHub Actions при push, для этого нужен API-токен Cloudflare в секретах GitHub. Сейчас не настроено, чтобы не выдавать токены.
 
