@@ -1,0 +1,75 @@
+// Поднимает настоящий workerd через `wrangler pages dev` с локальной D1 и даёт HTTP-клиент с cookie.
+import { spawn, execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const STATE = join(ROOT, 'tests', '.state');
+export const PORT = 8799;
+export const BASE = `http://127.0.0.1:${PORT}`;
+
+let proc;
+
+export async function startServer() {
+  rmSync(STATE, { recursive: true, force: true });
+  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'taiburyl', '--local', '--persist-to', STATE],
+    { cwd: ROOT, stdio: 'ignore' });
+  proc = spawn('npx', ['wrangler', 'pages', 'dev', 'tests/public', '--port', String(PORT), '--persist-to', STATE,
+    '--ip', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore', detached: true });
+  for (let i = 0; i < 120; i++) {
+    try {
+      const r = await fetch(`${BASE}/api/auth/me`);
+      if (r.status === 401) return;
+    } catch { /* ещё не поднялся */ }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('wrangler pages dev не запустился');
+}
+
+export function stopServer() {
+  if (proc) { try { process.kill(-proc.pid); } catch { proc.kill(); } }
+}
+
+let ipCounter = 1;
+// Клиент со своим cookie-хранилищем и своим «IP» (заголовок CF-Connecting-IP), чтобы лимиты не мешали друг другу.
+export function client({ ip } = {}) {
+  const jar = {};
+  const myIp = ip || `10.0.${(ipCounter >> 8) & 255}.${ipCounter++ & 255}`;
+  async function call(method, path, body, headers = {}) {
+    const h = { 'cf-connecting-ip': myIp, ...headers };
+    if (body !== undefined) h['content-type'] = 'application/json';
+    const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+    if (cookie) h.cookie = cookie;
+    const res = await fetch(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+    const sc = res.headers.get('set-cookie');
+    if (sc) {
+      const [pair] = sc.split(';');
+      const [k, v] = pair.split('=');
+      if (/Max-Age=0/i.test(sc) || !v) delete jar[k]; else jar[k] = v;
+    }
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { /* не JSON */ }
+    return { status: res.status, data, headers: res.headers, setCookie: sc };
+  }
+  return {
+    ip: myIp, jar,
+    get: (p, h) => call('GET', p, undefined, h),
+    post: (p, b, h) => call('POST', p, b ?? {}, h),
+    put: (p, b, h) => call('PUT', p, b ?? {}, h),
+    del: (p, b, h) => call('DELETE', p, b, h),
+  };
+}
+
+let n = 0;
+export const uniqueEmail = (p = 'u') => `${p}${Date.now()}${n++}@example.com`;
+export const PASSWORD = 'correct-horse-9';
+
+export async function register(c, role = 'parent', email = uniqueEmail(role)) {
+  const r = await c.post('/api/auth/register', {
+    email, password: PASSWORD, role, lang: 'kk', consent_version: '2026-01', adult_confirmed: true,
+  });
+  if (r.status !== 201) throw new Error(`register failed: ${r.status} ${JSON.stringify(r.data)}`);
+  return { email, user: r.data.user };
+}

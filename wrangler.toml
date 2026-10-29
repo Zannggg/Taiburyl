@@ -1,0 +1,25 @@
+# Cloudflare Pages + D1. Деплой: см. docs/DEPLOY.md
+name = "taiburyl"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "deploy"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "taiburyl"
+# Подставьте id, который покажет `wrangler d1 create taiburyl` (см. docs/DEPLOY.md, шаг 2)
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Число итераций PBKDF2 (максимум для Workers — 100000; ≈13 мс CPU на 100000 и ≈7 мс на 50000).
+# Free-план Workers/Pages Functions даёт 10 мс CPU на запрос — поэтому по умолчанию 50000.
+# На платном плане (Workers Paid) поставьте "100000": хеши обновятся сами при следующем входе пользователей.
+[vars]
+PBKDF2_ITERATIONS = "50000"
+
+# Preview-деплои (любая ветка, кроме production) используют ОТДЕЛЬНУЮ базу, чтобы тесты не трогали боевые данные.
+[env.preview]
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "taiburyl-preview"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"

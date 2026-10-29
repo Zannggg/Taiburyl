@@ -4,3 +4,9 @@ deploy/
 screenshots/
 node_modules/
 *.zip
+.wrangler/
+.dev.vars
+*.csv
+export*.json
+codes_*.sql
+tests/.state/

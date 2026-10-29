@@ -1,0 +1,76 @@
+// Константы и проверка входных данных. Список аватаров расширяется добавлением id в AVATARS.
+import { ApiError } from './http.js';
+
+export const AVATARS = ['tulpar', 'samuryk', 'burkit', 'at', 'tura', 'uazir', 'pil', 'patsha'];
+export const ROLES = ['parent', 'teacher'];
+export const LANGS = ['kk', 'ru'];
+export const PLANS = ['family_month', 'family_lifetime', 'center_month'];
+export const PLAN_SECONDS = { family_month: 30 * 86400, center_month: 30 * 86400, family_lifetime: null };
+
+export const MAX_CHILDREN = { parent: 10, teacher: 40 };
+export const MAX_GROUPS_PER_TEACHER = 30;
+export const MAX_PROGRESS_BATCH = 500;
+export const MAX_PROGRESS_PER_CHILD = 2000;
+export const MIN_PASSWORD = 8;
+export const MAX_PASSWORD = 128; // верхняя граница, чтобы не отдавать CPU на гигантские пароли
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ID_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+export function email(v) {
+  const e = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  if (!e || e.length > 254 || !EMAIL_RE.test(e)) throw new ApiError(400, 'INVALID_EMAIL', { field: 'email' });
+  return e;
+}
+
+export function password(v, field = 'password') {
+  if (typeof v !== 'string' || v.length < MIN_PASSWORD) throw new ApiError(400, 'WEAK_PASSWORD', { field, min: MIN_PASSWORD });
+  if (v.length > MAX_PASSWORD) throw new ApiError(400, 'PASSWORD_TOO_LONG', { field, max: MAX_PASSWORD });
+  return v;
+}
+
+// Для проверки уже существующего пароля: без требований к длине, только тип и верхняя граница.
+export function passwordInput(v, field = 'password') {
+  if (typeof v !== 'string' || !v || v.length > MAX_PASSWORD) throw new ApiError(400, 'BAD_CREDENTIALS', { field });
+  return v;
+}
+
+export function oneOf(v, list, code, field) {
+  if (typeof v !== 'string' || !list.includes(v)) throw new ApiError(400, code, { field });
+  return v;
+}
+
+export function nickname(v) {
+  const n = typeof v === 'string' ? v.trim() : '';
+  if (n.length < 1 || n.length > 20) throw new ApiError(400, 'INVALID_NICKNAME', { field: 'nickname' });
+  return n;
+}
+
+export function groupName(v) {
+  const n = typeof v === 'string' ? v.trim() : '';
+  if (n.length < 1 || n.length > 40) throw new ApiError(400, 'INVALID_GROUP_NAME', { field: 'name' });
+  return n;
+}
+
+export function id(v, field) {
+  if (typeof v !== 'string' || !ID_RE.test(v)) throw new ApiError(400, 'BAD_REQUEST', { field });
+  return v;
+}
+
+export function progressItems(v) {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_PROGRESS_BATCH) {
+    throw new ApiError(400, 'BAD_REQUEST', { field: 'items', max: MAX_PROGRESS_BATCH });
+  }
+  return v.map((it) => {
+    if (!it || typeof it !== 'object') throw new ApiError(400, 'BAD_REQUEST', { field: 'items' });
+    const stars = it.stars === undefined || it.stars === null ? 0 : it.stars;
+    if (!Number.isInteger(stars) || stars < 0 || stars > 3) throw new ApiError(400, 'BAD_REQUEST', { field: 'stars' });
+    return {
+      aul_id: id(it.aul_id, 'aul_id'),
+      task_id: id(it.task_id, 'task_id'),
+      status: oneOf(it.status, ['started', 'solved'], 'BAD_REQUEST', 'status'),
+      stars,
+      tumar_id: it.tumar_id === undefined || it.tumar_id === null ? null : id(it.tumar_id, 'tumar_id'),
+    };
+  });
+}
