@@ -11,7 +11,7 @@ pages_build_output_dir = "deploy" # сюда deploy.sh собирает стат
 [[d1_databases]]
 binding = "DB"
 database_name = "taiburyl"
-database_id = "00000000-0000-0000-0000-000000000000" # ← id базы taiburyl (шаг 2 в docs/DEPLOY.md)
+database_id = "02ebb483-3dd2-44fa-b14e-d19bdb0083d2" # ← id базы taiburyl (шаг 2 в docs/DEPLOY.md)
 migrations_dir = "migrations"
 
 # Число итераций PBKDF2 (максимум для Workers — 100000; ≈13 мс CPU на 100000 и ≈7 мс на 50000).
@@ -27,7 +27,7 @@ PBKDF2_ITERATIONS = "50000"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "taiburyl"
-database_id = "00000000-0000-0000-0000-000000000000" # ← тот же id, что выше
+database_id = "45cee0c0-b43d-4464-b908-c29df3300d36" # ← тот же id, что выше
 migrations_dir = "migrations"
 
 # --- Preview: все остальные ветки. Отдельная база, чтобы тесты не трогали боевые данные ---
