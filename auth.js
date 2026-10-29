@@ -10,7 +10,7 @@
    ВКЛЮЧИТЬ ДЛЯ ВСЕХ: поставить REGISTRATION_OVERRIDE=true (выключить для всех: false), закоммитить и смержить в main. */
 const REGISTRATION_OVERRIDE=null;
 const PROD_HOSTS=['taiburyl.com','www.taiburyl.com','taiburyl-app.pages.dev'];
-const CONSENT_VERSION='2026-10-v1';
+const CONSENT_VERSION='2026-10-v2';
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha']; /* как AVATARS в functions/_lib/validate.js */
 const MAX_CHILDREN=10, MAX_GROUPS=30, MIN_PASS=8;
 
