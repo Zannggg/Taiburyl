@@ -27,7 +27,7 @@ PBKDF2_ITERATIONS = "50000"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "taiburyl"
-database_id = "45cee0c0-b43d-4464-b908-c29df3300d36" # ← тот же id, что выше
+database_id = "02ebb483-3dd2-44fa-b14e-d19bdb0083d2" # ← тот же id, что выше
 migrations_dir = "migrations"
 
 # --- Preview: все остальные ветки. Отдельная база, чтобы тесты не трогали боевые данные ---
@@ -37,5 +37,5 @@ PBKDF2_ITERATIONS = "50000"
 [[env.preview.d1_databases]]
 binding = "DB"
 database_name = "taiburyl-preview"
-database_id = "00000000-0000-0000-0000-000000000001" # ← id базы taiburyl-preview
+database_id = "45cee0c0-b43d-4464-b908-c29df3300d36" # ← id базы taiburyl-preview
 migrations_dir = "migrations"
