@@ -574,7 +574,7 @@ const T={
    ['Как поймём, что получилось',['Дети сами просят ещё','Воспитатель проводит урок без нашей помощи','70% группы проходят урок до конца']]],
   pilNote:'Мы не собираем имена и фото детей. Стоимость после пилота обсуждаем на встрече.',places:'места на пилот',
   reset:'Сбросить прогресс',resetDone:'Прогресс сброшен',
-  foot:'Тайбурыл · taiburyl.com'},
+  foot:'Тайбурыл · taiburyl.com',footLinks:[['offer','Оферта'],['privacy','Конфиденциальность'],['licenses','Лицензии']]},
  kz:{tag:'ертегі арқылы шахмат пен математика',navMap:'Карта',navTumar:'Тұмарлар',navTeach:'Тәрбиешіге',
   mapTitle:'Тайбурылдың жолы',mapLead:'Жолда {N_LES} ауыл бар. Әрқайсысында сабақ пен тұмар күтіп тұр.',
   done:'өтті',now:'келесі',open:'',progress:(d,n)=>`Өтті: ${d}/${n}`,go:'Жолды жалғастыру',again:'Қайта өту',
@@ -594,7 +594,7 @@ const T={
    ['Нәтижені қалай білеміз',['Балалар өздері тағы сабақ сұрайды','Тәрбиеші сабақты біздің көмегімізсіз өткізеді','Топтың 70%-ы сабақты соңына дейін өтеді']]],
   pilNote:'Балалардың аты-жөні мен суретін жинамаймыз. Пилоттан кейінгі бағаны кездесуде бірге талқылаймыз.',places:'пилотқа орын',
   reset:'Прогрессті тазалау',resetDone:'Прогресс тазаланды',
-  foot:'Тайбурыл · taiburyl.com'}
+  foot:'Тайбурыл · taiburyl.com',footLinks:[['offer','Оферта'],['privacy','Құпиялылық'],['licenses','Лицензиялар']]}
 };
 
 /* ================= state ================= */
@@ -652,7 +652,7 @@ function render(){
   const T_=t();
   document.documentElement.lang=L==='kz'?'kk':'ru';
   $('tagline').textContent=T_.tag;
-  $('foot').textContent=T_.foot;
+  $('foot').innerHTML=T_.foot+(T_.footLinks||[]).map(([f,l])=>` · <a href="${f}.html#${L==='kz'?'kk':'ru'}">${l}</a>`).join('');
   $('lkz').setAttribute('aria-pressed',L==='kz');$('lru').setAttribute('aria-pressed',L==='ru');
   if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['home','korkyt','ktale','tasks','parent','adult','group'].includes(view))setMode('chess');
   const sel={lesson:'map',legend:'legends',alesson:'amap',trials:'tasks',aldar:'tasks'}[view]||view;

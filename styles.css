@@ -190,7 +190,7 @@ h3{font-size:1.25rem}
 .pzn{width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font-weight:900;font-size:1rem;cursor:pointer;color:var(--ink)}
 .pzn.ok{background:var(--gold-l)}
 .pzn.on{background:var(--felt);color:var(--paper);border-color:var(--felt-deep)}
-.foot{max-width:1260px;margin:14px auto 0;color:#F1D9C9;font-size:.85rem;text-align:center}
+.foot{max-width:1260px;margin:14px auto 0;color:#F1D9C9;font-size:.85rem;text-align:center}.foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 
 /* steps + physminute */
 .steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
