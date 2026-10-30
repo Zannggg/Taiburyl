@@ -59,7 +59,8 @@ characters:[
    {kz:'Соңғы ауыл жақын. Өте жақсы келе жатырсың!',ru:'Последний аул близко. Ты отлично идёшь!'}
   ]},
  {id:'kobylandy',img:'assets/characters/kobylandy',alt:{kz:'Қобыланды',ru:'Қобыланды'},place:'done',side:'right',bubble:true,
-  lines:[{kz:'Жарайсың!',ru:'Отлично!'},{kz:'Тамаша!',ru:'Прекрасно!'},{kz:'Алға, досым!',ru:'Вперёд, друг!'}]}
+  lines:[{kz:'Жарайсың!',ru:'Отлично!'},{kz:'Тамаша!',ru:'Прекрасно!'},{kz:'Алға, досым!',ru:'Вперёд, друг!'}],
+  startLines:[{kz:'Бастайық, досым!',ru:'Начнём, друг!'}]}
  /* пример для будущего персонажа:
  {id:'aldar',img:'assets/characters/aldar',alt:{kz:'Алдар Көсе',ru:'Алдар Көсе'},place:{aul:4},side:'right',bubble:true,lines:[{kz:'…',ru:'…'}]} */
 ],
