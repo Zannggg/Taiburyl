@@ -43,9 +43,9 @@ async function visible(p, label) {
         assert.notEqual(await p.evaluate(() => document.documentElement.dataset.view), 'map', `${how}: урок не открылся`);
         await visible(p, `урок (${how}), ${tag}`); ok(`урок открывается сразу: ${how}, ${tag}`);
       };
-      await lesson('Бастау', () => p.click(phone ? '#startFix' : '.aul.cur .gobtn'));
+      await lesson('Бастау', () => p.click(phone ? '#startFix' : '#goPlate'));
       await lesson('клик по текущему аулу', () => p.click('.aul.cur .yurt'));
-      if (done.length) await lesson('клик по пройденному аулу', () => p.click('.aul.done .yurt >> nth=0'));
+      if (done.length) await lesson('клик по пройденному аулу', async () => { await p.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; }); await p.waitForTimeout(200); await p.locator('.aul.done:visible .yurt').last().click(); });
 
       /* разделы меню */
       const sections = phone ? ['play', 'tales'] : ['play', 'tasks', 'tales', 'tumars', 'aldar'];

@@ -602,7 +602,7 @@ let view='map', cur=0, tTab=0, hints=true, prog={done:[]};
 try{const s=localStorage.getItem('tb-lang');if(s==='kz'||s==='ru')L=s;}catch(e){}
 const loadProg=()=>{prog={done:[]};try{const p=JSON.parse(LS.getItem('tb-prog')||'null');if(p&&Array.isArray(p.done)){const ok=new Set(LESSONS.map(l=>l.id));prog={done:[...new Set(p.done.filter(x=>typeof x==='string'&&ok.has(x)))]};}}catch(e){}};RELOAD.push(loadProg);loadProg();
 try{const h=localStorage.getItem('tb-hints');if(h==='0')hints=false;}catch(e){}
-const h0=(location.hash||'').slice(1);if(h0==='teacher')view='teacher';else if(h0==='tumar')view='tumar';else if(h0==='trial')view='trials';else if(h0==='aldar')view='aldar';
+const h0=(location.hash||'').slice(1);{const mL=/^lesson-(\d+)$/.exec(h0);if(mL){const li=+mL[1]-1;if(li>=0&&li<LESSONS.length){view='lesson';cur=li;}}}if(h0==='teacher')view='teacher';else if(h0==='tumar')view='tumar';else if(h0==='trial')view='trials';else if(h0==='aldar')view='aldar';
 const save=()=>{touchStreak();try{LS.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
 const isDone=i=>prog.done.includes(LESSONS[i].id);
 const nextIdx=()=>{const i=LESSONS.findIndex((_,k)=>!isDone(k));return i<0?null:i;};
@@ -610,7 +610,9 @@ const nextIdx=()=>{const i=LESSONS.findIndex((_,k)=>!isDone(k));return i<0?null:
    открыто всё до последнего пройденного аула плюс один следующий. «Открыть все аулы» в кабинете воспитателя снимает порядок. */
 let openAll=false;try{openAll=localStorage.getItem('tb-openall')==='1';}catch(e){}
 const maxDone=()=>{let m=-1;LESSONS.forEach((l,i)=>{if(prog.done.includes(l.id))m=i;});return m;};
-const isGated=i=>!openAll&&i>maxDone()+1;
+/* последовательное открытие: открыты пройденные аулы и текущий (первый непройденный); «Открыть все аулы» из кабинета работает только там, где доступны взрослые экраны (Preview, localhost) */
+const openAllOn=()=>openAll&&!!(window.TBAuth&&TBAuth.entryVisible&&TBAuth.entryVisible());
+const isGated=i=>!openAllOn()&&!(isDone(i)||i===nextIdx());
 const canOpen=i=>i>=0&&i<LESSONS.length&&!isGated(i);
 /* значки вместо эмодзи (единый стиль сайта) */
 const _ic=(d,x)=>`<svg class="ic" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" ${x||'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
@@ -658,11 +660,13 @@ function render(){
   document.documentElement.lang=L==='kz'?'kk':'ru';
   $('foot').textContent=T_.foot;
   if(window.TBAuth&&!TBAuth.entryVisible()&&['adult','group','parent','teacher'].includes(view))view='map';
+  if(view==='lesson'&&isGated(cur)){view='map';setTimeout(()=>TBR.sayGate(null),350);}
   if(view==='home')view='map';
   if(view==='korkyt'){view='tales';TBR.setTab(0);}
   if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
   if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group'].includes(view))setMode('chess');
   document.documentElement.dataset.view=view;
+  TBR.prepare(view);
   ({intro:TBR.renderIntro,map:TBR.renderMap,path:TBR.renderPath,tales:TBR.renderTales,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
     legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app)}[view]||renderTeacher)();
 }
@@ -745,7 +749,7 @@ function renderMap(){
   $('pathLink').onclick=()=>{view='tumar';render();};
 }
 function openLesson(i){if(isLocked(LESSONS[i]))return;
-  if(isGated(i)){toast(t().gatedMsg);return;}view='lesson';cur=i;lstep=0;spage=0;lph=0;au=null;render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
+  if(isGated(i)){TBR.sayGate(null);return;}view='lesson';cur=i;lstep=0;spage=0;lph=0;au=null;render();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});}
 
 /* ---------- lesson ---------- */
 const BX=376,BY=30,BS=390;
@@ -4485,7 +4489,7 @@ const TBAPP={
 };
 if(window.TBAuth)window.TBAuth.init(TBAPP);
 TBR.init({LS,step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
-  gatedMsg:()=>t().gatedMsg,openLesson,setMode,
+  gatedMsg:()=>t().gatedMsg,openAllOn,openLesson,setMode,
   korIcon,pieceArt:k=>PIECE[k].art(),
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});},
   render:()=>render(),
