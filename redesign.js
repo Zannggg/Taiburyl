@@ -158,6 +158,7 @@ function yurtSVG(kind){
    <circle cx="50" cy="11" r="4" fill="#E3B23C" stroke="${ink}" stroke-width="2"/>
    ${kind==='cur'?`<path d="M50 7V-2l9 3-9 3" fill="#B23A2E" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>`:''}</svg>`;
 }
+const PLAY='<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
 const BIC={
  open:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20v22H10z" fill="#FBF1D6" stroke="#4A2E1E" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 9h26M7 31h26" stroke="#4A2E1E" stroke-width="3" stroke-linecap="round"/><path d="M20 14v8" stroke="#B23A2E" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="26.5" r="1.8" fill="#B23A2E"/></svg>',
  done:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20v22H10z" fill="#FBF1D6" stroke="#4A2E1E" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 9h26M7 31h26" stroke="#4A2E1E" stroke-width="3" stroke-linecap="round"/><path d="M14 20l4 4 8-9" fill="none" stroke="#2D8A4E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -165,19 +166,20 @@ const BIC={
 };
 
 /* ================= карта ================= */
-const TOPPAD=300,BOTPAD=210;
+const TOPPAD=300;const botPad=()=>isMobile()?175:210;
 let mapGeo=null;
 const boxH=()=>innerWidth<760?innerHeight-117:innerHeight-170;
 /* шаг между аулами зависит от высоты окна: на экране помещаются текущий, 2 пройденных и 2–3 следующих аула */
-const spacing=()=>Math.round(Math.max(128,Math.min(170,(boxH()-150)/4)));
+const spacing=()=>isMobile()?128:Math.round(Math.max(128,Math.min(170,(boxH()-150)/4)));
 /* аулы впереди идут чуть теснее: дорога «уходит вдаль к горам» */
 function geometry(){
   const n=X.LESSONS.length,ci=curIdx(),SP=spacing();
   const ys=[0];for(let i=1;i<n;i++)ys.push(ys[i-1]+(i>ci?SP*Math.max(.78,1-.04*(i-ci)):SP));
-  const H=TOPPAD+ys[n-1]+BOTPAD;
+  const BOTPAD=botPad(),H=TOPPAD+ys[n-1]+BOTPAD;
   const bw=innerWidth>=1000?innerWidth-640:innerWidth>=760?innerWidth-270:innerWidth,amp=bw<520?12:bw<760?17:22,jit=[0,3,-2,4,-3,2];
-  const auls=X.LESSONS.map((_,i)=>({i,y:Math.round(H-BOTPAD-ys[i]),x:50+(i%2?1:-1)*(amp+jit[i%6]*.6)}));
-  const bon=CFG.bonuses.filter(b=>b.after>=1&&b.after<n).map(b=>{const a=auls[b.after-1],c=auls[b.after],t=b.after-1===ci?.62:.5;return {b,x:a.x+(c.x-a.x)*t,y:Math.round(a.y+(c.y-a.y)*t)};});
+  const mob=isMobile();
+  const auls=X.LESSONS.map((_,i)=>({i,y:Math.round(H-BOTPAD-ys[i]),x:mob?50+(i%2?1:-1)*Math.min(13,6*Math.abs(i-ci)):50+(i%2?1:-1)*(amp+jit[i%6]*.6)}));
+  const bon=CFG.bonuses.filter(b=>b.after>=1&&b.after<n).map(b=>{const a=auls[b.after-1],c=auls[b.after],t=b.after-1===ci?.62:.5;const bx=a.x+(c.x-a.x)*t;return {b,rx:bx,x:mob?(b.after%2?79:21):bx,y:Math.round(a.y+(c.y-a.y)*t)};});
   return {H,auls,bon,SP};
 }
 function roadD(pts){
@@ -208,13 +210,13 @@ function backdrop(){
 }
 function roadX(seq,y){for(let i=0;i<seq.length-1;i++){const a=seq[i],b=seq[i+1];if(y<=a.y&&y>=b.y){const t=(a.y-y)/(a.y-b.y||1);return a.x+(b.x-a.x)*t;}}return 50;}
 function decor(g,seq){
-  const H=g.H,rng=rng0(11);let s='';
+  const mob=isMobile(),H=g.H,rng=rng0(11);let s='';
   let k=0;
-  for(let y=TOPPAD-20;y<H-30;y+=64){
+  for(let y=(mob?TOPPAD+90:TOPPAD-20);y<H-(mob?botPad()-30:30);y+=(mob?58:64)){
     k++;
     const rx=roadX(seq,y);
     /* места по краям степи, подальше от дороги */
-    const slots=[7,17,83,93].filter(x=>Math.abs(x-rx)>22);
+    const slots=(mob?[11,22,78,86]:[7,17,83,93]).filter(x=>Math.abs(x-rx)>(mob?24:22));
     if(!slots.length)continue;
     const x=slots[Math.floor(rng()*slots.length)]+(rng()-.5)*4;
     if(k%4===0)s+=`<svg class="sheep" style="left:${x.toFixed(1)}%;top:${y}px" viewBox="0 0 50 30" aria-hidden="true"><ellipse cx="24" cy="15" rx="17" ry="11" fill="#fff" stroke="#2A1E1A" stroke-width="2"/><circle cx="42" cy="13" r="6" fill="#2A1E1A"/><path d="M14 24v5M32 24v5" stroke="#2A1E1A" stroke-width="2.4" stroke-linecap="round"/></svg>`;
@@ -251,7 +253,7 @@ function renderMap(keepScroll){
   const g=geometry();mapGeo=g;
   const bset=bDone();
   /* дорога */
-  const seq=[];g.auls.forEach((a,i)=>{seq.push({x:a.x,y:a.y});const bb=g.bon.find(q=>q.b.after===i+1);if(bb)seq.push({x:bb.x,y:bb.y});});
+  const seq=[];g.auls.forEach((a,i)=>{seq.push({x:a.x,y:a.y});const bb=g.bon.find(q=>q.b.after===i+1);if(bb)seq.push({x:bb.rx,y:bb.y});});
   const pts=seq.map(p=>[p.x,p.y]);
   const doneIdx=allDone?pts.length-1:seq.findIndex(p=>p.y===g.auls[ci].y);
   const dAll=roadD(pts),dDone=doneIdx>=1?roadD(pts.slice(0,doneIdx+1)):'';
@@ -259,20 +261,20 @@ function renderMap(keepScroll){
   g.auls.forEach(a=>{
     const i=a.i,isDone=X.isDone(i),gated=X.isGated(i),cur=!allDone&&i===ci&&!gated;
     const kind=cur?'cur':isDone?'done':'lock';
-    const dist=Math.max(0,i-ci);const sc=kind==='lock'?Math.max(.55,1-.07*dist):1;
-    const op=kind==='lock'?Math.max(.28,.62-.06*dist):1;
+    const dist=Math.max(0,i-ci);const sc=kind==='lock'?Math.max(isMobile()?.82:.55,1-.07*dist):1;
+    const op=kind==='lock'?Math.max(isMobile()?.5:.28,.7-.06*dist):1;
     const label=`${i+1}. ${aulName(i)}${isDone?', '+tr('map.done'):gated?', '+tr('map.lockedAria'):''}`;
     nodes+=`<button type="button" class="aul ${kind}" data-aul="${i}" style="left:${a.x.toFixed(1)}%;top:${a.y}px;--sc:${sc};--op:${op}" aria-label="${esc(label)}"${gated?' aria-disabled="true"':''}>
       ${cur?`<span class="ring" aria-hidden="true"></span><span class="rib" aria-hidden="true">${esc(tr('map.ribbon',{n:i+1,name:aulName(i)}))}</span>`:''}
       ${yurtSVG(kind)}
-      ${cur?`<span class="gobtn" data-start="1"><b>▶</b> ${esc(tr(allDone?'map.replay':'map.start'))}</span>`:''}</button>`;
+      ${cur?`<span class="gobtn" data-start="1">${PLAY} ${esc(tr(allDone?'map.replay':'map.start'))}</span>`:''}</button>`;
   });
   g.bon.forEach(q=>{
     const st=bset.has(q.b.id)?'done':X.isDone(q.b.after-1)?'open':'locked';
     const rw=rewardInfo(q.b.reward);
     const cap=st==='open'?(q.b.type==='task'?tr('bonus.openTask',{name:rw.name}):tr('bonus.open')):st==='done'?tr('bonus.done'):'';
     const dist=Math.max(0,q.b.after-1-ci);
-    nodes+=`<button type="button" class="bonus ${st}" data-bonus="${esc(q.b.id)}" style="left:${q.x.toFixed(1)}%;top:${q.y}px;${st==='locked'?`--op:${Math.max(.3,.6-.05*dist)}`:''}" aria-label="${esc((q.b.type==='task'?tr('bonus.task'):tr('bonus.riddle'))+(cap?': '+cap:': '+tr('bonus.locked')))}"${st==='locked'?' aria-disabled="true"':''}>
+    nodes+=`<button type="button" class="bonus ${st}${q.x>50?' left':''}" data-bonus="${esc(q.b.id)}" style="left:${q.x.toFixed(1)}%;top:${q.y}px;${st==='locked'?`--op:${Math.max(.3,.6-.05*dist)}`:''}" aria-label="${esc((q.b.type==='task'?tr('bonus.task'):tr('bonus.riddle'))+(cap?': '+cap:': '+tr('bonus.locked')))}"${st==='locked'?' aria-disabled="true"':''}>
       <span class="bdisc">${BIC[st]}</span>${cap?`<span class="bcap">${esc(cap)}</span>`:''}</button>`;
   });
   /* персонажи: Тайбурыл — сбоку от текущего аула (облачко над ним), Қобыланды — у пройденных; если пройденных нет, у текущего с другой стороны */
@@ -299,7 +301,7 @@ function renderMap(keepScroll){
        <button type="button" class="pbtn" id="listenBtn">${esc(tr('hdr.listen'))}</button>
        <button type="button" class="rnd" id="sndBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('aria.sound'))}">${SND.on?ICO.spk:ICO.spkOff}</button>
       </div></div></header>
-   <div class="mapbox" id="mapbox"><div class="mapfade" aria-hidden="true"></div><button type="button" class="pathchip" id="pathChip">${esc(tr('path.all'))}</button><div class="mscene" id="mscene" style="height:${g.H}px">
+   <div class="mapbox" id="mapbox"><div class="mapfade" aria-hidden="true"></div><button type="button" class="pathchip" id="pathChip" aria-label="${esc(tr('path.all'))}" title="${esc(tr('path.all'))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><div class="mscene" id="mscene" style="height:${g.H}px">
       ${decor(g,seq)}
       ${backdrop()}
       <svg class="road" viewBox="0 0 100 ${g.H}" preserveAspectRatio="none" aria-hidden="true">
@@ -307,7 +309,7 @@ function renderMap(keepScroll){
         ${dDone?`<path d="${dDone}" class="r-done"/>`:''}</svg>
       ${nodes}${chars}
    </div></div>
-   <button type="button" class="startfix" id="startFix"><b>▶</b> ${esc(tr(allDone?'map.replay':'map.start'))}</button>
+   <button type="button" class="startfix" id="startFix">${PLAY} ${esc(tr(allDone?'map.replay':'map.start'))}</button>
   </div>`;
   const box=$('mapbox'),sc=$('mscene');
   sc.querySelectorAll('img[data-ph]').forEach(im=>{im.onerror=()=>{const ph=document.createElement('span');ph.className='chr-ph';ph.textContent=im.dataset.ph;im.closest('picture').replaceWith(ph);};});
@@ -315,6 +317,8 @@ function renderMap(keepScroll){
   sc.onclick=e=>{
     const bn=e.target.closest('[data-bonus]');
     if(bn){if(bn.classList.contains('locked')){X.toast(tr('bonus.locked'));return;}fx('tap');openBonus(bn.dataset.bonus);return;}
+    const ch=e.target.closest('.chr');
+    if(ch&&isMobile()){const was=ch.classList.contains('open');sc.querySelectorAll('.chr.open').forEach(x=>x.classList.remove('open'));if(!was)ch.classList.add('open');return;}
     const a=e.target.closest('[data-aul]');
     if(a){const i=+a.dataset.aul;if(X.isGated(i)){X.toast(X.gatedMsg());return;}fx('tap');X.openLesson(i);}
   };
@@ -328,11 +332,11 @@ function renderMap(keepScroll){
   if(keepScroll){box.scrollTop=prevScroll;}
   else{
     const h=box.clientHeight||boxH(),ahead=Math.min(n-1,(allDone?n-1:ci)+(h>650?3:2));
-    const cy=g.auls[allDone?n-1:ci].y,top=(allDone||ci>=n-2)?200:(innerWidth<760?96:104),maxSt=Math.max(0,g.H-h);
+    const cy=g.auls[allDone?n-1:ci].y,top=(allDone||ci>=n-2)?200:(innerWidth<760?110:104),maxSt=Math.max(0,g.H-h);
     let st=0;
     for(let a=ahead;a>=(allDone?n-1:ci);a--){
       st=Math.max(0,Math.min(g.auls[a].y-top,maxSt));
-      if(g.auls[a].y-st>=top-14&&cy-st<=h*.84)break;
+      if(g.auls[a].y-st>=top-14&&cy-st<=h*(innerWidth<760?.6:.84))break;
     }
     box.scrollTop=st;
   }

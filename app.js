@@ -612,6 +612,11 @@ let openAll=false;try{openAll=localStorage.getItem('tb-openall')==='1';}catch(e)
 const maxDone=()=>{let m=-1;LESSONS.forEach((l,i)=>{if(prog.done.includes(l.id))m=i;});return m;};
 const isGated=i=>!openAll&&i>maxDone()+1;
 const canOpen=i=>i>=0&&i<LESSONS.length&&!isGated(i);
+/* значки вместо эмодзи (единый стиль сайта) */
+const _ic=(d,x)=>`<svg class="ic" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" ${x||'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
+const IC_PLAY=_ic('<path d="M7 4.5v15l12-7.5z"/>','fill="currentColor"');
+const IC_BULB=_ic('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>');
+const IC_FACE={joy:_ic('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5q3.5 3.5 7 0M9 9.5v.5M15 9.5v.5"/>'),sad:_ic('<circle cx="12" cy="12" r="9"/><path d="M8.5 16q3.5-3 7 0M9 9.5v.5M15 9.5v.5"/>'),ang:_ic('<circle cx="12" cy="12" r="9"/><path d="M8.5 16h7M7.5 8.5l3 1.5M16.5 8.5l-3 1.5"/>')};
 const $=id=>document.getElementById(id);
 const app=$('app');
 const t=()=>T[L];
@@ -788,7 +793,7 @@ function physHTML(text){
     <text id="ringT" x="29" y="35" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="17" fill="${C.ink}">${PHYS_SEC}</text></svg>
     <div><span>${T_.physSub}</span><b>${T_.physH}</b></div></div>
     ${coachHTML()}<p>${text}</p>
-    <div class="row"><button type="button" class="btn btn-gold btn-sm" id="physGo">▶ ${T_.physStart}</button><span class="say" id="physMsg"></span></div></div>`;
+    <div class="row"><button type="button" class="btn btn-gold btn-sm" id="physGo">${IC_PLAY} ${T_.physStart}</button><span class="say" id="physMsg"></span></div></div>`;
 }
 function wirePhys(){
   const go=$('physGo');if(!go)return;
@@ -1381,7 +1386,7 @@ function fillTr(){
    <div class="who">${T_.says}</div>
    <div class="tale" style="font-size:1.12rem"><p>${sqText(z.say[L])}</p></div>${isDone(CHECK_I)||z.g==='win'||z.g==='fork'?'':`<div class="row" style="gap:8px"><span class="note" style="flex:1 1 220px">${T_.needCheck}</span><button type="button" class="btn btn-sm btn-gold" id="toCheck">${T_.openCheck}</button></div>`}
    <div class="msg" id="msg">${sqText(S.msg)}</div>${S.done?`<p class="lead">${sqText(z.why[L])}</p>${feelHTML('done')}`:''}
-   <div class="row"><button type="button" class="btn btn-sm" id="pzHint">💡 ${T_.hint}</button><button type="button" class="btn btn-sm" id="pzAgain">↺ ${T_.again}</button>${S.miss>=2&&!S.done&&!S.show?`<button type="button" class="btn btn-sm btn-gold" id="pzShow">${T_.showMove}</button>`:''}
+   <div class="row"><button type="button" class="btn btn-sm" id="pzHint">${IC_BULB} ${T_.hint}</button><button type="button" class="btn btn-sm" id="pzAgain">↺ ${T_.again}</button>${S.miss>=2&&!S.done&&!S.show?`<button type="button" class="btn btn-sm btn-gold" id="pzShow">${T_.showMove}</button>`:''}
    ${pzI<PUZ.length-1?`<button type="button" class="btn btn-red btn-sm" id="pzNext">${T_.next}</button>`:''}</div>
    ${teamBar()}`;
   $('tpage').querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{pzI=+b.dataset.pz;startPuzzle();});
@@ -1566,7 +1571,7 @@ function pathPanel(){
 function feelHTML(ctx){
   const T_=t();
   return `<div class="feel" data-ctx="${ctx==='lose'?'lose':'done'}"><b>${T_.feelQ}</b>
-   <div class="feelrow">${[['joy','😊',T_.fJoy],['sad','😢',T_.fSad],['ang','😠',T_.fAng]].map(([k,e,l])=>`<button type="button" data-f="${k}" aria-pressed="false"><span aria-hidden="true">${e}</span>${l}</button>`).join('')}</div>
+   <div class="feelrow">${[['joy',IC_FACE.joy,T_.fJoy],['sad',IC_FACE.sad,T_.fSad],['ang',IC_FACE.ang,T_.fAng]].map(([k,e,l])=>`<button type="button" data-f="${k}" aria-pressed="false"><span aria-hidden="true">${e}</span>${l}</button>`).join('')}</div>
    <p class="feelA" aria-live="polite"></p></div>`;
 }
 document.addEventListener('click',e=>{
@@ -1823,9 +1828,9 @@ function fillAld(){
    <div class="tale" style="font-size:1.14rem"><p>${z.q[L]}</p></div>
    <div class="opts">${op.map((o,k)=>`<button type="button" class="btn${aS.ok&&k===z.a?' ok':''}" data-o="${k}" ${aS.ok?'aria-disabled="true"':''}>${o}</button>`).join('')}</div>
    <div class="msg" id="msg">${aS.msg}</div>
-   ${aS.hint&&!aS.ok?`<p class="lead" style="font-weight:700;color:var(--indigo)">💡 ${z.h[L]}</p>`:''}
+   ${aS.hint&&!aS.ok?`<p class="lead" style="font-weight:700;color:var(--indigo)">${IC_BULB} ${z.h[L]}</p>`:''}
    ${aS.ok?`<p class="lead">${z.e[L]}</p>${feelHTML('done')}`:''}
-   <div class="row">${!aS.ok&&!aS.hint?`<button type="button" class="btn btn-sm" id="aHint">💡 ${T_.hint}</button>`:''}
+   <div class="row">${!aS.ok&&!aS.hint?`<button type="button" class="btn btn-sm" id="aHint">${IC_BULB} ${T_.hint}</button>`:''}
    ${i<list.length-1?`<button type="button" class="btn btn-red btn-sm" id="aNext">${T_.aNext}</button>`:''}</div>`;
   const pg=$('apage');
   pg.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{aTab=+b.dataset.at;startAld();});
@@ -2264,9 +2269,9 @@ function renderAlesson(){
      <div class="tale" style="font-size:1.14rem"><p>${z.q[L]}</p></div>
      <div class="opts" id="alOpts">${op.map((o,k)=>`<button type="button" class="btn${ok&&k===z.a?' ok':''}" data-o="${k}" ${ok?'aria-disabled="true"':''}>${o}</button>`).join('')}</div>
      <div class="msg" id="msg">${alS.msg}</div>
-     ${alS.hint&&!ok?`<p class="lead" style="font-weight:700;color:var(--indigo)">💡 ${z.h[L]}</p>`:''}
+     ${alS.hint&&!ok?`<p class="lead" style="font-weight:700;color:var(--indigo)">${IC_BULB} ${z.h[L]}</p>`:''}
      ${ok?`<p class="lead">${z.e[L]}</p>${feelHTML('done')}`:''}
-     <div class="row">${!ok&&!alS.hint?`<button type="button" class="btn btn-sm" id="alHint">💡 ${T_.hint}</button>`:''}
+     <div class="row">${!ok&&!alS.hint?`<button type="button" class="btn btn-sm" id="alHint">${IC_BULB} ${T_.hint}</button>`:''}
       ${ok?(lastT?`<button type="button" class="btn btn-red" id="alFinish">${T_.aFinish} →</button>`:`<button type="button" class="btn btn-red btn-sm" id="alNextT">${T_.aNextTask}</button>`):''}</div>`;
   }
   app.innerHTML=`<div class="spread"><div class="scene" id="aScene">${alScene(v,ok,alStep===1)}</div>
@@ -3536,7 +3541,7 @@ function auFill(){
       <div class="msg" id="msg">${S.promo?auPromoHTML():sqText(S.msg)}</div>
       ${S.done?`<p class="lead">${sqText(z.why[L])}</p>${feelHTML('done')}`:''}
       ${S.done&&all&&!isDone(cur)?`<div class="row"><b>${T_.auAll}</b><button type="button" class="btn btn-red" id="auTum">${T_.takeTumar} →</button></div>`:''}
-      <div class="row">${z.k==='quiz'?'':`<button type="button" class="btn btn-sm" id="auHint">💡 ${T_.hint}</button>`}<button type="button" class="btn btn-sm" id="auAgain">↺ ${T_.again}</button>
+      <div class="row">${z.k==='quiz'?'':`<button type="button" class="btn btn-sm" id="auHint">${IC_BULB} ${T_.hint}</button>`}<button type="button" class="btn btn-sm" id="auAgain">↺ ${T_.again}</button>
        ${S.miss>=2&&!S.done&&!S.show&&z.k!=='quiz'?`<button type="button" class="btn btn-sm btn-gold" id="auShow">${T_.showMove}</button>`:''}
        ${au.ti<N-1?`<button type="button" class="btn btn-red btn-sm" id="auNext">${T_.next}</button>`:''}
        ${z.k==='quiz'?'':`<button type="button" class="toggle" id="auHintT" aria-pressed="${hints}"><i></i>${T_.hints}</button>`}</div>`;

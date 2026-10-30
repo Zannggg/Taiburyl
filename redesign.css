@@ -273,3 +273,45 @@ button{-webkit-tap-highlight-color:transparent}
 .bcap,.rib,.ring,.chr,.chr *{pointer-events:none}
 .chr.start .bub{bottom:auto;top:100%;margin:4px 0 0!important;left:0;right:auto}
 @media (min-width:760px){.chr.start .bub{left:34px}}
+
+/* значки вместо эмодзи */
+.play{width:.85em;height:.85em;vertical-align:-.05em;margin-right:6px}
+.ic{vertical-align:-.18em}
+.feel button span .ic{width:1.5em;height:1.5em}
+
+/* ======== телефон: карта ======== */
+@media (max-width:759px){
+  :root{--mt:calc(56px + env(safe-area-inset-top,0px));--bn:calc(61px + env(safe-area-inset-bottom,0px))}
+  .mtop{height:var(--mt);padding-top:env(safe-area-inset-top,0px);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  .shell[data-view="map"] .stage>.book{margin-top:0}
+  .shell[data-view="map"] .stage{gap:0;padding-bottom:0}
+  .shell[data-view="map"] .mapbox{height:calc(100vh - var(--mt) - var(--bn));height:calc(100dvh - var(--mt) - var(--bn));border:0;border-radius:0;scrollbar-width:none;margin:0;padding:0}
+  .mapbox::-webkit-scrollbar{display:none}
+  .shell[data-view="map"] .book,.shell[data-view="map"] .mapview{margin:0;padding:0;background:var(--sand)}
+  /* небо и горы — один раз вверху карты и едут вместе с ней */
+  .backdrop{position:absolute;top:0;left:0;right:0;height:0}
+  .mapfade{display:none}
+  .sun{animation:none}
+  /* кнопка «Бастау» компактная, плавает над картой */
+  .startfix{left:50%;right:auto;width:auto;min-width:190px;transform:translateX(-50%);min-height:48px;padding:0 30px;font-size:1.08rem;border-radius:14px;bottom:calc(var(--bn) + 12px);box-shadow:0 4px 0 var(--red-d),0 8px 18px rgba(60,30,10,.28)}
+  .startfix:active{transform:translateX(-50%) translateY(3px)}
+  .startfix::after{inset:3px;border-radius:10px}
+  .bnav{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  /* «Барлық ауылдар» — маленькая кнопка-значок слева над небом */
+  .pathchip{position:sticky;top:8px;left:0;margin:8px 0 -52px 8px;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(251,243,224,.92)}
+  .pathchip svg{width:22px;height:22px}
+  /* центр: текущий аул, по бокам Тайбурыл и Қобыланды */
+  .ring{width:128px;height:128px;margin:-64px 0 0 -64px}
+  .aul.cur .yurt{width:104px}
+  .chr.current.l,.chr.start.l{transform:translate(calc(-100% - 66px),-70%)}
+  .chr.current.r,.chr.start.r{transform:translate(66px,-70%)}
+  .chr.start .bub{top:auto;bottom:100%;margin:0 0 4px!important}
+  .chr.current .bub{margin-bottom:30px}
+  .chr.done,.chr.done *,.chr.start,.chr.start *{pointer-events:auto}
+  .chr:not(.current) .bub,.chr.start .bub{display:none}
+  .chr.open .bub{display:block!important;z-index:9}
+  .chr.start{z-index:5}
+  .sheep{width:40px}
+  .bub{max-width:118px}.bub .stitch{font-size:.74rem;padding:5px 7px}
+  .bcap{max-width:92px;font-size:.68rem;margin-top:4px}
+}
