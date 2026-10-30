@@ -6,8 +6,9 @@ set -eu
 cd "$(dirname "$0")"
 rm -rf deploy
 mkdir deploy
-cp index.html _headers app.js auth.js styles.css privacy.html deploy/
-cp -R fonts audio deploy/
+cp index.html _headers app.js auth.js styles.css privacy.html redesign.js redesign.css redesign-config.js redesign-texts.js deploy/
+cp -R fonts audio assets deploy/
+rm -rf deploy/assets/src
 if [ -d vendor ] && [ -n "$(ls vendor | head -1)" ]; then cp -R vendor deploy/; fi
 find deploy -name .DS_Store -delete
 echo "deploy/: $(find deploy -type f | wc -l) файлов"

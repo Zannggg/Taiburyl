@@ -555,7 +555,7 @@ const PHYS={
 
 
 const T={
- ru:{tag:'шахматы и математика через сказки',navMap:'Карта',navTumar:'Тұмары',navTeach:'Воспитателю',
+ ru:{tag:'шахматы и математика через сказки',navMap:'Карта',navTumar:'Тұмары',navTeach:'Для взрослых',
   mapTitle:'Путь Тайбурыла',mapLead:'На пути {P_AUL}. В каждом ждёт урок и тұмар.',
   done:'пройден',now:'дальше',open:'',progress:(d,n)=>`Пройдено ${d} из ${n}`,go:'Продолжить путь',again:'Пройти заново',
   lessonOf:(i,n)=>`Урок ${i} из ${n}`,says:'Говорит Қобыланды',taskH:'Задание',toMap:'← Карта',next:'Следующий урок →',
@@ -575,7 +575,7 @@ const T={
   pilNote:'Мы не собираем имена и фото детей. Стоимость после пилота обсуждаем на встрече.',places:'места на пилот',
   reset:'Сбросить прогресс',resetDone:'Прогресс сброшен',
   foot:'Тайбурыл · taiburyl.com'},
- kz:{tag:'ертегі арқылы шахмат пен математика',navMap:'Карта',navTumar:'Тұмарлар',navTeach:'Тәрбиешіге',
+ kz:{tag:'ертегі арқылы шахмат пен математика',navMap:'Карта',navTumar:'Тұмарлар',navTeach:'Ересектерге',
   mapTitle:'Тайбурылдың жолы',mapLead:'Жолда {N_LES} ауыл бар. Әрқайсысында сабақ пен тұмар күтіп тұр.',
   done:'өтті',now:'келесі',open:'',progress:(d,n)=>`Өтті: ${d}/${n}`,go:'Жолды жалғастыру',again:'Қайта өту',
   lessonOf:(i,n)=>`Сабақ ${i}/${n}`,says:'Қобыланды айтады',taskH:'Тапсырма',toMap:'← Карта',next:'Келесі сабақ →',
@@ -651,15 +651,14 @@ function render(){
   clearTimers();
   const T_=t();
   document.documentElement.lang=L==='kz'?'kk':'ru';
-  $('tagline').textContent=T_.tag;
   $('foot').textContent=T_.foot;
-  $('lkz').setAttribute('aria-pressed',L==='kz');$('lru').setAttribute('aria-pressed',L==='ru');
-  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['home','korkyt','ktale','tasks','parent','adult','group'].includes(view))setMode('chess');
-  const sel={lesson:'map',legend:'legends',alesson:'amap',trials:'tasks',aldar:'tasks'}[view]||view;
-  $('nav').innerHTML=navItems(T_).map(([k,l,ic])=>k==='home'?`<button type="button" data-v="home" class="navhome" aria-label="${l}" title="${l}">${ic}</button>`:`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ic}${l}</button>`).join('');
-  $('nav').hidden=view==='home'||view==='parent'||view==='adult'||view==='group';
-  ({home:renderHome,map:renderMap,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
-    legends:renderLegends,legend:renderLegend,amap:renderAmap,alesson:renderAlesson,korkyt:renderKorkyt,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app)}[view]||renderTeacher)();
+  if(view==='home')view='map';
+  if(view==='korkyt'){view='tales';TBR.setTab(0);}
+  if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
+  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group'].includes(view))setMode('chess');
+  document.documentElement.dataset.view=view;
+  ({intro:TBR.renderIntro,map:TBR.renderMap,path:TBR.renderPath,tales:TBR.renderTales,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
+    legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app)}[view]||renderTeacher)();
 }
 
 /* ---------- map ---------- */
@@ -1084,7 +1083,7 @@ function journey(i){
 }
 function complete(i){
   const id=LESSONS[i].id,wasNew=!prog.done.includes(id);
-  if(wasNew){prog.done.push(id);save();}
+  if(wasNew){prog.done.push(id);save();TBR.fx('tumar');}
   step();
   const T_=t(),nx=i+1<LESSONS.length?i+1:-1,ride=wasNew&&nx>=0&&!isDone(nx);
   const ov=$('ov');
@@ -1920,7 +1919,7 @@ let mode=null;
 try{const m=localStorage.getItem('tb-mode');if(m==='chess'||m==='aldar')mode=m;}catch(e){}
 const setMode=m=>{mode=m;try{localStorage.setItem('tb-mode',m);}catch(e){}};
 const ALDAR_VIEWS=['amap','alesson','aldar'];
-if(!location.hash)view=mode==='aldar'?'amap':mode==='chess'?'map':'home';
+if(!location.hash)view=TBR.isNewVisitor()?'intro':mode==='aldar'?'amap':'map';
 const ERT={robe:'#2C6E8E',trim:C.gold,kind:'ert'};
 function eagle(){
   const S=SW(1.8);
@@ -3125,7 +3124,7 @@ PUZ2.concat(PUZ3,PUZ4).forEach(z=>PUZ.push(Object.assign({},z,{pcs:P_(z.pcs)})))
 {const ord={mate:0,win:1,fork:2,save:3};const tmp=PUZ.slice().sort((a,b)=>ord[a.g]-ord[b.g]||a.lv-b.lv);PUZ.length=0;tmp.forEach(z=>PUZ.push(z));}
 const puzOk=z=>({win:t().okWin,fork:t().okFork,save:t().okSave}[z.g]||t().mate);
 const loadPz=()=>{pzDone.clear();try{const a=JSON.parse(LS.getItem('tb-pz')||'[]');if(Array.isArray(a))a.forEach(id=>{const i=PUZ.findIndex(z=>z.id===id);if(i>=0)pzDone.add(i);});}catch(e){}};RELOAD.push(loadPz);loadPz();
-const savePz=()=>{touchStreak();try{LS.setItem('tb-pz',JSON.stringify([...pzDone].map(i=>PUZ[i].id)));}catch(e){}};
+const savePz=()=>{touchStreak();TBR.onSolve();try{LS.setItem('tb-pz',JSON.stringify([...pzDone].map(i=>PUZ[i].id)));}catch(e){}};
 function puzRow(){
   const T_=t();
   return `<div class="pzgroups">${['mate','win','fork','save'].map(g=>`<div class="pzg"><b>${T_.grp[g]}</b><div class="row" style="gap:6px">${PUZ.map((z,i)=>z.g!==g?'':`<button type="button" class="pzn lv${z.lv} ${i===pzI?'on':''} ${pzDone.has(i)?'ok':''}" data-pz="${i}" aria-label="${i+1}. ${z.name[L]}" title="${T_.lvTag[z.lv]}">${i+1}</button>`).join('')}</div></div>`).join('')}<div class="pzlegend">${T_.lvTag.map((x,i)=>`<span><i class="lv${i}"></i>${x}</span>`).join('')}</div></div>`;
@@ -3137,7 +3136,7 @@ const AQM3=[{"lv": 0, "v": "🍏🍏🍏🍏🍏🍏", "q": {"ru": "Аружан
 AQ.math.push(...AQM2,...AQM3);AQ.logic.push(...AQL2,...AQL3);
 ['math','logic'].forEach((k,ti)=>{AQ[k].forEach((z,i)=>{z.id=(ti?'l':'m')+i;});AQ[k].sort((a,b)=>a.lv-b.lv);});
 const loadAld=()=>{aDone[0].clear();aDone[1].clear();try{const a=JSON.parse(LS.getItem('tb-ald')||'[]');if(Array.isArray(a))a.forEach(id=>{if(typeof id!=='string')return;const ti=id[0]==='l'?1:0,i=(ti?AQ.logic:AQ.math).findIndex(z=>z.id===id);if(i>=0)aDone[ti].add(i);});}catch(e){}};RELOAD.push(loadAld);loadAld();
-const saveAld=()=>{touchStreak();try{LS.setItem('tb-ald',JSON.stringify([...[...aDone[0]].map(i=>AQ.math[i].id),...[...aDone[1]].map(i=>AQ.logic[i].id)]));}catch(e){}};
+const saveAld=()=>{touchStreak();TBR.onSolve();try{LS.setItem('tb-ald',JSON.stringify([...[...aDone[0]].map(i=>AQ.math[i].id),...[...aDone[1]].map(i=>AQ.logic[i].id)]));}catch(e){}};
 function aldRow(list,i){
   const T_=t();
   return `<div class="pzgroups">${[0,1].map(lv=>`<div class="pzg"><b>${T_.lvl[lv]}</b><div class="row" style="gap:6px">${list.map((z,k)=>z.lv!==lv?'':`<button type="button" class="pzn ${k===i?'on':''} ${aDone[aTab].has(k)?'ok':''}" data-aq="${k}" aria-label="${k+1}">${k+1}</button>`).join('')}</div></div>`).join('')}</div>`;
@@ -3744,9 +3743,6 @@ AULS.board={
 }
 /* AUL-END */
 /* ================= wiring ================= */
-$('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;render();};
-$('home').onclick=()=>{view='home';render();};
-$('lkz').onclick=()=>setLang('kz');$('lru').onclick=()=>setLang('ru');
 function setLang(l){L=l;try{localStorage.setItem('tb-lang',l);}catch(e){}
   if(view==='lesson'&&G_&&LESSONS[cur].kind!=='story'&&!AULS[LESSONS[cur].id]){const keep={pos:G_.pos,stars:G_.stars,over:G_.over,foes:G_.foes,enemyOn:G_.enemyOn,blocked:G_.blocked,promoted:G_.promoted,qok:G_.qok,promoKind:G_.promoKind,promoting:G_.promoting};render();Object.assign(G_,keep);redrawBoard();fillPage();if(G_.promoting&&!G_.promoted&&G_.over)showPromo();}
   
@@ -4400,25 +4396,8 @@ function revDrawAll(R){
   walk(T.ru,'ru');walk(T.kz,'kz');
 }
 
-/* ================= музыка: по умолчанию выключена, ключ tb-sound ================= */
-const TRACKS={chess:'audio/atlas.mp3',aldar:'audio/steppe.mp3'};
-const ICON_ON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const ICON_OFF='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-let sndOn=false;try{sndOn=localStorage.getItem('tb-sound')==='1';}catch(e){}
-const bgm=new Audio();bgm.loop=true;bgm.volume=.25;bgm.preload='none';
-function syncMusic(){
-  const b=$('snd');
-  if(b){b.setAttribute('aria-pressed',String(sndOn));b.innerHTML=sndOn?ICON_ON:ICON_OFF;
-    const lab=L==='kz'?(sndOn?'Әуенді өшіру':'Әуенді қосу'):(sndOn?'Выключить музыку':'Включить музыку');b.title=lab;b.setAttribute('aria-label',lab);}
-  if(!sndOn||document.hidden){bgm.pause();return;}
-  const src=(mode==='aldar'||ALDAR_VIEWS.includes(view))?TRACKS.aldar:TRACKS.chess;
-  if(!bgm.src.endsWith(src))bgm.src=src;
-  if(bgm.paused)bgm.play().catch(()=>{});
-}
-$('snd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tb-sound',sndOn?'1':'0');}catch(e){}syncMusic();};
-document.addEventListener('pointerdown',()=>{if(sndOn&&bgm.paused)syncMusic();});
-document.addEventListener('visibilitychange',syncMusic);
-{const _render=render;render=function(){_render();syncMusic();syncStreak();if(window.TBAuth)TBAuth.chrome();};}
+/* ================= звук: три канала (музыка, голос сказок, звуки игры) — redesign.js ================= */
+{const _render=render;render=function(){_render();syncStreak();if(window.TBAuth)TBAuth.chrome();TBR.afterRender();};}
 /* ================= мост для auth.js: регистрация, кабинеты, прогресс на сервере =================
    Записи прогресса для API (aul_id / task_id; status всегда 'solved', stars 0, tumar_id только у уроков шахмат):
      chess.<урок>/lesson · chess.<урок>/<задача аула> · aldar.<урок>/lesson · tales.<id>/tale · legends.<id>/legend
@@ -4497,6 +4476,13 @@ const TBAPP={
   setAccess(a){accessState=a;}
 };
 if(window.TBAuth)window.TBAuth.init(TBAPP);
+TBR.init({LS,lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
+  gatedMsg:()=>t().gatedMsg,openLesson,setMode,
+  korIcon,pieceArt:k=>PIECE[k].art(),
+  go(v){clearTimers();view=v;render();window.scrollTo({top:0});},
+  render:()=>render(),
+  openTale(i){korI=i;korP=0;view='ktale';render();window.scrollTo({top:0});},
+  openLegend(i,set){legSet=set||0;legI=i;legP=0;legPromo=null;view='legend';render();window.scrollTo({top:0});}});
 
 render();
 })();
