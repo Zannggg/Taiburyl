@@ -121,10 +121,45 @@ async function probe(p) {
     await p.click('#bnav [data-v=play]'); await check('Ойын');
     await p.click('#altLinks [data-go=tasks]'); await check('Есептер');
     await p.click('#bnav [data-v=play]'); await p.click('#altLinks [data-go=aldar]'); await check('Алдар Көсе');
-    await p.click('#bnav [data-v=path]'); await p.waitForSelector('.mapview');
+    await p.click('#bnav [data-v=path]'); await p.waitForSelector('.mapview'); await p.waitForTimeout(500);
     const mf = await p.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; const nav = document.getElementById('bnav').getBoundingClientRect(), l = [...document.querySelectorAll('.m3-foot a')].map((a) => a.getBoundingClientRect()); return l.length >= 2 && l.every((r) => r.bottom <= nav.top && r.height >= 40); });
     assert.ok(mf); ok('390px, карта: ссылки подвала видны над нижним меню');
     await ctx.close();
+  }
+  /* ---- 4. первое открытие без перезагрузки: карта отцентрована, Тайбурыл виден и загружен ---- */
+  const centroid = (p) => p.evaluate(() => { const st = document.getElementById('mscene').getBoundingClientRect(); const v = [...document.querySelectorAll('.aul')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.3); if (v.length < 2) return null; return { c: v.reduce((a, e) => { const r = e.getBoundingClientRect(); return a + r.left + r.width / 2 - st.left; }, 0) / v.length, w: st.width, n: v.length }; });
+  const taiOk = (p, label) => p.evaluate(() => { const c = document.querySelector('.chr[data-ch="taiburyl"]'); if (!c) return 'нет элемента'; const cs = getComputedStyle(c); const im = c.querySelector('img'); const st = document.getElementById('mscene').getBoundingClientRect(); if (cs.visibility === 'hidden' || +cs.opacity < 0.3) return 'скрыт'; if (!im || !im.complete || im.naturalWidth <= 0) return 'не загружен'; const r = im.getBoundingClientRect(); if (r.width < 30 || r.height < 40) return 'нулевой размер ' + Math.round(r.width) + 'x' + Math.round(r.height); if (r.left < st.left - 1 || r.right > st.right + 1 || r.top < st.top - 1 || r.bottom > st.bottom + 1) return 'вне карты'; return 'ok'; });
+  for (const [name, w, h] of [['1440', 1440, 900], ['390', 390, 844], ['430', 430, 932]]) {
+    const phone = w < 760;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
+    const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
+    await p.goto(BASE + '/'); await p.waitForSelector('#iStart'); await p.click('#iStart');
+    await p.waitForSelector('#tut'); await p.waitForTimeout(500);
+    let c = await centroid(p);
+    assert.ok(c && c.c >= c.w / 3 && c.c <= c.w * 2 / 3, `${name}px: после первого экрана карта не по центру ${JSON.stringify(c)}`);
+    assert.equal(await taiOk(p), 'ok', `${name}px: Тайбурыл после первого экрана`);
+    await p.click('#tutSkip'); await p.waitForTimeout(500);
+    c = await centroid(p); assert.ok(c && c.c >= c.w / 3 && c.c <= c.w * 2 / 3, `${name}px: после туториала карта не по центру ${JSON.stringify(c)}`);
+    assert.equal(await taiOk(p), 'ok', `${name}px: Тайбурыл после туториала`);
+    await p.click(phone ? '#bnav [data-v=tales]' : '#nav [data-v=tales]'); await p.waitForTimeout(300);
+    await p.click(phone ? '#bnav [data-v=path]' : '#nav [data-v=path]'); await p.waitForTimeout(600);
+    c = await centroid(p); assert.ok(c && c.c >= c.w / 3 && c.c <= c.w * 2 / 3, `${name}px: после возврата на «Жол» карта не по центру ${JSON.stringify(c)}`);
+    assert.equal(await taiOk(p), 'ok', `${name}px: Тайбурыл после возврата на «Жол»`);
+    /* ResizeObserver: если реальная ширина контейнера меняется после первой раскладки, карта пересчитывается сама */
+    await p.setViewportSize({ width: w - 160 > 320 ? w - 160 : w, height: h }); await p.waitForTimeout(500);
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(600);
+    c = await centroid(p); assert.ok(c && c.c >= c.w / 3 && c.c <= c.w * 2 / 3, `${name}px: после изменения размера карта не по центру ${JSON.stringify(c)}`);
+    assert.equal(await taiOk(p), 'ok', `${name}px: Тайбурыл после изменения размера`);
+    ok(`${name}px: первое открытие без перезагрузки — карта по центру, Тайбурыл виден и загружен (после первого экрана, туториала и возврата на «Жол»)`);
+    await ctx.close();
+    for (const done of [0, 3, 6, 12]) {
+      const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
+      await ctx2.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
+      const p2 = await ctx2.newPage(); await p2.goto(BASE + '/'); await p2.waitForSelector('#mapbox'); await p2.waitForTimeout(500);
+      assert.equal(await taiOk(p2), 'ok', `${name}px, пройдено ${done}: Тайбурыл на карте`);
+      await ctx2.close();
+    }
+    ok(`${name}px: Тайбурыл виден у текущего аула при прогрессе 0, 3, 6, 12`);
   }
   assert.deepEqual(errors, [], errors.join('\n'));
   ok('нет ошибок в консоли');

@@ -666,6 +666,7 @@ function render(){
   if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
   if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group'].includes(view))setMode('chess');
   document.documentElement.dataset.view=view;
+  TBR.prepare(view);
   ({intro:TBR.renderIntro,map:TBR.renderMap,path:TBR.renderPath,tales:TBR.renderTales,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
     legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app)}[view]||renderTeacher)();
 }
