@@ -15,7 +15,7 @@ let n = 0;
 const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
 async function unlock(p) {
-  await p.click('#adultBtn');
+  await p.click('#bnav [data-v=adults]');
   const t = await p.locator('.ax-sum').textContent();
   const [, a, b] = t.match(/(\d+) × (\d+)/);
   await p.fill('#axAns', String(a * b));
@@ -32,8 +32,8 @@ async function register(p, role, email) {
 }
 const api = (p, path) => p.evaluate(async (u) => (await fetch(u)).json(), path);
 async function doLegend(p) { /* проходит первую легенду: сохраняет прогресс как обычный ребёнок */
-  await p.click('.home-cards [data-m=chess]');
-  await p.click('#nav [data-v=legends]');
+  await p.click('#bnav [data-v=tales]');
+  await p.click('.tabs [data-tab="1"]');
   await p.click('.lgrid [data-l="0"]');
   for (let i = 0; i < 40 && !(await p.locator('#legDone').count()); i++) await p.click('#lNext');
   await p.click('#legDone');
@@ -53,14 +53,14 @@ async function doLegend(p) { /* проходит первую легенду: с
 
   /* 1. гость: ни одного запроса к /api при загрузке, кнопка видна на localhost */
   await p.goto(BASE + '/');
-  await p.waitForSelector('.home');
+  await p.waitForSelector('.mapview');
   assert.equal(reqs.filter((u) => u.includes('/api/')).length, 0); ok('гость не ходит в /api при загрузке');
-  assert.ok(await p.locator('#adultBtn').isVisible()); ok('кнопка «Для взрослых» видна (localhost)');
+  assert.ok(await p.locator('#bnav [data-v=adults]').isVisible()); ok('кнопка «Ересектерге» видна (localhost)');
   const noH = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   assert.ok(noH); ok('нет горизонтальной прокрутки на 360 px');
 
   /* 2. неверный ответ в проверке → новый пример; верный → экран входа */
-  await p.click('#adultBtn');
+  await p.click('#bnav [data-v=adults]');
   await p.fill('#axAns', '1'); await p.click('[data-form=gate] button[type=submit]');
   assert.ok(await p.locator('.ax-err').isVisible()); ok('неверный ответ в проверке отклонён');
   await p.click('[data-act=exit]');
@@ -83,7 +83,7 @@ async function doLegend(p) { /* проходит первую легенду: с
 
   /* 4. «Играть»: прогресс ребёнка виден, новый шаг уходит на сервер, после перезагрузки на месте */
   await p.click('[data-act=play]');
-  await p.waitForSelector('.home');
+  await p.waitForSelector('.mapview');
   assert.match(await p.locator('#whoChip').textContent(), /Арман/); ok('выбран ребёнок, ник в шапке');
   await doLegend(p);
   await p.waitForTimeout(1200);
@@ -92,20 +92,21 @@ async function doLegend(p) { /* проходит первую легенду: с
   assert.equal(await p.evaluate(() => localStorage.getItem('tb-leg')), null); ok('прогресс ребёнка не попал в гостевой tb-leg');
   await p.reload(); await p.waitForSelector('#whoChip:not([hidden])');
   assert.match(await p.locator('#whoChip').textContent(), /Арман/);
-  await p.click('#home'); await p.click('[data-who=par]');
+  await p.goto(BASE + '/?x=1#parent'); await p.waitForSelector('.prows .crow');
   const rows = await p.locator('.prows .crow .v').allTextContents();
   assert.match(rows[0], /^2\//); assert.match(rows[3], /^1\//); assert.match(rows[4], /^1\//); ok('после перезагрузки прогресс ребёнка с сервера на месте (уроки 2, легенды 1, задачи 1)');
 
   /* «Кто играет?»: переключение на гостя и обратно, без ухода на чужие экраны */
   await p.click('#whoChip'); await p.click('[data-pick=""]');
-  assert.match(await p.locator('#whoChip').textContent(), /Кім ойнайды/); assert.equal(await p.locator('.home').count(), 1);
+  assert.match(await p.locator('#whoChip').textContent(), /Кім ойнайды/); assert.equal(await p.locator('.mapview').count(), 1);
   await p.click('#whoChip'); await p.click('.ax-tile'); await p.waitForTimeout(300);
   assert.match(await p.locator('#whoChip').textContent(), /Арман/); ok('«Кто играет?»: гость ↔ ребёнок');
 
   /* 5. офлайн: игра идёт, очередь уходит позже */
   await ctxP.setOffline(true);
-  await p.click('[data-who=kid]'); await p.click('.home-cards [data-m=chess]');
-  await p.click('#nav [data-v=legends]');
+  await p.click('#bnav [data-v=path]');
+  await p.click('#bnav [data-v=tales]');
+  await p.click('.tabs [data-tab="1"]');
   await p.click('.lgrid [data-l="1"]');
   for (let i = 0; i < 40 && !(await p.locator('#legDone').count()); i++) await p.click('#lNext');
   await p.click('#legDone');
@@ -150,7 +151,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   const ctxT = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const t = await ctxT.newPage();
   t.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
-  await t.goto(BASE + '/'); await t.waitForSelector('.home');
+  await t.goto(BASE + '/'); await t.click('#iStart'); await t.click('#tutSkip'); await t.waitForSelector('.mapview');
   await register(t, 'teacher', `teacher-${run}@example.com`);
   await t.waitForSelector('[data-form=addGroup]'); ok('регистрация педагога → кабинет групп');
   await t.fill('[data-form=addGroup] [name=gname]', '3Б');
@@ -166,17 +167,17 @@ async function doLegend(p) { /* проходит первую легенду: с
   const ctxK = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const k = await ctxK.newPage();
   k.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
-  await k.goto(BASE + '/'); await k.waitForSelector('.home');
-  await k.click('#axHomeGroup');
+  await k.goto(BASE + '/'); await k.click('#iStart'); await k.click('#tutSkip'); await k.waitForSelector('.mapview');
+  await k.click('#sndBtnM'); await k.click('#axHomeGroup');
   await k.fill('#axGc', 'zzzzzz'); await k.click('[data-form=gcode] button[type=submit]');
   assert.match(await k.locator('.ax-err').textContent(), /код/i); ok('неверный код группы: мягкое сообщение');
   await k.fill('#axGc', join.toLowerCase()); await k.click('[data-form=gcode] button[type=submit]');
   await k.waitForSelector('[data-act=gchild]');
   await k.click('[data-act=gchild]');
-  await k.waitForSelector('.home'); ok('вход группы по коду, выбран ник');
+  await k.waitForSelector('.mapview'); ok('вход группы по коду, выбран ник');
   await doLegend(k);
   await k.waitForTimeout(1200);
-  await t.reload(); await t.waitForSelector('.home');
+  await t.reload(); await t.waitForSelector('.mapview');
   await unlock(t);
   await t.click('[data-act=openGroup]');
   await t.waitForSelector('details.ax-kidd');
@@ -199,8 +200,8 @@ async function doLegend(p) { /* проходит первую легенду: с
   assert.equal(await p.evaluate(() => localStorage.getItem('tb-prog')), JSON.stringify({ done: ['board', 'rook'] })); ok('после удаления гостевой прогресс на месте');
 
   /* 10. русский язык: ключевые экраны */
-  await p.click('#lru'); await p.click('[data-act=exit]');
-  await p.click('#adultBtn');
+  await p.click('[data-act=exit]'); await p.click('#sndBtnM'); await p.click('#sndp [data-lg=ru]'); await p.keyboard.press('Escape');
+  await p.click('#bnav [data-v=adults]');
   assert.match(await p.locator('h1').textContent(), /взрослых/); ok('русская версия экрана проверки');
 
   assert.deepEqual(errors, [], 'ошибки в консоли: ' + errors.join('\n'));

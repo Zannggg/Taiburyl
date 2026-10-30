@@ -12,6 +12,10 @@
   Cache-Control: no-cache
 /app.js
   Cache-Control: no-cache
+/redesign*
+  Cache-Control: no-cache
+/assets/*
+  Cache-Control: public, max-age=2592000
 /styles.css
   Cache-Control: no-cache
 /vendor/*
