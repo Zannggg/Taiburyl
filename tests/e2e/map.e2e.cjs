@@ -152,6 +152,29 @@ async function probe(p) {
     assert.equal(await taiOk(p), 'ok', `${name}px: Тайбурыл после изменения размера`);
     ok(`${name}px: первое открытие без перезагрузки — карта по центру, Тайбурыл виден и загружен (после первого экрана, туториала и возврата на «Жол»)`);
     await ctx.close();
+    /* размер персонажей в пределах (телефон 90–110 px, компьютер 140–170 px, не больше 1,5 высоты юрты текущего аула) и неподвижность в покое */
+    {
+      const ctx3 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
+      await ctx3.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); });
+      const p3 = await ctx3.newPage(); await p3.goto(BASE + '/'); await p3.waitForSelector('#mapbox'); await p3.waitForTimeout(700);
+      const snap = () => p3.evaluate(() => [...document.querySelectorAll('.chr')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.3).map((e) => { const r = e.querySelector('img,.chr-ph').getBoundingClientRect(); return { id: e.dataset.ch, x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10, w: Math.round(r.width), h: Math.round(r.height) }; }));
+      const yurtH = await p3.evaluate(() => { const c = document.querySelector('.aul.cur .yurt'); return c ? c.getBoundingClientRect().height : 0; });
+      const s1 = await snap(); await p3.waitForTimeout(3000); const s2 = await snap();
+      assert.ok(s1.length >= 1 && s1.some((c) => c.id === 'taiburyl'), `${name}px: нет Тайбурыла`);
+      const lo = phone ? 90 : 140, hi = phone ? 110 : 170;
+      s1.forEach((c) => { assert.ok(c.h >= lo - 1 && c.h <= hi + 1, `${name}px: высота ${c.id} ${c.h} вне ${lo}–${hi}`); assert.ok(c.h <= yurtH * 1.5 + 1, `${name}px: ${c.id} ${c.h} больше 1,5 юрты (${Math.round(yurtH)})`); });
+      assert.deepEqual(s2, s1, `${name}px: персонажи сдвинулись без действий пользователя`);
+      ok(`${name}px: высота персонажей в пределах (${s1.map((c) => c.id + ' ' + c.h).join(', ')}), позиции неподвижны 3 с`);
+      /* при прокрутке размер не меняется, ноги на уровне основания юрты своего аула */
+      const dims = [];
+      for (const y of [0.9, 0.6, 0.3]) { await p3.evaluate((f) => { const b = document.getElementById('mapbox'); b.scrollTop = (b.scrollHeight - b.clientHeight) * f; }, y); await p3.waitForTimeout(120); dims.push(await snap()); }
+      dims.flat().filter((c) => c.id === 'taiburyl').forEach((c) => assert.equal(c.h, s1.find((q) => q.id === 'taiburyl').h, `${name}px: размер Тайбурыла меняется при прокрутке`));
+      await p3.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; }); await p3.waitForTimeout(150);
+      const feet = await p3.evaluate(() => { const c = document.querySelector('.chr[data-ch="taiburyl"] img'), y = document.querySelector('.aul.cur .yurt'); if (!c || !y || getComputedStyle(c.closest('.chr')).visibility === 'hidden') return null; return Math.abs(c.getBoundingClientRect().bottom - y.getBoundingClientRect().bottom); });
+      if (feet != null) assert.ok(feet <= 3, `${name}px: ноги Тайбурыла не на уровне основания юрты (${feet})`);
+      ok(`${name}px: размер персонажей при прокрутке не меняется, ноги на уровне основания юрты`);
+      await ctx3.close();
+    }
     for (const done of [0, 3, 6, 12]) {
       const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
       await ctx2.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));

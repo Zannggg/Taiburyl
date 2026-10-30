@@ -396,21 +396,25 @@ function renderMap(keepCam){
       el.style.transform=`translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) translate(-50%,-72%) scale(${c.k.toFixed(3)})`;
       el.style.zIndex=Math.round(c.y)+(c.isCur?1000:0);pos[c.j]={x:c.x,y:c.y,k:c.k,s:c.s};boxes.push(c.box);};
     /* раскладка персонажа рядом с аулом: за краем дороги; если с одной стороны тесно — пробуем другую */
+    /* персонаж «приклеен» к своему аулу: тот же сдвиг, что у аула, постоянный размер (перспектива на персонажей не действует), ноги — на уровне основания юрты */
+    const kRef=Math.min(SZ(sz.curS),.9)*1.15*sz.yurt/120,capH=1.5*110*kRef;
     const chLayout=(c,p)=>{
-      const isTai=c.ch.id==='taiburyl',kk=Math.max(.6,Math.min(1.12,SZ(p.s)*1.25)),h=sz.chH*kk*(c.role==='done'?.9:1),chw=h*c.ratio;
-      const half=(c.role.indexOf('current')===0?80:60)*p.k,gap=c.role==='done'?10:14,yb_=p.y+14*p.k;
-      const tryS=(sg)=>{const raw=p.x+sg*(half+chw/2+gap),x=Math.max(chw/2+4,Math.min(W-chw/2-4,raw));return {x,sq:Math.abs(x-raw),sg};};
-      const pref=c.side==='l'?-1:1;let t=tryS(pref);if(t.sq>6){const t2=tryS(-pref);if(t2.sq<t.sq)t=t2;}
-      const box={x0:t.x-chw/2,x1:t.x+chw/2,y0:yb_-h,y1:yb_};
-      let bub=null;if(c.bw){const left=t.x>W/2?t.x+chw/2-c.bw:t.x-chw/2;bub={x0:left,x1:left+c.bw,y0:yb_-h-6-(isMobile()&&c.role==='current'?12:0)-c.bh,y1:yb_-h};}
-      return {x:t.x,yb:yb_,h,chw,sq:t.sq,box,bub};
+      const h=Math.min(sz.chH,capH),chw=h*c.ratio;
+      const half=(c.role.indexOf('current')===0?80:60)*kRef,gap=c.role==='done'?10:14,yb_=p.y+31;
+      const sg=c.side==='l'?-1:1,x=p.x+sg*(half+chw/2+gap);
+      const sq=Math.max(0,chw/2+4-x,x-(W-chw/2-4));
+      const box={x0:x-chw/2,x1:x+chw/2,y0:yb_-h,y1:yb_};
+      let bub=null;if(c.bw){const left=c.side==='l'?x-chw/2:x+chw/2-c.bw;bub={x0:left,x1:left+c.bw,y0:yb_-h-6-(isMobile()&&c.role==='current'?12:0)-c.bh,y1:yb_-h};}
+      return {x,yb:yb_,h,chw,sq,box,bub};
     };
+    const hideChar=(el,soft)=>{el.style.opacity='0';el.style.pointerEvents='none';if(!soft)el.style.visibility='hidden';};
     const showChar=(el,c,L,p)=>{
-      el.style.visibility='';el.style.opacity=fade(p.y);
+      el.style.visibility='visible';el.style.opacity=fade(p.y);el.style.pointerEvents='';
+      el.style.width=L.chw.toFixed(0)+'px';
       el.style.transform=`translate3d(${L.x.toFixed(1)}px,${L.yb.toFixed(1)}px,0) translate(-50%,-100%)`;
       el.style.zIndex=Math.round(p.y)+70;
-      const im=el.querySelector('img,.chr-ph');if(im){im.style.height=L.h.toFixed(0)+'px';if(im.tagName==='IMG')im.style.width=L.chw.toFixed(0)+'px';}
-      const bb=el.querySelector('.bub');if(bb){if(L.x>W/2){bb.style.right='0';bb.style.left='auto';}else{bb.style.left='0';bb.style.right='auto';}}
+      const im=el.querySelector('.chr-ph');if(im)im.style.height=L.h.toFixed(0)+'px';
+      const bb=el.querySelector('.bub');if(bb){if(c.side==='l'){bb.style.left='0';bb.style.right='auto';}else{bb.style.right='0';bb.style.left='auto';}}
       res.push(L.box);if(L.bub)res.push(L.bub);
     };
     const curC=cand.find(c=>c.prim);
@@ -420,19 +424,19 @@ function renderMap(keepCam){
       charEls.forEach((c,j)=>{
         if(c.at!==cur||c.role.indexOf('current')!==0)return;
         const el=chrNodes[j],L=chLayout(c,curC),tai=c.ch.id==='taiburyl';
-        if(!tai&&(L.sq>6||boxes.concat(res).some(q=>over(L.box,q,10))||(L.bub&&boxes.concat(res).some(q=>over(L.bub,q,10))))){el.style.visibility='hidden';return;}
+        if(L.sq>6||(!tai&&(boxes.concat(res).some(q=>over(L.box,q,10))||(L.bub&&boxes.concat(res).some(q=>over(L.bub,q,10)))))){hideChar(el,true);return;}
         showChar(el,c,L,curC);
       });
-    }
+    }else charEls.forEach((c,j)=>{if(c.role.indexOf('current')===0)hideChar(chrNodes[j],false);});
     cand.forEach(c=>{if(c.prim)return;const el=aulNodes[c.j],A=(c.box.x1-c.box.x0)*(c.box.y1-c.box.y0);if(boxes.some(q=>over(q,c.box))||res.some(q=>area(q,c.box)>.3*A)){el.style.visibility='hidden';return;}showAul(c);});
     /* персонажи у пройденных аулов — если есть место */
     charEls.forEach((c,j)=>{
       if(c.role.indexOf('current')===0)return;
       const el=chrNodes[j],p=pos[c.at];
-      if(!p){el.style.visibility='hidden';return;}
+      if(!p){hideChar(el,false);return;}
       const L=chLayout(c,p);
       const others=boxes.filter(q=>!(q.x0===p.x-60*p.k&&q.x1===p.x+60*p.k)).concat(res);
-      if(p.y+14*p.k>bot||L.sq>6||others.some(q=>over(L.box,q,0))||(L.bub&&others.some(q=>over(L.bub,q,0)))){el.style.visibility='hidden';return;}
+      if(p.y+31>bot||L.sq>6||others.some(q=>over(L.box,q,0))||(L.bub&&others.some(q=>over(L.bub,q,0)))){hideChar(el,true);return;}
       showChar(el,c,L,p);
     });
     bonEls.forEach((e,j)=>{

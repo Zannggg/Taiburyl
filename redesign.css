@@ -282,9 +282,9 @@ button{-webkit-tap-highlight-color:transparent}
 .bonus.done .bdisc{background:var(--gold)}
 .bonus.locked{cursor:default}.bonus.locked .bdisc{background:rgba(255,255,255,.6);border-style:dashed}
 .bcap{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;background:var(--felt-d);color:#fff;font:800 .72rem/1.25 var(--body);padding:4px 10px;border-radius:12px;width:max-content;max-width:130px;text-align:center;pointer-events:none}
-.chr{position:absolute;left:0;top:0;pointer-events:none}
-.chr img{display:block;width:auto;max-width:none;max-height:none}.chr picture{display:block}
-.chr-ph{display:grid;place-items:center;width:84px;height:100px;border-radius:50%;background:var(--cream-2);border:3px dashed var(--stitch);font:400 2.4rem var(--display);color:var(--red)}
+.chr{position:absolute;left:0;top:0;width:90px;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.chr img{display:block;width:100%;height:auto;max-width:none}.chr picture{display:block;width:100%}
+.chr-ph{display:grid;place-items:center;width:100%;height:100px;border-radius:50%;background:var(--cream-2);border:3px dashed var(--stitch);font:400 2.4rem var(--display);color:var(--red)}
 .bub{position:absolute;bottom:100%;margin-bottom:6px;width:max-content;max-width:190px;background:var(--cream-2);border:2px solid var(--felt-d);border-radius:12px;padding:3px}
 .bub .stitch{border:1.5px dashed var(--stitch);border-radius:8px;padding:6px 9px;font:800 .86rem/1.25 var(--body);text-align:center;color:var(--felt-d)}
 .pathchip{left:8px;top:8px;z-index:30;display:none;place-items:center;width:44px;height:44px;border-radius:50%;border:2px solid var(--felt-d);background:rgba(251,243,224,.92);cursor:pointer;padding:0}
@@ -349,3 +349,5 @@ button{-webkit-tap-highlight-color:transparent}
   html[data-view="path"] .stage>.book{margin-top:16px!important;width:calc(100% - 24px)!important}
   html[data-view="path"] .shell[data-view="map"] .book{margin:16px 12px 0!important}
 }
+
+@media (prefers-reduced-motion:reduce){.chr{transition:none}}
