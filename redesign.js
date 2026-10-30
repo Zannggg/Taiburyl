@@ -170,8 +170,9 @@ const BIC={
    Небо, горы и горизонт не едут вместе с дорогой (лёгкий параллакс). Прокрутка двигает «камеру» вдоль дороги.
    Изгибы дороги задаёт seed из redesign-config.js (road), поэтому карта одинаковая у всех. */
 const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-const ROADCFG=()=>Object.assign({seed:20261031,gap:[.24,.38],ampDesktop:.62,ampMobile:.26,bends:1,bendiness:.55,swing:.35,scrollPx:520},CFG.road||{});
-const S_CUT=.13;            /* дальше этого масштаба аулы и декор прячутся за холмом */
+const ROADCFG=()=>Object.assign({seed:20261031,gap:[.3,.42],ampDesktop:.62,ampMobile:.26,bends:1,bendiness:.55,swing:.35,scrollPx:520},CFG.road||{});
+const S_CUT=.13;
+const SZ=s=>Math.pow(s,.85);   /* размер убывает медленнее, чем расстояние: далёкие аулы остаются читаемыми */            /* дальше этого масштаба аулы и декор прячутся за холмом */
 let MAP=null;              /* состояние карты (размеры, мир, элементы) */
 let lastCam=null;
 
@@ -205,7 +206,7 @@ const SIDE_OF=(w,u,i)=>{const A=w.auls;let d=0;if(i!=null){if(A[i+1])d+=Math.sig
 
 function mapSizes(){
   const mob=isMobile();
-  return mob?{yurt:118,chH:100,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:104,kScroll:520,curS:.6}:{yurt:150,chH:150,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
+  return mob?{yurt:100,chH:100,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:104,kScroll:520,curS:.6}:{yurt:118,chH:146,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
 }
 function mountsSVG(){
   return `<svg class="m3-mts" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
@@ -259,8 +260,8 @@ function renderMap(keepCam){
     const cap=st==='open'?(b.type==='task'?tr('bonus.openTask'):tr('bonus.open')):st==='done'?tr('bonus.done'):'';
     nodes+=`<button type="button" class="bonus ${st}" data-bonus="${esc(b.id)}" aria-label="${esc((b.type==='task'?tr('bonus.task'):tr('bonus.riddle'))+(cap?': '+cap:': '+tr('bonus.locked')))}"${st==='locked'?' aria-disabled="true"':''}>
       <span class="bdisc">${BIC[st]}</span>${cap?`<span class="bcap">${esc(cap)}</span>`:''}</button>`;
-    const a=w.auls[b.after-1],c=w.auls[b.after],um=a.u+(c.u-a.u)*.58,side=k%2?1:-1;
-    return {b,u:um,L:w.lat(um)+side*(sz.wL+(mob?.3:.17)),st};
+    const a=w.auls[b.after-1],c=w.auls[b.after],um=a.u+(c.u-a.u)*.58,rl=w.lat(um),side=(Math.sign(rl-(a.L+c.L)/2)||(k%2?1:-1));
+    return {b,u:um,L:w.lat(um)+side*(sz.wL+(mob?.46:.4)),st};
   });
   /* персонажи */
   let chars='';const charEls=[];
@@ -279,9 +280,9 @@ function renderMap(keepCam){
   /* декор: трава, овцы и юрты по краям степи, равномерно по глубине */
   const rnd=mul32(ROADCFG().seed^0x5bd1),dec=[];
   for(let u=-.9,k=0;u<w.uEnd+1.1;u+=.075,k++){
-    const side=Math.sign(w.lat(u))>0?-1:1;const L=w.lat(u)+side*(.5+rnd()*(mob?.7:1.15));
+    const rl=w.lat(u),side=rl>0?-1:rl<0?1:(k%2?1:-1);
     const type=k%5===0?'sheep':k%9===4?'yurt':'grass';
-    dec.push({u,L,type,flip:rnd()<.5,dark:rnd()<.5});
+    dec.push({u,L:0,side,rl,r2:rnd(),type,flip:rnd()<.5,dark:rnd()<.5});
   }
   const decHTML=dec.map(d=>`<i class="m3-d ${d.type}">${d.type==='sheep'?SHEEP:d.type==='yurt'?FYURT(d.dark):GRASS}</i>`).join('');
   app.innerHTML=`<div class="mapview">
@@ -311,7 +312,33 @@ function renderMap(keepCam){
   const box=$('mapbox'),stage=$('mscene'),spacer=$('m3sp');
   const W=box.clientWidth||innerWidth,H=box.clientHeight||boxHfallback();
   const yh=Math.round(H*sz.yhK),G=H-yh,cx=W/2,Wh=W*sz.Wh,yb=H-sz.reserve;
-  const camStart=w.auls[0].u-.35,camEnd=w.auls[n-1].u-.4,span=camEnd-camStart;
+  /* декор не ставим к краям: даже вблизи он целиком внутри карты */
+  const Lmax=Math.max(.3,(W/2-40)/Wh*.98),bot=sz.reserve?yb:H-4;
+  dec.forEach(d=>{const near=d.rl+d.side*(sz.wL+.3);const far=d.side*Lmax;d.L=near+(far-near)*d.r2;d.ok=d.side*(far-near)>.04;});
+  /* бонусы ставим так, чтобы они не налезали на аулы ни в одном положении камеры: перебираем сторону и отступ от дороги */
+  {
+    const cams=[];for(let c=w.auls[0].u-.6;c<=w.auls[n-1].u+.2;c+=.07)cams.push(c);
+    const aulBox=(a,cam)=>{const s=Math.exp(-(a.u-cam)),y=yh+G*s,isC=a.i===cur&&!allDone,k=Math.min(SZ(s),.82)*(isC?1.45:1)*sz.yurt/120,x=cx+a.L*Wh*s;return {s,x0:x-60*k,x1:x+60*k,y0:y-79*k,y1:y+31*k};};
+    bonEls.forEach((e,j)=>{
+      const a=w.auls[e.b.after-1],c=w.auls[e.b.after];
+      const fits=(L,um)=>{
+        for(const cam of cams){
+          const s=Math.exp(-(um-cam));if(s<S_CUT||s>1.2)continue;
+          const y=yh+G*s,kb=Math.min(1,SZ(s)*1.2)*sz.bonus/52,x=cx+L*Wh*s,b0=x-26*kb,b1=x+26*kb,t0=y-26*kb,t1=y+26*kb+34;
+          if(t1>bot)continue;
+          for(const q of [a,c,w.auls[Math.max(0,e.b.after-2)],w.auls[Math.min(n-1,e.b.after+1)]]){
+            const A=aulBox(q,cam);if(A.s<S_CUT)continue;
+            if(Math.min(A.x1,b1)-Math.max(A.x0,b0)>-6&&Math.min(A.y1,t1)-Math.max(A.y0,t0)>-6)return false;
+          }
+        }
+        return true;
+      };
+      let best=null;
+      outer:for(const fr of [.58,.5,.66,.42])for(const mag of [.3,.42,.55,.7,.85,1])for(const sdn of [1,-1]){const um=a.u+(c.u-a.u)*fr,rl=w.lat(um),pref=Math.sign(rl-(a.L+c.L)/2)||1,sd=pref*sdn,L=rl+sd*(sz.wL+mag);if(Math.abs(L)*Wh*.85>W/2-40)continue;if(fits(L,um)){best={L,u:um};break outer;}}
+      if(best){e.L=best.L;e.u=best.u;}
+    });
+  }
+  const camStart=w.auls[0].u+Math.log(sz.curS)-.01,camEnd=w.auls[n-1].u-.4,span=camEnd-camStart;
   const maxScroll=Math.max(1,Math.round(span*sz.kScroll));
   stage.style.height=H+'px';spacer.style.height=(H+maxScroll)+'px';
   const q=sel=>stage.querySelector(sel);
@@ -352,16 +379,16 @@ function renderMap(keepCam){
     const pos=[];
     aulEls.forEach((e,j)=>{
       const el=aulNodes[j],a=e.a,s=Math.exp(-(a.u-cam)),y=yh+G*s;
-      if(s<S_CUT||s>1.6||y>yb+30){el.style.visibility='hidden';pos[j]=null;return;}
-      const isCur=e.kind==='cur',k=Math.min(s,.82)*(isCur?1.3:1)*sz.yurt/120,x=cx+a.L*Wh*s;
+      const isCur=e.kind==='cur',k=Math.min(SZ(s),.82)*(isCur?1.45:1)*sz.yurt/120,x=cx+a.L*Wh*s;
+      if(s<S_CUT||s>1.6||y+(isCur?66:34)*k+3>bot){el.style.visibility='hidden';pos[j]=null;return;}
       el.style.visibility='';el.style.opacity=(e.kind==='lock'?Math.min(1,.45+s*.7):1)*fade(y);
       el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-72%) scale(${k.toFixed(3)})`;
       el.style.zIndex=Math.round(y)+(isCur?60:0);pos[j]={x,y,k,s};
     });
     bonEls.forEach((e,j)=>{
       const el=bonNodes[j],s=Math.exp(-(e.u-cam)),y=yh+G*s;
-      if(s<S_CUT||s>1.6||y>yb+10){el.style.visibility='hidden';return;}
-      const k=Math.min(1,s*1.25)*sz.bonus/52,x=cx+e.L*Wh*s;
+      const k=Math.min(1,SZ(s)*1.2)*sz.bonus/52,x=cx+e.L*Wh*s;
+      if(s<S_CUT||s>1.6||y+26*k+(e.st==='locked'?0:40)>bot){el.style.visibility='hidden';return;}
       el.style.visibility='';el.style.opacity=(e.st==='locked'?.62:1)*fade(y);
       el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${k.toFixed(3)})`;
       el.style.zIndex=Math.round(y);
@@ -369,8 +396,8 @@ function renderMap(keepCam){
     });
     decNodes.forEach((el,j)=>{
       const d=dec[j],s=Math.exp(-(d.u-cam)),y=yh+G*s;
-      if(s<S_CUT||s>1.5||y>yb+20){el.style.visibility='hidden';return;}
-      const x=cx+d.L*Wh*s;if(x<-40||x>W+40){el.style.visibility='hidden';return;}
+      if(!d.ok||s<S_CUT||s>1.5||y>bot){el.style.visibility='hidden';return;}
+      const x=cx+d.L*Wh*s;if(x<40||x>W-40){el.style.visibility='hidden';return;}
       const base=d.type==='sheep'?46:d.type==='yurt'?58:28,k=Math.min(1.1,s*1.1);
       el.style.visibility='';el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%) scale(${(k*base/30).toFixed(3)}${d.flip?',':','}${(k*base/30).toFixed(3)})`;
       el.style.opacity=fade(y);el.style.zIndex=Math.round(y);
@@ -378,8 +405,8 @@ function renderMap(keepCam){
     /* персонажи: сбоку от аула, за краем дороги */
     chrNodes.forEach((el,j)=>{
       const c=charEls[j],p=pos[c.at];
-      if(!p){el.style.visibility='hidden';return;}
-      const isTai=c.ch.id==='taiburyl',kk=Math.max(.6,Math.min(1.12,p.s*1.3)),h=sz.chH*kk*(c.role==='done'?.9:1),chw=h*(isTai?.89:.68);
+      if(!p||p.y+14*p.k>bot){el.style.visibility='hidden';return;}
+      const isTai=c.ch.id==='taiburyl',kk=Math.max(.6,Math.min(1.12,SZ(p.s)*1.25)),h=sz.chH*kk*(c.role==='done'?.9:1),chw=h*(isTai?.89:.68);
       const yurtW=sz.yurt*p.k*(120/sz.yurt)*(sz.yurt/120);   /* ширина юрты на экране */
       const half=(c.role.indexOf('current')===0?80:60)*p.k,sgn=c.side==='l'?-1:1;
       let x=p.x+sgn*(half+chw/2+(c.role==='done'?10:14));
@@ -408,7 +435,7 @@ function renderMap(keepCam){
     const ch=e.target.closest('.chr');
     if(ch&&isMobile()){const was=ch.classList.contains('open');stage.querySelectorAll('.chr.open').forEach(x=>x.classList.remove('open'));if(!was)ch.classList.add('open');return;}
     const a=e.target.closest('[data-aul]');
-    if(a){const i=+a.dataset.aul;if(X.isGated(i)){X.toast(X.gatedMsg());return;}fx('tap');X.openLesson(i);}
+    if(a){const i=+a.dataset.aul;if(X.isGated(i)){sayGate(a);return;}fx('tap');X.openLesson(i);}
   };
   $('startFix').onclick=startCur;$('goPlate').onclick=startCur;
   $('toPath').onclick=()=>X.go('path');$('pathChip').onclick=()=>X.go('path');
@@ -418,6 +445,16 @@ function renderMap(keepCam){
   fillRight();
 }
 const boxHfallback=()=>isMobile()?innerHeight-117:innerHeight-190;
+/* закрытый аул: вместо урока — тёплое облачко Тайбурыла (одно на всё приложение) */
+let gateT=0;
+function sayGate(anchor){
+  const nx=X.nextIdx();if(nx==null)return;
+  let b=$('gateBub');if(!b){b=document.createElement('div');b.id='gateBub';b.className='gatebub';b.setAttribute('role','status');document.body.appendChild(b);}
+  const tai=(CFG.characters.find(c=>c.id==='taiburyl')||{}).img||'assets/characters/taiburyl';
+  b.innerHTML=`<picture><source srcset="${esc(tai)}.webp" type="image/webp"><img src="${esc(tai)}.png" alt="" decoding="async"></picture><div class="stitch">${esc(tr('gate.say',{n:nx+1}))}</div>`;
+  b.classList.add('on');fx('no');
+  clearTimeout(gateT);gateT=setTimeout(()=>b.classList.remove('on'),3200);
+}
 function refreshMapStates(){if(X.view()==='map')renderMap(true);}
 
 /* ================= правая колонка ================= */
@@ -455,7 +492,7 @@ function renderPath(){
    <ol class="plist">${X.LESSONS.map((_,i)=>{const d=X.isDone(i),gt=X.isGated(i),now=!gt&&!d&&!allDone&&i===ci;
     return `<li><button type="button" class="pitem ${d?'done':gt?'lock':now?'now':''}" data-i="${i}"${gt?' aria-disabled="true"':''}><span class="pn">${i+1}</span><span class="pnm">${esc(aulName(i))}</span><span class="pst">${d?esc(tr('map.done')):gt?esc(tr('map.lockedAria')):now?esc(tr('path.now')):''}</span></button></li>`;}).join('')}</ol></div>`;
   $('pBack').onclick=()=>X.go('map');
-  app.querySelector('.plist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(X.isGated(i)){X.toast(X.gatedMsg());return;}X.openLesson(i);};
+  app.querySelector('.plist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(X.isGated(i)){sayGate(b);return;}X.openLesson(i);};
   fillRight();
 }
 
@@ -653,6 +690,6 @@ function guardLayout(){
 }
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
-window.TBR={startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
+window.TBR={sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};
 })();

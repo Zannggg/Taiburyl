@@ -302,7 +302,7 @@ button{-webkit-tap-highlight-color:transparent}
   .shell[data-view="path"] .startfix{display:none}
   .mapbox{scrollbar-width:none}.mapbox::-webkit-scrollbar{display:none}
   .ring{width:136px;height:136px;margin:-68px 0 0 -68px}
-  .bub{max-width:124px}.bub .stitch{font-size:.74rem;padding:5px 7px}
+  .bub{max-width:112px}.bub .stitch{font-size:.74rem;padding:5px 7px}
   .chr:not(.current) .bub,.chr.start .bub{display:none}.chr.open .bub{display:block;z-index:9}
   .chr.current .bub{margin-bottom:12px}
   .chr.done,.chr.done *,.chr.start,.chr.start *{pointer-events:auto}
@@ -311,3 +311,11 @@ button{-webkit-tap-highlight-color:transparent}
 }
 @media (min-width:760px){.m3-foot{display:none}.startfix{display:none}}
 @media (prefers-reduced-motion:reduce){.m3-cloud,.ring,.bonus.open .bdisc,.itai,.ikob,.ibub,.bn-opt.wrong{animation:none!important}}
+
+/* ---- облачко «Алдымен N-ауылдан өтейік!» ---- */
+.gatebub{position:fixed;left:50%;bottom:calc(var(--bn,0px) + 96px);transform:translate(-50%,16px);z-index:200;display:flex;align-items:flex-end;gap:8px;max-width:calc(100vw - 24px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.gatebub.on{opacity:1;transform:translate(-50%,0)}
+.gatebub picture{flex:none;width:64px}.gatebub img{display:block;width:100%;height:auto}
+.gatebub .stitch{background:var(--cream-2);border:2px solid var(--felt-d);border-radius:14px;padding:11px 15px;font:800 1rem/1.3 var(--body);color:var(--felt-d);box-shadow:0 6px 18px rgba(0,0,0,.28);outline:1.5px dashed var(--stitch);outline-offset:-6px}
+@media (min-width:760px){.gatebub{bottom:48px}}
+@media (prefers-reduced-motion:reduce){.gatebub{transition:none}}

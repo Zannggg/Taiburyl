@@ -45,7 +45,7 @@ async function visible(p, label) {
       };
       await lesson('Бастау', () => p.click(phone ? '#startFix' : '#goPlate'));
       await lesson('клик по текущему аулу', () => p.click('.aul.cur .yurt'));
-      if (done.length) await lesson('клик по пройденному аулу', () => p.click('.aul.done:visible .yurt >> nth=-1'));
+      if (done.length) await lesson('клик по пройденному аулу', async () => { await p.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; }); await p.waitForTimeout(200); await p.locator('.aul.done:visible .yurt').last().click(); });
 
       /* разделы меню */
       const sections = phone ? ['play', 'tales'] : ['play', 'tasks', 'tales', 'tumars', 'aldar'];
