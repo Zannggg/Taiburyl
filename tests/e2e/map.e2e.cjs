@@ -25,7 +25,12 @@ async function probe(p) {
     /* аулы и бонусы не налезают друг на друга: пересечение прямоугольников не больше 20% меньшего */
     const boxes=[...document.querySelectorAll('.aul,.bonus')].filter(vis).map((e)=>({e,r:e.getBoundingClientRect()})).filter((b)=>b.r.width>8);
     for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i].r,b=boxes[j].r;const w=Math.min(a.right,b.right)-Math.max(a.left,b.left),h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
-      if(w>0&&h>0&&w*h>0.2*Math.min(a.width*a.height,b.width*b.height))clipped.push('overlap '+(boxes[i].e.dataset.aul??boxes[i].e.dataset.bonus)+'&'+(boxes[j].e.dataset.aul??boxes[j].e.dataset.bonus));}
+      if(w>2&&h>2)clipped.push('overlap '+(boxes[i].e.dataset.aul??boxes[i].e.dataset.bonus)+'&'+(boxes[j].e.dataset.aul??boxes[j].e.dataset.bonus));}
+    /* размер: самый маленький видимый аул не меньше 48 px (телефон) / 56 px (компьютер) */
+    const minW = innerWidth < 760 ? 48 : 56, vis2 = [...document.querySelectorAll('.aul')].filter((e) => vis(e) && +getComputedStyle(e).opacity > 0.3);
+    vis2.forEach((e) => { const r = e.getBoundingClientRect(); if (r.width < minW - 1) clipped.push('small ' + e.dataset.aul + ' ' + Math.round(r.width)); });
+    /* дорога не смещена к одному краю: центр масс видимых аулов в средней трети ширины */
+    if (vis2.length >= 3) { const cxm = vis2.reduce((a, e) => { const r = e.getBoundingClientRect(); return a + (r.left + r.width / 2 - st.left); }, 0) / vis2.length; if (cxm < st.width / 3 || cxm > st.width * 2 / 3) clipped.push('centroid ' + Math.round(cxm) + '/' + Math.round(st.width)); }
     return { clipped, full };
   });
 }
@@ -34,7 +39,7 @@ async function probe(p) {
   const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP taiburyl.com 127.0.0.1'] });
   const errors = [];
   /* ---- 1. ничего не обрезается при прокрутке ---- */
-  for (const [name, w, h] of [['390', 390, 844], ['1440', 1440, 900]]) for (const done of [0, 3, 6, 12]) {
+  for (const [name, w, h] of [['390', 390, 844], ['430', 430, 932], ['1440', 1440, 900]]) for (const done of [0, 3, 6, 12]) {
     const phone = w < 760;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
     await ctx.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));

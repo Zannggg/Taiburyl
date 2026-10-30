@@ -170,26 +170,28 @@ const BIC={
    Небо, горы и горизонт не едут вместе с дорогой (лёгкий параллакс). Прокрутка двигает «камеру» вдоль дороги.
    Изгибы дороги задаёт seed из redesign-config.js (road), поэтому карта одинаковая у всех. */
 const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-const ROADCFG=()=>Object.assign({seed:20261031,gap:[.3,.42],ampDesktop:.62,ampMobile:.26,bends:1,bendiness:.55,swing:.35,scrollPx:520},CFG.road||{});
+const ROADCFG=()=>Object.assign({seed:20261031,gap:[.36,.5],gapMobile:[.4,.52],ampDesktop:.5,ampMobile:.26,pan:.6,bends:1,bendiness:.5,swing:.34,scrollPx:520},CFG.road||{});
 const S_CUT=.13;
-const SZ=s=>Math.pow(s,.85);   /* размер убывает медленнее, чем расстояние: далёкие аулы остаются читаемыми */            /* дальше этого масштаба аулы и декор прячутся за холмом */
+const SZ=s=>Math.pow(s,.55);   /* размер убывает медленнее, чем расстояние: далёкие аулы остаются читаемыми */            /* дальше этого масштаба аулы и декор прячутся за холмом */
 let MAP=null;              /* состояние карты (размеры, мир, элементы) */
 let lastCam=null;
 
 /* мир: u — «глубина» вдоль дороги (масштаб s=exp(-(u-cam))), L — боковое смещение оси дороги */
 function buildWorld(n){
   const R=ROADCFG(),rnd=mul32(R.seed),mob=isMobile(),amp=mob?R.ampMobile:R.ampDesktop;
-  const pts=[],aulPt=[];let u=0,prev=0;
+  const pts=[],aulPt=[];let u=0,prev=0,sgn=1;
   const add=(uu,L,a)=>{pts.push({u:uu,L});if(a!==undefined)aulPt[a]=pts.length-1;};
   add(-.8,0);
   for(let i=0;i<n;i++){
     if(i>0){
-      const g=R.gap[0]+rnd()*(R.gap[1]-R.gap[0]);
+      const gp=mob&&R.gapMobile?R.gapMobile:R.gap,g=gp[0]+rnd()*(gp[1]-gp[0]);
       for(let b=1;b<=R.bends;b++)add(u+g*b/(R.bends+1),(rnd()*2-1)*amp*R.bendiness);
       u+=g;
     }
-    let L=(rnd()*2-1)*amp;if(i>0&&rnd()<R.swing)L=-Math.sign(prev||1)*amp*(.75+.25*rnd());
-    L=prev*.25+L*.75;prev=L;add(u,L,i);
+    /* стороны чередуются (иногда две подряд на одну сторону, но слабее): дорога петляет в обе стороны поровну и не прижимается к краю */
+    if(i===0)sgn=rnd()<.5?1:-1;else if(rnd()>=R.swing*.5)sgn=-sgn;
+    const rep=i>0&&Math.sign(prev)===sgn;
+    const L=sgn*amp*(.3+.7*rnd())*(rep?.55:1);prev=L;add(u,L,i);
   }
   add(u+.9,0);add(u+2.8,0);
   const tan=pts.map((_,j)=>{const a=pts[Math.max(0,j-1)],b=pts[Math.min(pts.length-1,j+1)];return (b.L-a.L)/((b.u-a.u)||1);});
@@ -206,7 +208,7 @@ const SIDE_OF=(w,u,i)=>{const A=w.auls;let d=0;if(i!=null){if(A[i+1])d+=Math.sig
 
 function mapSizes(){
   const mob=isMobile();
-  return mob?{yurt:100,chH:100,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:104,kScroll:520,curS:.6}:{yurt:118,chH:146,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
+  return mob?{yurt:108,chH:100,minW:48,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:104,kScroll:520,curS:.6}:{yurt:126,chH:146,minW:56,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
 }
 function mountsSVG(){
   return `<svg class="m3-mts" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
@@ -317,8 +319,8 @@ function renderMap(keepCam){
   dec.forEach(d=>{const near=d.rl+d.side*(sz.wL+.3);const far=d.side*Lmax;d.L=near+(far-near)*d.r2;d.ok=d.side*(far-near)>.04;});
   /* бонусы ставим так, чтобы они не налезали на аулы ни в одном положении камеры: перебираем сторону и отступ от дороги */
   {
-    const cams=[];for(let c=w.auls[0].u-.6;c<=w.auls[n-1].u+.2;c+=.07)cams.push(c);
-    const aulBox=(a,cam)=>{const s=Math.exp(-(a.u-cam)),y=yh+G*s,isC=a.i===cur&&!allDone,k=Math.min(SZ(s),.82)*(isC?1.45:1)*sz.yurt/120,x=cx+a.L*Wh*s;return {s,x0:x-60*k,x1:x+60*k,y0:y-79*k,y1:y+31*k};};
+    const cams=[];for(let c=w.auls[0].u-.6;c<=w.auls[n-1].u+.2;c+=.03)cams.push(c);
+    const aulBox=(a,cam)=>{const s=Math.exp(-(a.u-cam)),y=yh+G*s,isC=a.i===cur&&!allDone,k=Math.min(SZ(s),.9)*(isC?1.15:1)*sz.yurt/120,x=cx+a.L*Wh*s;return {s:(!isC&&120*k<sz.minW)?0:s,x0:x-60*k,x1:x+60*k,y0:y+31-110*k,y1:y+31};};
     bonEls.forEach((e,j)=>{
       const a=w.auls[e.b.after-1],c=w.auls[e.b.after];
       const fits=(L,um)=>{
@@ -357,6 +359,7 @@ function renderMap(keepCam){
 
   function frame(cam){
     lastCam=cam;
+    const pan=(ROADCFG().pan||0)*w.lat(cam-Math.log(sz.curS));
     /* параллакс: горы чуть сдвигаются, горизонт стоит на месте */
     const pr=span?(cam-camStart)/span:0;par.style.transform=`translate3d(${(-14+pr*28).toFixed(1)}px,0,0)`;
     /* дорога */
@@ -364,7 +367,7 @@ function renderMap(keepCam){
     let prev=null;
     for(let u=cam-.5;u<=cam+3.3;u+=.035){
       const s=Math.exp(-(u-cam)),y=yh+G*s;if(y>yb+30||s<.05){prev=null;continue;}
-      const x=cx+w.lat(u)*Wh*s,r=wl*s,cur_={x,y,r,u};
+      const x=cx+(w.lat(u)-pan)*Wh*s,r=wl*s,cur_={x,y,r,u};
       if(prev){
         const a=prev,b=cur_,quad=(k)=>`M${a.x-a.r*k},${a.y.toFixed(1)}L${a.x+a.r*k},${a.y.toFixed(1)}L${b.x+b.r*k},${b.y.toFixed(1)}L${b.x-b.r*k},${b.y.toFixed(1)}Z`;
         E.push(quad(1.22));I.push(quad(1));
@@ -376,33 +379,38 @@ function renderMap(keepCam){
     }
     const ps=roadSvg.children;ps[0].setAttribute('d',E.join(''));ps[1].setAttribute('d',I.join(''));ps[2].setAttribute('d',ST.join(''));ps[3].setAttribute('d',GD.join(''));
     /* аулы */
-    const pos=[];
+    const pos=[],boxes=[];
+    /* аулы: текущий всегда сверху и целиком; ближние (крупные) выше дальних; если два аула всё же пересеклись, прячем дальний */
+    const cand=[];
     aulEls.forEach((e,j)=>{
-      const el=aulNodes[j],a=e.a,s=Math.exp(-(a.u-cam)),y=yh+G*s;
-      const isCur=e.kind==='cur',k=Math.min(SZ(s),.82)*(isCur?1.45:1)*sz.yurt/120,x=cx+a.L*Wh*s;
-      if(s<S_CUT||s>1.6||y+(isCur?66:34)*k+3>bot){el.style.visibility='hidden';pos[j]=null;return;}
-      el.style.visibility='';el.style.opacity=(e.kind==='lock'?Math.min(1,.45+s*.7):1)*fade(y);
-      el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-72%) scale(${k.toFixed(3)})`;
-      el.style.zIndex=Math.round(y)+(isCur?60:0);pos[j]={x,y,k,s};
+      const a=e.a,s=Math.exp(-(a.u-cam)),y=yh+G*s,isCur=e.kind==='cur',k=Math.min(SZ(s),.9)*(isCur?1.15:1)*sz.yurt/120,x=cx+(a.L-pan)*Wh*s;
+      pos[j]=null;
+      if(s<S_CUT||s>1.6||120*k<sz.minW||y+31+(isCur?32*k:0)+3>bot){aulNodes[j].style.visibility='hidden';return;}
+      cand.push({j,x,y,k,s,isCur,box:{x0:x-60*k,x1:x+60*k,y0:y+31-110*k,y1:y+31}});
+    });
+    cand.sort((p,q)=>(q.isCur-p.isCur)||(q.s-p.s));
+    const over=(p,q)=>Math.min(p.x1,q.x1)-Math.max(p.x0,q.x0)>-2&&Math.min(p.y1,q.y1)-Math.max(p.y0,q.y0)>-2;
+    cand.forEach(c=>{
+      const el=aulNodes[c.j],e=aulEls[c.j];
+      if(boxes.some(q=>over(q,c.box))){el.style.visibility='hidden';return;}
+      el.style.visibility='';el.style.opacity=(e.kind==='lock'?Math.min(1,.45+c.s*.7):1)*fade(c.y);
+      el.style.transform=`translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) translate(-50%,-72%) scale(${c.k.toFixed(3)})`;
+      el.style.zIndex=Math.round(c.y)+(c.isCur?1000:0);pos[c.j]={x:c.x,y:c.y,k:c.k,s:c.s};boxes.push(c.box);
     });
     bonEls.forEach((e,j)=>{
       const el=bonNodes[j],s=Math.exp(-(e.u-cam)),y=yh+G*s;
-      const k=Math.min(1,SZ(s)*1.2)*sz.bonus/52,x=cx+e.L*Wh*s;
-      if(s<S_CUT||s>1.6||y+26*k+(e.st==='locked'?0:40)>bot){el.style.visibility='hidden';return;}
+      const k=Math.min(1,SZ(s)*1.2)*sz.bonus/52,x=cx+(e.L-pan)*Wh*s;
+      const bx0=x-26*k,bx1=x+26*k,by0=y-26*k,by1=y+26*k;
+      if(s<S_CUT||s>1.6||y+26*k+(e.st==='locked'?0:40)>bot||boxes.some(q=>Math.min(q.x1,bx1)-Math.max(q.x0,bx0)>-5&&Math.min(q.y1,by1)-Math.max(q.y0,by0)>-5)){el.style.visibility='hidden';return;}
       el.style.visibility='';el.style.opacity=(e.st==='locked'?.62:1)*fade(y);
       el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${k.toFixed(3)})`;
       el.style.zIndex=Math.round(y);
       const cap=el.querySelector('.bcap');if(cap)cap.style.display=s<.42?'none':'';
     });
-    decNodes.forEach((el,j)=>{
-      const d=dec[j],s=Math.exp(-(d.u-cam)),y=yh+G*s;
-      if(!d.ok||s<S_CUT||s>1.5||y>bot){el.style.visibility='hidden';return;}
-      const x=cx+d.L*Wh*s;if(x<40||x>W-40){el.style.visibility='hidden';return;}
-      const base=d.type==='sheep'?46:d.type==='yurt'?58:28,k=Math.min(1.1,s*1.1);
-      el.style.visibility='';el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%) scale(${(k*base/30).toFixed(3)}${d.flip?',':','}${(k*base/30).toFixed(3)})`;
-      el.style.opacity=fade(y);el.style.zIndex=Math.round(y);
-    });
     /* персонажи: сбоку от аула, за краем дороги */
+    const cbox=[];
+    /* лента текущего аула тоже занимает место */
+    pos.forEach((p,j)=>{if(p&&aulEls[j].kind==='cur')cbox.push({x0:p.x-110*p.k,x1:p.x+110*p.k,y0:p.y+31-110*p.k-24*p.k,y1:p.y+31-110*p.k+14*p.k});});
     chrNodes.forEach((el,j)=>{
       const c=charEls[j],p=pos[c.at];
       if(!p||p.y+14*p.k>bot){el.style.visibility='hidden';return;}
@@ -411,12 +419,22 @@ function renderMap(keepCam){
       const half=(c.role.indexOf('current')===0?80:60)*p.k,sgn=c.side==='l'?-1:1;
       let x=p.x+sgn*(half+chw/2+(c.role==='done'?10:14));
       x=Math.max(chw/2+4,Math.min(W-chw/2-4,x));
-      el.style.visibility='';el.style.opacity=fade(p.y);
+      el.style.visibility='';el.style.opacity=fade(p.y);cbox.push({x0:x-chw/2,x1:x+chw/2,y0:p.y+14*p.k-h,y1:p.y+14*p.k});
       el.style.transform=`translate3d(${x.toFixed(1)}px,${(p.y+14*p.k).toFixed(1)}px,0) translate(-50%,-100%)`;
       el.style.zIndex=Math.round(p.y)+70;
       const im=el.querySelector('img,.chr-ph');if(im)im.style.height=h.toFixed(0)+'px';
       const bb=el.querySelector('.bub');if(bb){if(x>W/2){bb.style.right='0';bb.style.left='auto';}else{bb.style.left='0';bb.style.right='auto';}}
       void yurtW;
+    });
+    decNodes.forEach((el,j)=>{
+      const d=dec[j],s=Math.exp(-(d.u-cam)),y=yh+G*s;
+      if(!d.ok||s<S_CUT||s>1.5||y>bot){el.style.visibility='hidden';return;}
+      const x=cx+(d.L-pan)*Wh*s;if(x<40||x>W-40){el.style.visibility='hidden';return;}
+      const base=d.type==='sheep'?46:d.type==='yurt'?58:28,k=Math.min(1.1,s*1.1);
+      const dk=Math.min(1.1,s*1.1)*(d.type==='sheep'?46:d.type==='yurt'?58:28),db={x0:x-dk/2-6,x1:x+dk/2+6,y0:y-dk*.9-6,y1:y+6};
+      if(boxes.some(q=>Math.min(q.x1,db.x1)-Math.max(q.x0,db.x0)>0&&Math.min(q.y1,db.y1)-Math.max(q.y0,db.y0)>0)||cbox.some(q=>Math.min(q.x1,db.x1)-Math.max(q.x0,db.x0)>0&&Math.min(q.y1,db.y1)-Math.max(q.y0,db.y0)>0)){el.style.visibility='hidden';return;}
+      el.style.visibility='';el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%) scale(${(k*base/30).toFixed(3)}${d.flip?',':','}${(k*base/30).toFixed(3)})`;
+      el.style.opacity=fade(y);el.style.zIndex=Math.round(y);
     });
   }
   /* камера <-> прокрутка: прокрутка вверх = вперёд по дороге */
