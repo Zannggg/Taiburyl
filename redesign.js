@@ -165,7 +165,7 @@ const BIC={
 };
 
 /* ================= карта ================= */
-const SP=215,TOPPAD=150,BOTPAD=230;
+const SP=215,TOPPAD=280,BOTPAD=230;
 let mapGeo=null;
 /* аулы впереди идут чуть теснее: дорога «уходит вдаль к горам» */
 function geometry(){
@@ -255,7 +255,7 @@ function renderMap(keepScroll){
     if(ch.place==='current'&&!allDone){chars+=characterHTML(ch,g.auls[ci],'current',ci);}
     else if(ch.place==='current'&&allDone){chars+=characterHTML(ch,g.auls[n-1],'current',n-1);}
     else if(ch.place==='done'){
-      const dn=g.auls.filter(a=>X.isDone(a.i)&&(allDone||a.i<ci)).slice(-2);
+      const dn=g.auls.filter(a=>X.isDone(a.i)&&a.i<(allDone?n-1:ci)).slice(-2);
       dn.forEach((a,k)=>{chars+=characterHTML(ch,{x:a.x,y:a.y+40},'done',a.i+k);});
     }else if(ch.place&&ch.place.aul&&g.auls[ch.place.aul-1]){chars+=characterHTML(ch,g.auls[ch.place.aul-1],'fixed',ch.place.aul-1);}
   });
@@ -379,7 +379,7 @@ function renderIntro(){
    <p class="inote">${esc(tr('first.note'))}</p></div>`;
   const sc=$('iscene');
   sc.querySelectorAll('img').forEach(im=>{im.onerror=()=>{im.closest('picture').style.visibility='hidden';};});
-  $('iSkip').onclick=()=>sc.classList.add('end');
+  $('iSkip').onclick=()=>{sc.classList.add('end');$('iSkip').hidden=true;};
   const to=setTimeout(()=>{const s=$('iSkip');if(s)s.hidden=true;},RM?0:5200);
   if(RM)$('iSkip').hidden=true;
   $('iStart').onclick=()=>{clearTimeout(to);lset('tb-intro','1');X.go('map');};
