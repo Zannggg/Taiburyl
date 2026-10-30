@@ -28,6 +28,7 @@ const ICO={
  adults:I('<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>'),
  spk:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  spkOff:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ flame:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2c1.2 4.2 5.6 6.3 5.6 11.3a5.6 5.6 0 0 1-11.2 0c0-2.2 1-3.5 2.2-4.6.1 2 .9 3.1 2 3.4C10 8.6 10.4 5.4 12 2z" fill="#E8742A" stroke="#7A2A1A" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 21.6a3.2 3.2 0 0 1-3.2-3.2c0-1.9 1.7-2.8 3.2-5 1.5 2.2 3.2 3.1 3.2 5a3.2 3.2 0 0 1-3.2 3.2z" fill="#F7C85A"/></svg>',
  tri:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l9 16H3z" fill="#E3B23C" stroke="#7A2A1A" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9l2 3-2 3-2-3z" fill="#B23A2E"/></svg>'
 };
 const ORN='<svg viewBox="0 0 200 40" aria-hidden="true" class="orn"><path d="M10 28h58M132 28h58" stroke="#B23A2E" stroke-width="2.4" stroke-linecap="round"/><path d="M100 30C84 30 82 12 94 12c8 0 8 10 1 10M100 30c16 0 18-18 6-18-8 0-8 10-1 10" fill="none" stroke="#D9A53A" stroke-width="2.6" stroke-linecap="round"/><path d="M68 28c8 0 12-8 8-12M132 28c-8 0-12-8-8-12" fill="none" stroke="#D9A53A" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -101,7 +102,7 @@ function openBonus(id){
   const ov=$('ov'),rw=rewardInfo(b.reward);
   const opts=shuffle(b.options.map((o,i)=>({t:LL(o),ok:i===0})));
   const head=b.type==='task'?tr('bonus.task'):tr('bonus.riddle');
-  const rewardLine=`<p class="bn-rw">${esc(tr('bonus.reward',{name:rw.name}))}${rw.soon?` · ${esc(tr('map.soon'))}`:''}</p>`;
+  const rewardLine='';
   ov.hidden=false;
   ov.innerHTML=`<div class="ovc bn-dlg" role="dialog" aria-modal="true" aria-label="${esc(head)}"><div class="stitch"><span class="bn-tag">${esc(head)}</span>
    <p class="bn-q">${esc(LL(b.q))}</p>
@@ -114,8 +115,7 @@ function openBonus(id){
     $('bnMsg').textContent=tr('bonus.right');$('bnMsg').className='bn-msg ok';
     ov.querySelectorAll('.bn-opt').forEach(x=>x.disabled=true);
     let h=rewardLine;
-    if(rw.soon)h+=`<p class="bn-soon">${esc(tr('bonus.rewardSoon'))}</p>`;
-    else h+=`<button type="button" class="btn btn-red" id="bnOpen">${esc(tr('bonus.openTale'))} →</button>`;
+    if(!rw.soon)h+=`<button type="button" class="btn btn-red" id="bnOpen">${esc(tr('bonus.openTale'))} →</button>`;
     $('bnAfter').innerHTML=h;
     $('bnClose').textContent=tr('aria.close');
     const bo=$('bnOpen');if(bo)bo.onclick=()=>{close();if(rw.kind==='tale')X.openTale(rw.i);else X.openLegend(rw.i,rw.set);};
@@ -126,13 +126,14 @@ function openBonus(id){
     if(o.dataset.ok==='1'){
       const s=bDone();const first=!s.has(b.id);s.add(b.id);bSave(s);
       if(first&&b.type==='riddle'){const d=dayGet();d.r++;daySet(d);}
+      if(first)X.step();
       fx('ok');o.classList.add('right');afterRight();
       if(X.view()==='map')refreshMapStates();
     }else{fx('no');$('bnMsg').textContent=tr('bonus.wrong');$('bnMsg').className='bn-msg';o.classList.add('wrong');setTimeout(()=>o.classList.remove('wrong'),500);}
   };
   $('bnClose').onclick=close;
   if(st==='done'){ov.querySelectorAll('.bn-opt').forEach(x=>x.disabled=true);$('bnMsg').textContent=tr('bonus.done');$('bnMsg').className='bn-msg ok';
-    if(!rw.soon)$('bnAfter').innerHTML+=`<button type="button" class="btn btn-red" id="bnOpen">${esc(tr('bonus.openTale'))} →</button>`;else $('bnAfter').innerHTML+=`<p class="bn-soon">${esc(tr('bonus.rewardSoon'))}</p>`;
+    if(!rw.soon)$('bnAfter').innerHTML+=`<button type="button" class="btn btn-red" id="bnOpen">${esc(tr('bonus.openTale'))} →</button>`;
     const bo=$('bnOpen');if(bo)bo.onclick=()=>{close();if(rw.kind==='tale')X.openTale(rw.i);else X.openLegend(rw.i,rw.set);};}
   const f=ov.querySelector('.bn-opt');if(f)f.focus();
 }
@@ -143,7 +144,7 @@ const aulName=i=>{const o=CFG.aulNames[i];return o?LL(o):X.nm(i);};
 const doneCount=()=>X.LESSONS.filter((_,i)=>X.isDone(i)).length;
 const curIdx=()=>{const n=X.nextIdx();return n==null?X.LESSONS.length-1:n;};
 const isMobile=()=>window.matchMedia&&matchMedia('(max-width:759px)').matches;
-const adultsOn=()=>!!(window.TBAuth&&window.TBAuth.enabled)||/[?&]auth=1(&|$)/.test(location.search);
+const adultsOn=()=>!!(window.TBAuth&&window.TBAuth.entryVisible&&window.TBAuth.entryVisible());
 
 /* ================= юрты ================= */
 function yurtSVG(kind){
@@ -225,8 +226,8 @@ function decor(g,seq){
   }
   return s;
 }
-function characterHTML(ch,pt,role,idxForLine,sideOv){
-  const lines=ch.lines||[];let line=null;
+function characterHTML(ch,pt,role,idxForLine,sideOv,fin){
+  const lines=fin?(ch.finishLines||[]):(ch.lines||[]);let line=null;
   if(role==='current')line=lines[Math.min(idxForLine,lines.length-1)];else if(lines.length)line=lines[idxForLine%lines.length];
   const side=sideOv||(pt.x>50?'l':'r');
   const base=ch.img;
@@ -235,6 +236,10 @@ function characterHTML(ch,pt,role,idxForLine,sideOv){
    <picture><source srcset="${esc(base)}.webp" type="image/webp"><img src="${esc(base)}.png" alt="${esc(LL(ch.alt))}" loading="lazy" decoding="async" data-ph="${esc((LL(ch.alt)||'?').charAt(0))}"></picture></div>`;
 }
 /* персонажи не должны выходить за края карты: после вёрстки сдвигаем внутрь */
+const si=()=>X.streakInfo?X.streakInfo():{n:0,had:false};
+function streakChip(){const n=si().n;return n>0?`<span class="schip" title="${esc(tr('streak.label',{n}))}" aria-label="${esc(tr('streak.label',{n}))}">${ICO.flame}<b>${n}</b></span>`:'';}
+const footLink=(f,k)=>`<a href="${f}.html#${lang()==='kz'?'kk':'ru'}">${esc(tr(k))}</a>`;
+const footLinks=()=>footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses');
 function fitChars(sc){
   const W=sc.clientWidth;
   sc.querySelectorAll('.chr').forEach(c=>{
@@ -272,7 +277,7 @@ function renderMap(keepScroll){
   g.bon.forEach(q=>{
     const st=bset.has(q.b.id)?'done':X.isDone(q.b.after-1)?'open':'locked';
     const rw=rewardInfo(q.b.reward);
-    const cap=st==='open'?(q.b.type==='task'?tr('bonus.openTask',{name:rw.name}):tr('bonus.open')):st==='done'?tr('bonus.done'):'';
+    const cap=st==='open'?(q.b.type==='task'?tr('bonus.openTask'):tr('bonus.open')):st==='done'?tr('bonus.done'):'';
     const dist=Math.max(0,q.b.after-1-ci);
     nodes+=`<button type="button" class="bonus ${st}${q.x>50?' left':''}" data-bonus="${esc(q.b.id)}" style="left:${q.x.toFixed(1)}%;top:${q.y}px;${st==='locked'?`--op:${Math.max(.3,.6-.05*dist)}`:''}" aria-label="${esc((q.b.type==='task'?tr('bonus.task'):tr('bonus.riddle'))+(cap?': '+cap:': '+tr('bonus.locked')))}"${st==='locked'?' aria-disabled="true"':''}>
       <span class="bdisc">${BIC[st]}</span>${cap?`<span class="bcap">${esc(cap)}</span>`:''}</button>`;
@@ -284,7 +289,7 @@ function renderMap(keepScroll){
   const mainSide=outer,otherSide=inner;
   const doneAuls=g.auls.filter(a=>X.isDone(a.i)&&a.i<(allDone?n-1:ci)).slice(-2);
   (CFG.characters||[]).forEach(ch=>{
-    if(ch.place==='current')chars+=characterHTML(ch,cur,'current',cur.i,mainSide);
+    if(ch.place==='current')chars+=characterHTML(ch,cur,'current',cur.i,mainSide,allDone);
     else if(ch.place==='done'){
       if(doneAuls.length)doneAuls.forEach((a,k)=>{chars+=characterHTML(ch,{x:a.x,y:a.y+40},'done',a.i+k,a.x<50?'l':'r');});
       else if(ch.atStart!==false)chars+=characterHTML(Object.assign({},ch,{lines:ch.startLines||[]}),cur,'current start',0,otherSide);
@@ -297,7 +302,7 @@ function renderMap(keepScroll){
      <div class="plate-in">
       <div class="plate-t"><small>${esc(tr('hdr.aul',{n:shownN,d:done}))}</small><button type="button" class="plate-name" id="toPath">${esc(nameCur)}</button></div>
       <div class="plate-r">
-       <span class="tcount" id="tcount">${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b></span>
+       ${streakChip()}<span class="tcount" id="tcount">${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b></span>
        <button type="button" class="pbtn" id="listenBtn">${esc(tr('hdr.listen'))}</button>
        <button type="button" class="rnd" id="sndBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('aria.sound'))}">${SND.on?ICO.spk:ICO.spkOff}</button>
       </div></div></header>
@@ -308,6 +313,7 @@ function renderMap(keepScroll){
         <path d="${dAll}" class="r-edge"/><path d="${dAll}" class="r-fill"/><path d="${dAll}" class="r-stitch"/>
         ${dDone?`<path d="${dDone}" class="r-done"/>`:''}</svg>
       ${nodes}${chars}
+      ${isMobile()?`<div class="mapfoot">${footLinks()}</div>`:''}
    </div></div>
    <button type="button" class="startfix" id="startFix">${PLAY} ${esc(tr(allDone?'map.replay':'map.start'))}</button>
   </div>`;
@@ -353,6 +359,7 @@ function fillRight(){
   let h=`<section class="card stitch-w" id="cardDay"><div class="stitch"><h2>${esc(tr('day.title'))}</h2>
     <div class="dtask"><span class="dic">${ICO.tri}</span>${row(tr('day.solve'),day.s,3)}</div>
     <div class="dtask"><span class="dic">${BIC.open}</span>${row(tr('day.riddle'),day.r,1)}</div>
+    ${(si().n>0||si().had)?`<div class="srow">${ICO.flame}<b>${esc(si().n>0?tr('streak.row',{n:si().n}):tr('streak.restart'))}</b></div>`:''}
     ${finished?`<p class="dgood">${esc(tr('day.done'))}</p>`:''}</div></section>
    <section class="card stitch-w" id="cardTum"><div class="stitch"><h2>${esc(tr('tum.card'))}</h2>
     ${last.length?`<div class="tlast">${last.map(i=>`<button type="button" class="tmini" data-tm="${i}" aria-label="${esc(X.nm(i))}">${X.tumarSVG(i,true)}</button>`).join('')}</div>`:`<p class="tnote">${esc(tr('tum.empty'))}</p>`}
@@ -426,7 +433,7 @@ function renderIntro(){
   $('iSkip').onclick=()=>{sc.classList.add('end');$('iSkip').hidden=true;};
   const to=setTimeout(()=>{const s=$('iSkip');if(s)s.hidden=true;},RM?0:5200);
   if(RM)$('iSkip').hidden=true;
-  $('iStart').onclick=()=>{clearTimeout(to);lset('tb-intro','1');X.go('map');};
+  $('iStart').onclick=()=>{clearTimeout(to);lset('tb-intro','1');const again=introReplay||lget('tb-tut')!=='1';introReplay=false;X.go('map');if(again)setTimeout(startTutorial,400);};
   app.querySelector('.intro-lang').onclick=e=>{const b=e.target.closest('[data-lg]');if(b)X.setLang(b.dataset.lg);};
 }
 
@@ -437,7 +444,7 @@ function sndPanelHTML(){
   return `<div class="stitch"><div class="sp-h"><h2>${esc(tr('snd.title'))}</h2><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
    ${sl('m',tr('snd.music'))}${sl('v',tr('snd.voice'),`<small class="sp-soon">${esc(tr('snd.voiceSoon'))}</small>`)}${sl('f',tr('snd.fx'))}
    <div class="sl lg"><span class="lgl">${esc(tr('snd.lang'))}</span><div class="lgb" role="group"><button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div></div>
-   <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button>${adultsOn()&&isMobile()?'<div id="authHomeP"></div>':''}</div>`;
+   <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button><div class="sp-foot">${footLinks()}</div>${adultsOn()&&isMobile()?'<div id="authHomeP"></div>':''}</div>`;
 }
 let spOpen=false;
 function ensurePanel(){
@@ -449,7 +456,7 @@ function ensurePanel(){
       if(e.target.closest('#authHomeP')){closeSndPanel();return;}
       if(e.target.closest('#spOnOff')){SND.on=!SND.on;SND.started=true;if(!SND.ctx)unlock();saveSnd();syncMusic();if(SND.on)fx('ok');p.innerHTML=sndPanelHTML();mountPanelExtras(p);syncSndBtns();return;}
       const lg=e.target.closest('[data-lg]');if(lg){X.setLang(lg.dataset.lg);return;}
-      if(e.target.closest('#spIntro')){closeSndPanel();X.go('intro');}
+      if(e.target.closest('#spIntro')){closeSndPanel();introReplay=true;X.go('intro');}
     });
     document.addEventListener('click',e=>{if(spOpen&&!e.target.closest('#sndp')&&!e.target.closest('#sndBtn')&&!e.target.closest('#sndBtnM')&&!e.target.closest('#sndBtnS'))closeSndPanel();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&spOpen)closeSndPanel();});
@@ -487,7 +494,9 @@ function shell(){
   $('mtc').innerHTML=`${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b>`;
   $('mtc').setAttribute('aria-label',tr('nav.tumars')+': '+done);
   ['sndBtnM','sndBtnS'].forEach(i=>$(i).setAttribute('aria-label',tr('aria.sound')));syncSndBtns();
-  const st=$('streak'),sm=$('streakM');if(st&&sm){sm.hidden=st.hidden;sm.innerHTML=st.innerHTML;sm.title=st.title;}
+  const sm=$('streakM'),sn=si().n;if(sm){sm.hidden=sn<1;sm.innerHTML=ICO.flame+'<b>'+sn+'</b>';sm.title=tr('streak.label',{n:sn});sm.setAttribute('aria-label',tr('streak.label',{n:sn}));}
+  const stt=$('streak');if(stt){stt.hidden=sn<1;stt.innerHTML=ICO.flame+'<b>'+sn+'</b>';stt.title=tr('streak.label',{n:sn});}
+  const ft=$('foot');if(ft)ft.innerHTML=esc(X.t().foot)+' · '+footLinks();
   const bi2=$('brandIco'),bm=$('brandIcoM');if(bi2&&bm)bm.innerHTML=bi2.innerHTML;
   $('rcol').hidden=!(v==='map'||v==='path');
   const sp=$('sndp');if(sp&&!sp.hidden){sp.innerHTML=sndPanelHTML();mountPanelExtras(sp);}
@@ -499,6 +508,48 @@ function navClick(e){
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
   if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path')X.setMode('chess');
   X.go(GO[k]);
+}
+/* ================= туториал: 5 шагов, ведёт Тайбурыл. Показывается один раз после первого экрана (tb-tut) ================= */
+let introReplay=false;
+function tutSteps(){
+  const vis=l=>l.map(s=>document.querySelector(s)).find(e=>e&&e.getClientRects().length>0);
+  return [
+   {t:'tut.1',el:()=>document.querySelector('.aul.cur')||document.querySelector('.aul:not(.lock)'),pad:26},
+   {t:'tut.2',el:()=>vis(['#startFix','.aul.cur .gobtn']),pad:8},
+   {t:'tut.3',el:()=>vis(['#nav [data-v=play]','#bnav [data-v=play]']),pad:6},
+   {t:'tut.4',el:()=>vis(['#nav [data-v=tales]','#bnav [data-v=tales]']),pad:6},
+   {t:'tut.5',el:()=>vis(['#nav [data-v=tumars]','#bnav [data-v=tumars]','#mtc']),pad:6}
+  ];
+}
+function startTutorial(){
+  if(X.view()!=='map'||$('tut'))return;
+  const steps=tutSteps();let i=0;
+  const tai=(CFG.characters.find(c=>c.id==='taiburyl')||{}).img||'assets/characters/taiburyl';
+  const o=document.createElement('div');o.id='tut';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',tr('nav.intro'));
+  o.innerHTML=`<div class="tut-hole" id="tutHole"></div><div class="tut-card stitch-w" id="tutCard"><div class="tut-in"><picture class="tut-ph"><source srcset="${esc(tai)}.webp" type="image/webp"><img src="${esc(tai)}.png" alt="" decoding="async"></picture>
+   <div class="tut-tx"><p id="tutTx" aria-live="polite"></p><div class="tut-row"><span id="tutCt"></span><button type="button" class="btn btn-sm" id="tutSkip">${esc(tr('tut.skip'))}</button><button type="button" class="btn btn-red" id="tutNext"></button></div></div></div></div>`;
+  document.body.appendChild(o);
+  const finish=()=>{lset('tb-tut','1');window.removeEventListener('resize',place);document.removeEventListener('keydown',key);o.remove();};
+  const key=e=>{if(e.key==='Escape')finish();else if(e.key==='Enter'){e.preventDefault();next();}};
+  const place=()=>{
+    const s=steps[i],el=s.el();const hole=$('tutHole'),card=$('tutCard');if(!card)return;
+    const W=innerWidth,H=innerHeight;let r=null;
+    if(el){const q=el.getBoundingClientRect();if(q.width>0)r={l:q.left-s.pad,t:q.top-s.pad,w:q.width+s.pad*2,h:q.height+s.pad*2};}
+    if(r){hole.style.cssText=`left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;hole.hidden=false;}else hole.hidden=true;
+    const cw=Math.min(340,W-20);card.style.width=cw+'px';const ch=card.offsetHeight;
+    let left=r?r.l+r.w/2-cw/2:(W-cw)/2;left=Math.max(10,Math.min(left,W-cw-10));
+    let top=r?(r.t+r.h+14+ch<=H-8?r.t+r.h+14:r.t-14-ch):(H-ch)/2;top=Math.max(8,Math.min(top,H-ch-8));
+    card.style.left=left+'px';card.style.top=top+'px';
+  };
+  const show=()=>{
+    $('tutTx').textContent=tr(steps[i].t);$('tutCt').textContent=tr('tut.count',{n:i+1});
+    $('tutNext').textContent=i===steps.length-1?tr('tut.done'):tr('tut.next');
+    $('tutSkip').hidden=i===steps.length-1;place();$('tutNext').focus({preventScroll:true});
+  };
+  const next=()=>{fx('tap');if(i>=steps.length-1){finish();return;}i++;show();};
+  $('tutNext').onclick=next;$('tutSkip').onclick=finish;
+  window.addEventListener('resize',place);document.addEventListener('keydown',key);
+  show();
 }
 function placeChips(){const w=$('whoChip');if(!w)return;const mt=$('mtop'),foot=document.querySelector('.snav-foot');
   if(isMobile()){if(w.parentNode!==mt)mt.insertBefore(w,$('mtc'));}else if(w.parentNode!==foot)foot.insertBefore(w,$('adultBtn'));}
@@ -532,6 +583,6 @@ function guardLayout(){
 }
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
-window.TBR={init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
+window.TBR={startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};
 })();

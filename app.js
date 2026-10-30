@@ -657,6 +657,7 @@ function render(){
   const T_=t();
   document.documentElement.lang=L==='kz'?'kk':'ru';
   $('foot').textContent=T_.foot;
+  if(window.TBAuth&&!TBAuth.entryVisible()&&['adult','group','parent','teacher'].includes(view))view='map';
   if(view==='home')view='map';
   if(view==='korkyt'){view='tales';TBR.setTab(0);}
   if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
@@ -1164,7 +1165,9 @@ Object.assign(T.kz,{navTrial:'Батыр сынағы',trTitle:'Батыр сы�
   aulA:'Ақ ауыл',aulB:'Қара ауыл',reset:'Есепті тазалау',solved:'шешілді',
   kTask:'Атты жұлдызшаға ең аз секіріспен жеткіз.',kCount:n=>`Секіріс: ${n}`,kBest:(n,b)=>n===b?`${n} — бұдан қысқа жол жоқ!`:`${n} секіріспен жеттің. ${b} секіріспен де болады. Тағы байқап көресің бе?`,newTarget:'Жаңа мақсат',
   says:'Қобыланды айтады'});
-const BH={body:'#3A3448',mane:'#1F1A28'};
+/* кони на доске: белый и чёрный — в цветах остальных фигур (WHITE.robe / BLACK.robe), без седла и пятен, чтобы не походить на Тайбурыла */
+const BH={body:'#2F2A3C',mane:'#17131F'};
+const WHN={body:'#F8F2E4',mane:'#BBA37C'};
 const PNAME={R:{ru:'ладья',kz:'тура'},Q:{ru:'ферзь',kz:'уәзір'},N:{ru:'Конь',kz:'Ат'},B:{ru:'слон',kz:'піл'},K:{ru:'король',kz:'патша'},P:{ru:'пешка',kz:'пешка'}};
 const sq=(s)=>[s.charCodeAt(0)-97,8-(+s[1])];
 const P_=(str)=>str.split(' ').map(x=>({t:x[1].toUpperCase(),w:x[0]==='w',c:sq(x.slice(2))[0],r:sq(x.slice(2))[1]}));
@@ -1209,7 +1212,7 @@ function pieceArt(p,cell){
   else if(p.t==='Q') inner=person(as(w?WHITE:BLACK,{kind:'khansha'}));
   else if(p.t==='R') inner=tower(!w);
   else if(p.t==='B') inner=`<g transform="translate(-14,0)">${person(as(w?WHITE:BLACK,{kind:'archer'}))}</g>`;
-  else if(p.t==='N') inner=horse(w?TAI:BH);
+  else if(p.t==='N') inner=horse(w?WHN:BH);
   else inner=`<g transform="translate(-4,0)">${person(as(w?WHITE:BLACK,{kind:'sarbaz'}))}</g>`;
   return cellPiece(inner,p.t+(w?'w':'b'),TB.x+p.c*cell,TB.y+p.r*cell,cell,w?'d':'l',` data-c="${p.c}" data-r="${p.r}"`);
 }
@@ -4481,7 +4484,7 @@ const TBAPP={
   setAccess(a){accessState=a;}
 };
 if(window.TBAuth)window.TBAuth.init(TBAPP);
-TBR.init({LS,lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
+TBR.init({LS,step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
   gatedMsg:()=>t().gatedMsg,openLesson,setMode,
   korIcon,pieceArt:k=>PIECE[k].art(),
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});},

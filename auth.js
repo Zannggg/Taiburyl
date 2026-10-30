@@ -21,7 +21,9 @@ const hostDefault=()=>{
   return h==='localhost'||h==='127.0.0.1'||h==='[::1]';
 };
 const REGISTRATION_ENABLED=REGISTRATION_OVERRIDE===null?hostDefault():!!REGISTRATION_OVERRIDE;
-let authParam=false;try{authParam=new URLSearchParams(location.search).get('auth')==='1';}catch(e){}
+/* на production-хостах регистрация закрыта полностью: ни ?auth=1, ни запросов к /api */
+const ON_PROD=PROD_HOSTS.includes(location.hostname);
+let authParam=false;try{authParam=!ON_PROD&&new URLSearchParams(location.search).get('auth')==='1';}catch(e){}
 
 /* ================= тексты (kz / ru). Ошибки сервера: AT.*.err[код] ================= */
 const AT={
@@ -971,6 +973,7 @@ function onSubmit(e){
 
 /* ================= публичный интерфейс ================= */
 function init(bridge){
+  if(ON_PROD)return;
   app=bridge;
   rootEl=document.getElementById('app');
   rootEl.addEventListener('click',onClick);
@@ -992,5 +995,5 @@ function init(bridge){
   }
   if(LOCAL.get('tb-acct')==='1'||S.child)loadUser(); /* гость не дёргает /api при загрузке страницы */
 }
-window.TBAuth={init,render,chrome,mountHome,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
+window.TBAuth={init,render,chrome,mountHome,entryVisible,onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
 })();

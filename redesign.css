@@ -228,7 +228,7 @@ button{-webkit-tap-highlight-color:transparent}
   .shell[data-view="map"] .stage>.foot{grid-column:1/-1}
   .shell[data-view="page"] .stage>.foot{grid-column:1/-1}
   .stage{padding:22px 24px 16px 22px}
-  .mapbox{height:calc(100dvh - 160px)}
+  .mapbox{height:calc(100dvh - 190px)}
 }
 @media (max-width:759px){
   .stage{padding-bottom:84px}
@@ -315,3 +315,25 @@ button{-webkit-tap-highlight-color:transparent}
   .bub{max-width:118px}.bub .stitch{font-size:.74rem;padding:5px 7px}
   .bcap{max-width:92px;font-size:.68rem;margin-top:4px}
 }
+
+/* ---- значки серии, подвал, туториал ---- */
+.schip{display:inline-flex;align-items:center;gap:5px;color:#fff;font:900 1rem var(--body)}
+.schip svg{width:24px;height:24px}
+.mtop .streak{display:inline-flex;align-items:center;gap:4px;font:900 .95rem var(--body);color:var(--cream)}
+.mtop .streak svg{width:22px;height:22px}
+.snav .streak{display:flex;align-items:center;gap:6px;font:900 1rem var(--body)}
+.srow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.srow svg{width:30px;height:30px;flex:none}.srow b{font-size:.98rem}
+.foot a{display:inline-block;padding:12px 6px;color:#6E5C4F;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.mapfoot{position:absolute;left:0;right:0;bottom:84px;text-align:center;z-index:3;font-size:.8rem;color:#7A5A22}
+.mapfoot a{display:inline-block;padding:12px 8px;color:#6B4C14;font-weight:800;text-decoration:underline}
+.sp-foot{margin-top:6px;border-top:1.5px dashed var(--stitch);padding-top:4px}
+.sp-foot a{display:inline-block;padding:12px 8px 12px 0;color:var(--red);font-weight:800}
+#tut{position:fixed;inset:0;z-index:300}
+.tut-hole{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(30,20,10,.66);outline:3px dashed var(--gold-l);outline-offset:-3px;pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
+.tut-card{position:fixed;background:var(--cream-2);border:2px solid var(--felt-d);border-radius:18px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.tut-in{border:1.5px dashed var(--stitch);border-radius:13px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.tut-ph{flex:none;width:58px}.tut-ph img{display:block;width:100%;height:auto}
+.tut-tx{flex:1;min-width:0}.tut-tx p{margin:0 0 10px;font:800 1.02rem/1.35 var(--body);color:var(--felt-d)}
+.tut-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tut-row #tutCt{margin-right:auto;font:800 .85rem var(--body);color:#6E5C4F}
+@media (prefers-reduced-motion:reduce){.tut-hole{transition:none}}
+.foot a{padding:13px 6px}.mapfoot a,.sp-foot a{padding-top:13px;padding-bottom:13px}.mbrand{min-width:44px}
