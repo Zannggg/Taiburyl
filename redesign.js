@@ -401,8 +401,10 @@ function renderMap(keepCam){
     const chLayout=(c,p)=>{
       const h=Math.min(sz.chH,capH),chw=h*c.ratio;
       const half=(c.role.indexOf('current')===0?80:60)*kRef,gap=c.role==='done'?10:14,yb_=p.y+31;
-      const sg=c.side==='l'?-1:1,x=p.x+sg*(half+chw/2+gap);
-      const sq=Math.max(0,chw/2+4-x,x-(W-chw/2-4));
+      const sg=c.side==='l'?-1:1,x0=p.x+sg*(half+chw/2+gap),prim=c.ch.id==='taiburyl';
+      /* Тайбурыл не исчезает никогда: если у края тесно, прижимаем внутрь карты; остальные при тесноте гаснут */
+      const x=prim?Math.max(chw/2+4,Math.min(W-chw/2-4,x0)):x0;
+      const sq=prim?0:Math.max(0,chw/2+4-x,x-(W-chw/2-4));
       const box={x0:x-chw/2,x1:x+chw/2,y0:yb_-h,y1:yb_};
       let bub=null;if(c.bw){const left=c.side==='l'?x-chw/2:x+chw/2-c.bw;bub={x0:left,x1:left+c.bw,y0:yb_-h-6-(isMobile()&&c.role==='current'?12:0)-c.bh,y1:yb_-h};}
       return {x,yb:yb_,h,chw,sq,box,bub};
@@ -466,6 +468,7 @@ function renderMap(keepCam){
   const camInit=keepCam&&lastCam!=null?lastCam:Math.max(camStart,Math.min(camEnd,w.auls[cur].u+Math.log(sz.curS)));
   box.scrollTop=Math.round(maxScroll-(camInit-camStart)*sz.kScroll);
   frame(camInit);
+  requestAnimationFrame(()=>stage.classList.add('ready'));
   MAP={frame,box,W,H};
   /* пересчёт раскладки, если реальный размер контейнера изменился (шрифты, оболочка, поворот экрана, смена меню) */
   if(MAPRO)MAPRO.disconnect();
