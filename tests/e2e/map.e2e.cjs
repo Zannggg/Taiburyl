@@ -184,6 +184,16 @@ async function probe(p) {
     }
     ok(`${name}px: Тайбурыл виден у текущего аула при прогрессе 0, 3, 6, 12`);
   }
+  /* ---- 5. низкие экраны (Safari с панелями): текущий аул и Тайбурыл на месте ---- */
+  for (const [w, h] of [[390, 560], [390, 660], [360, 520], [375, 600], [393, 700]]) for (const done of [0, 3, 12]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    await ctx.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
+    const p = await ctx.newPage(); await p.goto(BASE + '/'); await p.waitForSelector('#mapbox'); await p.waitForTimeout(500);
+    const st = await p.evaluate(() => { const vis = (e) => e && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.3; const cur = document.querySelector('.aul.cur') || [...document.querySelectorAll('.aul')].pop(); const t = document.querySelector('.chr[data-ch="taiburyl"]'); return { cur: vis(document.querySelector('.aul.cur')) || document.querySelector('.aul.cur') === null, tai: vis(t), img: t && t.querySelector('img') ? Math.round(t.querySelector('img').getBoundingClientRect().height) : 0 }; });
+    assert.ok(st.cur && st.tai && st.img > 60, `${w}x${h}, пройдено ${done}: текущий аул/Тайбурыл не видны ${JSON.stringify(st)}`);
+    await ctx.close();
+  }
+  ok('низкие экраны (390x560, 390x660, 360x520, 375x600, 393x700): текущий аул и Тайбурыл на месте при прогрессе 0, 3, 12');
   assert.deepEqual(errors, [], errors.join('\n'));
   ok('нет ошибок в консоли');
   await browser.close();

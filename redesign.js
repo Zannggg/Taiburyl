@@ -340,6 +340,8 @@ function renderMap(keepCam){
       if(best){e.L=best.L;e.u=best.u;}
     });
   }
+  /* на низких экранах (Safari с панелями) текущий аул должен помещаться над кнопкой «Бастау»: при необходимости поднимаем его выше */
+  {let cs=sz.curS;for(let i=0;i<40;i++){const kk=Math.min(SZ(cs),.9)*1.15*sz.yurt/120;if(yh+G*cs+31+32*kk+8<=bot||cs<=.3)break;cs-=.02;}sz.curS=cs;}
   const camStart=w.auls[0].u+Math.log(sz.curS)-.01,camEnd=w.auls[n-1].u-.4,span=camEnd-camStart;
   const maxScroll=Math.max(1,Math.round(span*sz.kScroll));
   stage.style.height=H+'px';spacer.style.height=(H+maxScroll)+'px';
