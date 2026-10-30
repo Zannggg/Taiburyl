@@ -319,3 +319,33 @@ button{-webkit-tap-highlight-color:transparent}
 .gatebub .stitch{background:var(--cream-2);border:2px solid var(--felt-d);border-radius:14px;padding:11px 15px;font:800 1rem/1.3 var(--body);color:var(--felt-d);box-shadow:0 6px 18px rgba(0,0,0,.28);outline:1.5px dashed var(--stitch);outline-offset:-6px}
 @media (min-width:760px){.gatebub{bottom:48px}}
 @media (prefers-reduced-motion:reduce){.gatebub{transition:none}}
+
+/* ---- «Барлық ауылдар»: состояния ---- */
+.pitem{align-items:center}
+.pitem .pmid{display:flex;flex-direction:column;min-width:0;flex:1}
+.pitem .pnm{font-weight:800}
+.pitem .pst{margin-left:0;font-size:.72rem}
+.pitem .pn.ok{background:#2D8A4E;color:#fff;border-color:#1F6A39}.pitem .pn.ok svg{width:18px;height:18px}
+.pitem .ptm{position:relative;flex:none;width:34px;height:38px}
+.pitem .ptm>svg:first-child{width:100%;height:100%;display:block}
+.pitem .ptm.off>svg:first-child{opacity:.55}
+.pitem .plk{position:absolute;right:-6px;bottom:-4px;width:20px;height:20px}
+.pitem.done{background:#FFF8E6}
+.pitem.now{border-color:var(--gold);border-width:3px;background:#FFF3CF;box-shadow:0 0 0 3px rgba(217,165,58,.35);padding:8px 12px}
+.pitem.now .pn{background:var(--gold);color:var(--felt-d)}.pitem.now .pst{color:var(--red);font-weight:900}
+.pitem.lock{opacity:.6}
+.pitem .pgo{min-height:44px;padding:0 16px;font-size:.95rem;display:inline-flex;align-items:center;gap:6px;flex:none}
+@media (max-width:420px){.pitem.now{flex-wrap:wrap}.pitem .pgo{width:100%;justify-content:center}.pitem.now .pmid{flex:1 1 120px}}
+/* ---- телефон: отступы у прокручиваемых экранов, чтобы нижнее меню ничего не закрывало ---- */
+@media (max-width:759px){
+  .stage{padding-bottom:calc(var(--bn) + 16px)}
+  .shell[data-view="map"] .stage{padding-bottom:0}
+  .stage>.book{margin-top:16px}
+  .shell[data-view="page"] .sheet,.shell[data-view="map"] .sheet{padding-top:20px}
+  html{scroll-padding-top:calc(var(--mt) + 12px);scroll-padding-bottom:calc(var(--bn) + 16px)}
+}
+@media (max-width:759px){
+  html[data-view="path"] .stage{padding-bottom:calc(var(--bn) + 16px)!important}
+  html[data-view="path"] .stage>.book{margin-top:16px!important;width:calc(100% - 24px)!important}
+  html[data-view="path"] .shell[data-view="map"] .book{margin:16px 12px 0!important}
+}

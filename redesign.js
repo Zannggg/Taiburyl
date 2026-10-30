@@ -503,12 +503,18 @@ function fillRight(){
   if($('authHome')&&window.TBAuth&&!isMobile())window.TBAuth.mountHome($('authHome'));
 }
 
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const LOCK='<svg class="plk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#E3B23C" stroke="#4A2E1E" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#4A2E1E" stroke-width="2.2" stroke-linecap="round"/></svg>';
 function renderPath(){
   const ci=curIdx(),allDone=X.nextIdx()==null;
   app.innerHTML=`<div class="sheet paper"><div class="row" style="justify-content:space-between"><h1>${esc(tr('path.title'))}</h1><button type="button" class="btn btn-sm" id="pBack">← ${esc(tr('nav.pathM'))}</button></div>
    <h2 class="sub">${esc(tr('path.all'))}</h2>
    <ol class="plist">${X.LESSONS.map((_,i)=>{const d=X.isDone(i),gt=X.isGated(i),now=!gt&&!d&&!allDone&&i===ci;
-    return `<li><button type="button" class="pitem ${d?'done':gt?'lock':now?'now':''}" data-i="${i}"${gt?' aria-disabled="true"':''}><span class="pn">${i+1}</span><span class="pnm">${esc(aulName(i))}</span><span class="pst">${d?esc(tr('map.done')):gt?esc(tr('map.lockedAria')):now?esc(tr('path.now')):''}</span></button></li>`;}).join('')}</ol></div>`;
+    const num=d?`<span class="pn ok">${CHECK}</span>`:`<span class="pn">${i+1}</span>`;
+    const tm=`<span class="ptm${d?'':' off'}" aria-hidden="true">${X.tumarSVG(i,d)}${gt?LOCK:''}</span>`;
+    const lbl=d?esc(tr('map.done')):gt?esc(tr('map.lockedAria')):now?esc(tr('path.now')):'';
+    if(now)return `<li><div class="pitem now" data-i="${i}" role="group">${num}<span class="pmid"><span class="pnm">${esc(aulName(i))}</span><span class="pst">${lbl}</span></span>${tm}<button type="button" class="btn btn-red pgo" data-i="${i}">${PLAY} ${esc(tr('map.start'))}</button></div></li>`;
+    return `<li><button type="button" class="pitem ${d?'done':gt?'lock':''}" data-i="${i}"${gt?' aria-disabled="true"':''}>${num}<span class="pmid"><span class="pnm">${esc(aulName(i))}</span><span class="pst">${lbl}</span></span>${tm}</button></li>`;}).join('')}</ol></div>`;
   $('pBack').onclick=()=>X.go('map');
   app.querySelector('.plist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(X.isGated(i)){sayGate(b);return;}X.openLesson(i);};
   fillRight();

@@ -95,6 +95,37 @@ async function probe(p) {
     [ctx, p] = await mk(IDS, '#lesson-12'); assert.equal(await view(p), 'lesson'); ok(`${name}px: прогресс 12 — всё открыто`);
     await ctx.close();
   }
+  /* ---- 3. телефон: у каждого прокручиваемого экрана последний элемент прокручивается над нижним меню, сверху первый не уходит под шапку ---- */
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await ctx.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-prog', JSON.stringify({ done: ['board', 'story', 'rook'] })); });
+    const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
+    await p.goto(BASE + '/'); await p.waitForSelector('.mapview');
+    const check = async (label) => {
+      await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
+      const top = await p.evaluate(() => { const m = document.getElementById('mtop').getBoundingClientRect(), a = document.getElementById('app').getBoundingClientRect(); return { mtop: m.bottom, app: a.top }; });
+      assert.ok(top.app >= top.mtop + 8, `${label}: сверху контент под шапкой (${top.app} < ${top.mtop})`);
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(250);
+      const bot = await p.evaluate(() => { const nav = document.getElementById('bnav').getBoundingClientRect(); const f = document.querySelector('.foot'), a = document.getElementById('app').getBoundingClientRect(); const last = [...document.querySelectorAll('#app *')].filter((e) => e.getBoundingClientRect().height > 2).map((e) => e.getBoundingClientRect().bottom); return { nav: nav.top, app: a.bottom, foot: f ? f.getBoundingClientRect().bottom : 0, lastEl: Math.max(...last) }; });
+      assert.ok(bot.lastEl <= bot.nav + 0.5 && bot.app <= bot.nav + 0.5 && bot.foot <= bot.nav + 0.5, `${label}: последний элемент закрыт нижним меню (${JSON.stringify(bot)})`);
+      ok(`390px, «${label}»: последний элемент виден целиком над нижним меню, сверху есть отступ`);
+    };
+    await p.click('#pathChip'); await check('Барлық ауылдар');
+    /* состояния в списке */
+    const st = await p.evaluate(() => ({ done: document.querySelectorAll('.pitem.done .pn.ok').length, now: document.querySelectorAll('.pitem.now').length, nowGo: document.querySelectorAll('.pitem.now .pgo').length, lock: document.querySelectorAll('.pitem.lock .plk').length, tm: document.querySelectorAll('.pitem .ptm').length }));
+    assert.deepEqual(st, { done: 3, now: 1, nowGo: 1, lock: 8, tm: 12 }); ok('в списке: пройденные с галочкой и тұмаром, текущий с «Бастау», закрытые с замком');
+    await p.locator('.pitem.lock').first().click({ force: true }); await p.waitForTimeout(200);
+    assert.match(await p.evaluate(() => document.getElementById('gateBub').textContent), /4-ауылдан/); ok('закрытый аул в списке: облачко Тайбурыла');
+    await p.click('#bnav [data-v=tales]'); await check('Ертегілер');
+    await p.click('#mtc'); await check('Тұмарлар');
+    await p.click('#bnav [data-v=play]'); await check('Ойын');
+    await p.click('#altLinks [data-go=tasks]'); await check('Есептер');
+    await p.click('#bnav [data-v=play]'); await p.click('#altLinks [data-go=aldar]'); await check('Алдар Көсе');
+    await p.click('#bnav [data-v=path]'); await p.waitForSelector('.mapview');
+    const mf = await p.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; const nav = document.getElementById('bnav').getBoundingClientRect(), l = [...document.querySelectorAll('.m3-foot a')].map((a) => a.getBoundingClientRect()); return l.length >= 2 && l.every((r) => r.bottom <= nav.top && r.height >= 40); });
+    assert.ok(mf); ok('390px, карта: ссылки подвала видны над нижним меню');
+    await ctx.close();
+  }
   assert.deepEqual(errors, [], errors.join('\n'));
   ok('нет ошибок в консоли');
   await browser.close();
