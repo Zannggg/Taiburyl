@@ -165,16 +165,20 @@ const BIC={
 };
 
 /* ================= карта ================= */
-const SP=215,TOPPAD=280,BOTPAD=230;
+const TOPPAD=300,BOTPAD=210;
 let mapGeo=null;
+const boxH=()=>innerWidth<760?innerHeight-117:innerHeight-170;
+/* шаг между аулами зависит от высоты окна: на экране помещаются текущий, 2 пройденных и 2–3 следующих аула */
+const spacing=()=>Math.round(Math.max(128,Math.min(170,(boxH()-150)/4)));
 /* аулы впереди идут чуть теснее: дорога «уходит вдаль к горам» */
 function geometry(){
-  const n=X.LESSONS.length,ci=curIdx();
-  const ys=[0];for(let i=1;i<n;i++)ys.push(ys[i-1]+(i>ci?SP*Math.max(.66,1-.05*(i-ci)):SP));
+  const n=X.LESSONS.length,ci=curIdx(),SP=spacing();
+  const ys=[0];for(let i=1;i<n;i++)ys.push(ys[i-1]+(i>ci?SP*Math.max(.78,1-.04*(i-ci)):SP));
   const H=TOPPAD+ys[n-1]+BOTPAD;
-  const auls=X.LESSONS.map((_,i)=>({i,y:Math.round(H-BOTPAD-ys[i]),x:50+25*Math.sin(i*1.3+.55)}));
-  const bon=CFG.bonuses.filter(b=>b.after>=1&&b.after<n).map(b=>{const a=auls[b.after-1],c=auls[b.after],t=b.after-1===ci?.68:.5;return {b,x:a.x+(c.x-a.x)*t+(c.x>a.x?-10:10),y:Math.round(a.y+(c.y-a.y)*t)};});
-  return {H,auls,bon};
+  const bw=innerWidth>=1000?innerWidth-640:innerWidth>=760?innerWidth-270:innerWidth,amp=bw<520?12:bw<760?17:22,jit=[0,3,-2,4,-3,2];
+  const auls=X.LESSONS.map((_,i)=>({i,y:Math.round(H-BOTPAD-ys[i]),x:50+(i%2?1:-1)*(amp+jit[i%6]*.6)}));
+  const bon=CFG.bonuses.filter(b=>b.after>=1&&b.after<n).map(b=>{const a=auls[b.after-1],c=auls[b.after],t=b.after-1===ci?.62:.5;return {b,x:a.x+(c.x-a.x)*t,y:Math.round(a.y+(c.y-a.y)*t)};});
+  return {H,auls,bon,SP};
 }
 function roadD(pts){
   let d=`M${pts[0][0].toFixed(2)},${pts[0][1].toFixed(1)}`;
@@ -185,39 +189,61 @@ function roadD(pts){
   }
   return d;
 }
-const rng=(s=>()=>{s=(s*16807)%2147483647;return s/2147483647;})(7);
-function decor(g){
-  const H=g.H;let s='';
-  /* небо и горы вдали (сверху карты) */
-  s+=`<div class="backdrop"><div class="sky"></div>`;
-  s+=`<svg class="mts" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
+const rng0=s=>()=>{s=(s*16807)%2147483647;return s/2147483647;};
+/* небо, горы и холмы — «приклеены» к верху окна карты (position:sticky); степь с травой, овцами и юртами едет под ними и скрывается за горами */
+function backdrop(){
+  const cl=(x,y,sc,dur)=>`<svg class="cloud" style="left:${x}%;top:${y}px;width:${130*sc}px;animation-duration:${dur}s" viewBox="0 0 130 50" aria-hidden="true"><path d="M14 44C-4 44-4 20 14 20C16 4 40 -2 52 12C60 0 90 2 94 20C112 18 124 30 118 44Z" fill="#fff" stroke="#E6EEF0" stroke-width="2"/></svg>`;
+  const bird=(x,y)=>`<svg class="bird" style="left:${x}%;top:${y}px" viewBox="0 0 40 16" aria-hidden="true"><path d="M2 12Q10 0 20 10Q30 0 38 12" fill="none" stroke="#3A3A4A" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  return `<div class="backdrop"><div class="sky"></div>
+   <svg class="sun" viewBox="-60 -60 120 120" aria-hidden="true"><g stroke="#F3A83B" stroke-width="5" stroke-linecap="round">${[...Array(12)].map((_,i)=>`<path d="M0 -44V-56" transform="rotate(${i*30})"/>`).join('')}</g><circle r="34" fill="#F7B040" stroke="#E58E26" stroke-width="3"/></svg>
+   ${cl(8,50,1,70)+cl(52,100,.8,90)+cl(30,150,.6,110)+cl(74,20,.7,100)}${bird(38,110)+bird(44,90)+bird(68,140)}
+   <svg class="mts" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 300V190L90 120L150 175L250 40L350 160L420 100L520 205L600 90L700 165L800 110V300Z" fill="#9A9CC8"/>
     <path d="M250 40L224 84L246 74L262 92L276 74L296 84Z" fill="#fff"/><path d="M600 90L580 126L598 118L612 132L626 116L642 126Z" fill="#fff"/><path d="M90 120L72 150L90 144L102 154L116 142L128 150Z" fill="#fff"/>
-    <path d="M0 300V240L130 190L260 245L400 200L540 250L680 200L800 240V300Z" fill="#8A8CB8" opacity=".55"/></svg>`;
-  s+=`<svg class="sun" style="top:30px" viewBox="-60 -60 120 120" aria-hidden="true"><g stroke="#F3A83B" stroke-width="5" stroke-linecap="round">${[...Array(12)].map((_,i)=>`<path d="M0 -44V-56" transform="rotate(${i*30})"/>`).join('')}</g><circle r="34" fill="#F7B040" stroke="#E58E26" stroke-width="3"/></svg>`;
-  const cl=(x,y,sc,dur)=>`<svg class="cloud" style="left:${x}%;top:${y}px;width:${130*sc}px;animation-duration:${dur}s" viewBox="0 0 130 50" aria-hidden="true"><path d="M14 44C-4 44-4 20 14 20C16 4 40 -2 52 12C60 0 90 2 94 20C112 18 124 30 118 44Z" fill="#fff" stroke="#E6EEF0" stroke-width="2"/></svg>`;
-  s+=cl(8,60,1,70)+cl(55,110,.8,90)+cl(30,170,.6,110)+cl(76,20,.7,100);
-  const bird=(x,y)=>`<svg class="bird" style="left:${x}%;top:${y}px" viewBox="0 0 40 16" aria-hidden="true"><path d="M2 12Q10 0 20 10Q30 0 38 12" fill="none" stroke="#3A3A4A" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-  s+=bird(38,120)+bird(44,98)+bird(70,150);
-  /* юрты вдали на горизонте */
-  const fy=(x,y,sc,dark)=>`<svg class="fyurt" style="left:${x}%;top:${y}px;width:${60*sc}px" viewBox="0 0 100 92" aria-hidden="true"><path d="M10 84V52Q10 30 50 12Q90 30 90 52V84Z" fill="${dark?'#2D4D9B':'#FBF1D6'}" stroke="#4A2E1E" stroke-width="3"/><path d="M10 58h80v12H10z" fill="${dark?'#FBF1D6':'#B23A2E'}" stroke="#4A2E1E" stroke-width="2.4"/><circle cx="50" cy="11" r="4" fill="#E3B23C"/></svg>`;
-  s+=fy(6,238,.8,false)+fy(84,214,.7,true)+`</div>`;
-  /* трава, овцы по всей степи */
-  for(let y=TOPPAD+30;y<H-20;y+=95){
-    const x=rng()<.5?4+rng()*14:80+rng()*14;
-    s+=`<svg class="grass" style="left:${x.toFixed(1)}%;top:${y}px" viewBox="0 0 30 26" aria-hidden="true"><path d="M3 24Q4 12 0 4M15 24Q15 10 15 0M27 24Q26 12 30 4" fill="none" stroke="#B88A3A" stroke-width="2.6" stroke-linecap="round"/></svg>`;
-    if(rng()<.28){const sx=rng()<.5?6+rng()*10:76+rng()*12;s+=`<svg class="sheep" style="left:${sx.toFixed(1)}%;top:${y+40}px" viewBox="0 0 50 30" aria-hidden="true"><ellipse cx="24" cy="15" rx="17" ry="11" fill="#fff" stroke="#2A1E1A" stroke-width="2"/><circle cx="42" cy="13" r="6" fill="#2A1E1A"/><path d="M14 24v5M32 24v5" stroke="#2A1E1A" stroke-width="2.4" stroke-linecap="round"/></svg>`;}
+    <path d="M0 300V240L130 190L260 245L400 200L540 250L680 200L800 240V300Z" fill="#8A8CB8" opacity=".6"/></svg>
+   <svg class="hills" viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120V54C90 22 170 30 260 52C360 76 440 28 540 36C640 44 720 62 800 40V120Z" fill="#B9B88C"/>
+    <path d="M0 120V82C110 54 210 70 320 84C430 98 520 60 620 66C700 71 760 84 800 78V120Z" fill="#D4BB82"/>
+    <path d="M0 120V104C140 90 260 106 400 100C540 94 680 108 800 98V120Z" fill="#E3BF7C"/></svg></div>`;
+}
+function roadX(seq,y){for(let i=0;i<seq.length-1;i++){const a=seq[i],b=seq[i+1];if(y<=a.y&&y>=b.y){const t=(a.y-y)/(a.y-b.y||1);return a.x+(b.x-a.x)*t;}}return 50;}
+function decor(g,seq){
+  const H=g.H,rng=rng0(11);let s='';
+  let k=0;
+  for(let y=TOPPAD-20;y<H-30;y+=64){
+    k++;
+    const rx=roadX(seq,y);
+    /* места по краям степи, подальше от дороги */
+    const slots=[7,17,83,93].filter(x=>Math.abs(x-rx)>22);
+    if(!slots.length)continue;
+    const x=slots[Math.floor(rng()*slots.length)]+(rng()-.5)*4;
+    if(k%4===0)s+=`<svg class="sheep" style="left:${x.toFixed(1)}%;top:${y}px" viewBox="0 0 50 30" aria-hidden="true"><ellipse cx="24" cy="15" rx="17" ry="11" fill="#fff" stroke="#2A1E1A" stroke-width="2"/><circle cx="42" cy="13" r="6" fill="#2A1E1A"/><path d="M14 24v5M32 24v5" stroke="#2A1E1A" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+    else if(k%7===0)s+=`<svg class="fyurt" style="left:${x.toFixed(1)}%;top:${y}px;width:46px" viewBox="0 0 100 92" aria-hidden="true"><path d="M10 84V52Q10 30 50 12Q90 30 90 52V84Z" fill="${k%2?'#2D4D9B':'#FBF1D6'}" stroke="#4A2E1E" stroke-width="3"/><path d="M10 58h80v12H10z" fill="${k%2?'#FBF1D6':'#B23A2E'}" stroke="#4A2E1E" stroke-width="2.4"/><circle cx="50" cy="11" r="4" fill="#E3B23C"/></svg>`;
+    else s+=`<svg class="grass" style="left:${x.toFixed(1)}%;top:${y}px" viewBox="0 0 30 26" aria-hidden="true"><path d="M3 24Q4 12 0 4M15 24Q15 10 15 0M27 24Q26 12 30 4" fill="none" stroke="#B88A3A" stroke-width="2.6" stroke-linecap="round"/></svg>`;
   }
   return s;
 }
-function characterHTML(ch,pt,role,idxForLine){
+function characterHTML(ch,pt,role,idxForLine,sideOv){
   const lines=ch.lines||[];let line=null;
   if(role==='current')line=lines[Math.min(idxForLine,lines.length-1)];else if(lines.length)line=lines[idxForLine%lines.length];
-  const side=pt.x>50?'l':'r';
+  const side=sideOv||(pt.x>50?'l':'r');
   const base=ch.img;
   return `<div class="chr ${role} ${side}" style="left:${pt.x.toFixed(1)}%;top:${pt.y}px" data-ch="${esc(ch.id)}">
    ${ch.bubble&&line?`<div class="bub"><div class="stitch">${esc(LL(line))}</div></div>`:''}
    <picture><source srcset="${esc(base)}.webp" type="image/webp"><img src="${esc(base)}.png" alt="${esc(LL(ch.alt))}" loading="lazy" decoding="async" data-ph="${esc((LL(ch.alt)||'?').charAt(0))}"></picture></div>`;
+}
+/* персонажи не должны выходить за края карты: после вёрстки сдвигаем внутрь */
+function fitChars(sc){
+  const W=sc.clientWidth;
+  sc.querySelectorAll('.chr').forEach(c=>{
+    const img=c.querySelector('img,.chr-ph');if(!img)return;
+    const r=c.getBoundingClientRect(),b=sc.getBoundingClientRect();
+    const l=r.left-b.left,rt=b.right-r.right;
+    let dx=0;if(rt<6)dx=rt-6;else if(l<6)dx=6-l;
+    if(dx)c.style.marginLeft=Math.round(dx)+'px';
+    const bub=c.querySelector('.bub');
+    if(bub){const q=bub.getBoundingClientRect();let d=0;if(q.right>b.right-6)d=b.right-6-q.right;else if(q.left<b.left+6)d=b.left+6-q.left;if(d)bub.style.marginLeft=Math.round(d)+'px';}
+  });
 }
 function renderMap(keepScroll){
   const prevScroll=keepScroll&&$('mapbox')?$('mapbox').scrollTop:0;
@@ -249,14 +275,17 @@ function renderMap(keepScroll){
     nodes+=`<button type="button" class="bonus ${st}" data-bonus="${esc(q.b.id)}" style="left:${q.x.toFixed(1)}%;top:${q.y}px;${st==='locked'?`--op:${Math.max(.3,.6-.05*dist)}`:''}" aria-label="${esc((q.b.type==='task'?tr('bonus.task'):tr('bonus.riddle'))+(cap?': '+cap:': '+tr('bonus.locked')))}"${st==='locked'?' aria-disabled="true"':''}>
       <span class="bdisc">${BIC[st]}</span>${cap?`<span class="bcap">${esc(cap)}</span>`:''}</button>`;
   });
-  /* персонажи */
+  /* персонажи: Тайбурыл — сбоку от текущего аула (облачко над ним), Қобыланды — у пройденных; если пройденных нет, у текущего с другой стороны */
   let chars='';
+  const cur=g.auls[allDone?n-1:ci];
+  const outer=cur.x<50?'l':'r',inner=cur.x<50?'r':'l';
+  const mainSide=outer,otherSide=inner;
+  const doneAuls=g.auls.filter(a=>X.isDone(a.i)&&a.i<(allDone?n-1:ci)).slice(-2);
   (CFG.characters||[]).forEach(ch=>{
-    if(ch.place==='current'&&!allDone){chars+=characterHTML(ch,g.auls[ci],'current',ci);}
-    else if(ch.place==='current'&&allDone){chars+=characterHTML(ch,g.auls[n-1],'current',n-1);}
+    if(ch.place==='current')chars+=characterHTML(ch,cur,'current',cur.i,mainSide);
     else if(ch.place==='done'){
-      const dn=g.auls.filter(a=>X.isDone(a.i)&&a.i<(allDone?n-1:ci)).slice(-2);
-      dn.forEach((a,k)=>{chars+=characterHTML(ch,{x:a.x,y:a.y+40},'done',a.i+k);});
+      if(doneAuls.length)doneAuls.forEach((a,k)=>{chars+=characterHTML(ch,{x:a.x,y:a.y+40},'done',a.i+k,a.x<50?'l':'r');});
+      else if(ch.atStart!==false)chars+=characterHTML(Object.assign({},ch,{lines:ch.startLines||[]}),cur,'current start',0,otherSide);
     }else if(ch.place&&ch.place.aul&&g.auls[ch.place.aul-1]){chars+=characterHTML(ch,g.auls[ch.place.aul-1],'fixed',ch.place.aul-1);}
   });
   const shownN=allDone?n:ci+1;
@@ -270,8 +299,9 @@ function renderMap(keepScroll){
        <button type="button" class="pbtn" id="listenBtn">${esc(tr('hdr.listen'))}</button>
        <button type="button" class="rnd" id="sndBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('aria.sound'))}">${SND.on?ICO.spk:ICO.spkOff}</button>
       </div></div></header>
-   <div class="mapbox" id="mapbox"><button type="button" class="pathchip" id="pathChip">${esc(tr('path.all'))}</button><div class="mscene" id="mscene" style="height:${g.H}px">
-      ${decor(g)}
+   <div class="mapbox" id="mapbox"><div class="mapfade" aria-hidden="true"></div><button type="button" class="pathchip" id="pathChip">${esc(tr('path.all'))}</button><div class="mscene" id="mscene" style="height:${g.H}px">
+      ${decor(g,seq)}
+      ${backdrop()}
       <svg class="road" viewBox="0 0 100 ${g.H}" preserveAspectRatio="none" aria-hidden="true">
         <path d="${dAll}" class="r-edge"/><path d="${dAll}" class="r-fill"/><path d="${dAll}" class="r-stitch"/>
         ${dDone?`<path d="${dDone}" class="r-done"/>`:''}</svg>
@@ -288,6 +318,7 @@ function renderMap(keepScroll){
     const a=e.target.closest('[data-aul]');
     if(a){const i=+a.dataset.aul;if(X.isGated(i)){X.toast(X.gatedMsg());return;}fx('tap');X.openLesson(i);}
   };
+  fitChars(sc);
   $('startFix').onclick=startCur;
   $('toPath').onclick=()=>X.go('path');$('pathChip').onclick=()=>X.go('path');
   $('listenBtn').onclick=()=>{const i=X.KOR.findIndex(k=>!X.korDone.has(k.id));if(i<0){X.go('tales');return;}const rw=voiceFor(X.KOR[i].id);if(rw)playVoice(X.KOR[i].id);X.openTale(i);};
@@ -295,7 +326,16 @@ function renderMap(keepScroll){
   $('tcount').onclick=()=>X.go('tumar');
   $('tcount').style.cursor='pointer';
   if(keepScroll){box.scrollTop=prevScroll;}
-  else{requestAnimationFrame(()=>{const y=g.auls[allDone?n-1:ci].y;box.scrollTop=Math.max(0,y-box.clientHeight*(innerWidth<760?.5:.58));});}
+  else{
+    const h=box.clientHeight||boxH(),ahead=Math.min(n-1,(allDone?n-1:ci)+(h>650?3:2));
+    const cy=g.auls[allDone?n-1:ci].y,top=(allDone||ci>=n-2)?200:(innerWidth<760?96:104),maxSt=Math.max(0,g.H-h);
+    let st=0;
+    for(let a=ahead;a>=(allDone?n-1:ci);a--){
+      st=Math.max(0,Math.min(g.auls[a].y-top,maxSt));
+      if(g.auls[a].y-st>=top-14&&cy-st<=h*.84)break;
+    }
+    box.scrollTop=st;
+  }
   fillRight();
 }
 
@@ -470,7 +510,23 @@ function init(ctx){
   document.querySelector('.snav-orn').innerHTML=ORN;
   applyVol();
 }
-function afterRender(){shell();}
+/* на телефоне «Есептер» и «Алдар Көсе» лежат внутри «Ойын» */
+function mobileLinks(){
+  if(!isMobile()||X.view()!=='play'||$('altLinks'))return;
+  const host=app_().firstElementChild;if(!host)return;
+  const d=document.createElement('div');d.id='altLinks';d.className='altlinks';
+  d.innerHTML=`<button type="button" class="btn" data-go="tasks">${esc(tr('nav.tasks'))}</button><button type="button" class="btn" data-go="aldar">${esc(tr('nav.aldar'))}</button>`;
+  host.insertBefore(d,host.firstChild);
+  d.onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.go==='aldar'){X.setMode('aldar');X.go('amap');}else{X.setMode('chess');X.go('tasks');}};
+}
+const app_=()=>$('app');
+/* страховка для Safari: если после показа раздела высота контейнера оказалась пустой, заставляем браузер пересчитать вёрстку */
+function guardLayout(){
+  if(X.view()==='map'||X.view()==='intro')return;
+  const a=$('app'),fix=()=>{if(a.getBoundingClientRect().height<200){a.style.display='none';void a.offsetHeight;a.style.display='';}};
+  requestAnimationFrame(()=>{fix();setTimeout(fix,120);});
+}
+function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
 window.TBR={init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};

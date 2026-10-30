@@ -50,17 +50,21 @@ button{-webkit-tap-highlight-color:transparent}
 .plate-name{display:block;background:none;border:0;padding:0;color:#fff;font:400 clamp(1.7rem,2.6vw,2.3rem) var(--display);cursor:pointer;text-align:left;min-height:44px}
 .plate-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .mapbox{position:relative;border:3px solid var(--felt-d);border-radius:16px;overflow-y:auto;overflow-x:hidden;height:calc(100dvh - 56px - 62px);background:var(--sand);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#B9954F transparent;margin:0}
-.mscene{position:relative;width:100%;overflow:clip;background:linear-gradient(180deg,#E8C98A 0,var(--sand) 40%,#DDB56A 100%)}
-.backdrop{position:sticky;top:0;height:0;z-index:0;pointer-events:none}
+.mscene{position:relative;width:100%;overflow:clip;background:#E3BF7C}
+.backdrop{position:sticky;top:0;height:0;z-index:2;pointer-events:none}
 .sky{position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(180deg,#86C2C0 0,#9DCDC6 60%,#B9DDCB 100%)}
-.mts{position:absolute;left:0;top:30px;width:100%;height:290px}
-.sun{position:absolute;right:6%;width:96px;height:96px;animation:spin 90s linear infinite}
+.hills{position:absolute;left:0;top:250px;width:100%;height:120px}
+.mapfade{position:sticky;top:0;height:0;z-index:6;pointer-events:none}
+.mapfade::after{content:"";position:absolute;left:0;right:0;top:0;height:64px;background:linear-gradient(#86C2C0,rgba(134,194,192,0))}
+.mts{position:absolute;left:0;top:50px;width:100%;height:260px}
+.sun{position:absolute;right:6%;top:24px;width:96px;height:96px;animation:spin 90s linear infinite}
 .cloud{position:absolute;height:auto;animation:drift 70s ease-in-out infinite alternate}
 .bird{position:absolute;width:30px}
 .fyurt{position:absolute;height:auto;opacity:.9}
 .grass{position:absolute;width:26px}
 .sheep{position:absolute;width:44px}
-.road,.aul,.bonus,.chr,.grass,.sheep{z-index:1}
+.grass,.sheep,.fyurt{z-index:1}
+.road,.aul,.bonus,.chr{z-index:3}
 .road{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .road path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .r-edge{stroke:#C99D58;stroke-width:46;opacity:.6}
@@ -86,7 +90,7 @@ button{-webkit-tap-highlight-color:transparent}
 .bonus.done .bdisc{background:var(--gold)}
 .bonus.locked{cursor:default}
 .bonus.locked .bdisc{background:rgba(255,255,255,.6);border-style:dashed}
-.bcap{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:7px;background:var(--felt-d);color:#fff;font:800 .74rem var(--body);padding:4px 10px;border-radius:99px;white-space:nowrap}
+.bcap{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:7px;background:var(--felt-d);color:#fff;font:800 .74rem/1.25 var(--body);padding:4px 10px;border-radius:12px;width:max-content;max-width:150px;text-align:center}
 .chr{position:absolute;pointer-events:none;z-index:4}
 .chr img,.chr-ph{display:block;width:auto}
 .chr-ph{display:grid;place-items:center;width:84px;height:100px;border-radius:50%;background:var(--cream-2);border:3px dashed var(--stitch);font:400 2.4rem var(--display);color:var(--red)}
@@ -98,8 +102,9 @@ button{-webkit-tap-highlight-color:transparent}
 /* на телефоне чип «Барлық ауылдар» закреплён поверх карты */
 .chr.r .bub{right:0}.chr.l .bub{left:0}
 .shell[data-view="map"] #sndBtnS{display:none}
-.chr.l{transform:translate(calc(-100% - 40px),-82%)}.chr.r{transform:translate(40px,-82%)}
-.chr img,.chr-ph{height:106px}.chr.done img{height:96px}
+.chr.l{transform:translate(calc(-100% - 36px),-82%)}.chr.r{transform:translate(36px,-82%)}
+.chr img,.chr-ph{height:92px}.chr.done img{height:84px}
+.chr.current .bub{margin-bottom:34px}.chr.start.l{transform:translate(calc(-100% - 46px),-46%)}.chr.start.r{transform:translate(46px,-46%)}
 .pathchip{position:sticky;display:block;top:8px;left:0;margin:8px 0 -48px 10px;width:max-content;z-index:9;min-height:44px;padding:0 14px;border-radius:99px;border:2px solid var(--felt-d);background:var(--cream-2);font:800 .82rem var(--body);cursor:pointer;float:none}
 /* ---- правая колонка ---- */
 .rcol{display:grid;gap:14px;padding:0 12px}
@@ -204,9 +209,11 @@ button{-webkit-tap-highlight-color:transparent}
   .rcol{padding:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   #cardPar{grid-column:1/-1}
   .sndp{top:96px;right:30px}
-  .chr.l{transform:translate(calc(-100% - 62px),-82%)}.chr.r{transform:translate(62px,-82%)}
-  .chr.done.l{transform:translate(calc(-100% - 50px),-82%)}.chr.done.r{transform:translate(50px,-82%)}
-  .chr img,.chr-ph{height:150px}.chr.done img{height:130px}
+  .chr.l{transform:translate(calc(-100% - 56px),-82%)}.chr.r{transform:translate(56px,-82%)}
+  .chr.done.l{transform:translate(calc(-100% - 46px),-82%)}.chr.done.r{transform:translate(46px,-82%)}
+  .chr.start.l{transform:translate(calc(-100% - 56px),-60%)}.chr.start.r{transform:translate(56px,-60%)}
+  .chr.current .bub{margin-bottom:4px}
+  .chr img,.chr-ph{height:136px}.chr.done img{height:120px}
   .bub{max-width:200px}.bub .stitch{font-size:.9rem}
   .aul .yurt{width:90px}.aul.cur .yurt{width:136px}
   .ring{width:200px;height:200px;margin:-100px 0 0 -100px}
@@ -214,14 +221,13 @@ button{-webkit-tap-highlight-color:transparent}
 }
 @media (min-width:1000px){
   .snav{flex-basis:260px;padding:22px 16px}
-  .shell[data-view="map"] .stage,.shell[data-view="page"] .stage{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;column-gap:20px}
+  .shell[data-view="map"] .stage{display:grid;align-content:start;column-gap:20px}
   .shell[data-view="map"] .stage{grid-template-columns:minmax(0,1fr) 310px}
   .shell[data-view="map"] .stage>.book{grid-column:1;grid-row:1}
   .shell[data-view="map"] .stage>.rcol{grid-column:2;grid-row:1;grid-template-columns:1fr;align-content:start}
   .shell[data-view="map"] .stage>.foot{grid-column:1/-1}
   .shell[data-view="page"] .stage>.foot{grid-column:1/-1}
   .stage{padding:22px 24px 16px 22px}
-  .mapview{height:100%}
   .mapbox{height:calc(100dvh - 160px)}
 }
 @media (max-width:759px){
@@ -256,3 +262,13 @@ button{-webkit-tap-highlight-color:transparent}
 .mtop .who-chip{max-width:132px;min-height:44px;flex:0 1 auto;overflow:hidden}
 .mtop .who-chip .ax-av{width:34px;height:34px;border-width:2px;padding:2px}
 @media (max-width:420px){.mbrand b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.mtop{gap:6px}.mtop .tcount{font-size:.92rem}}
+
+/* страницы разделов: обычная колонка без grid, чтобы Safari не схлопывал высоту; у книги всегда есть высота */
+.shell[data-view="page"] .stage{display:flex;flex-direction:column}
+.shell[data-view="page"] .book{min-height:calc(100dvh - 48px);min-height:calc(100vh - 48px)}
+.shell[data-view="page"] .book>*{flex:1 0 auto}
+@supports (height:100dvh){.shell[data-view="page"] .book{min-height:calc(100dvh - 48px)}}
+.chr.start .bub{display:none}
+
+.altlinks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.altlinks .btn{min-height:48px}
+.bcap,.rib,.ring,.chr,.chr *{pointer-events:none}
