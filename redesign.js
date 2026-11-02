@@ -148,7 +148,7 @@ const adultsOn=()=>!!(window.TBAuth&&window.TBAuth.entryVisible&&window.TBAuth.e
 function yurtSVG(kind){
   /* один вид для всех аулов: кремовый войлок, красная полоса, золотая дверь. Состояние — яркостью и значком: пройден — ярче и галочка, закрыт — бледнее и замок, текущий — флажок */
   const lock=kind==='lock',done=kind==='done';
-  const body=lock?'#F2E8CF':'#FBF1D6',band=lock?'#CE958B':'#B23A2E',door=lock?'#E0CE95':'#E3B23C',ink=lock?'#8F7C66':'#4A2E1E',lace=lock?'#F7EFDC':'#FBF1D6';
+  const body=lock?'#E4D5B1':'#FBF1D6',band=lock?'#B5776B':'#B23A2E',door=lock?'#CDB068':'#E3B23C',ink=lock?'#6E5B47':'#4A2E1E',lace=lock?'#EFE3C6':'#FBF1D6';
   const badge=done?`<circle cx="87" cy="20" r="10" fill="#E3B23C" stroke="${ink}" stroke-width="2.2"/><path d="M82 20.4l3.6 3.6 6.4-7.4" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
    :lock?`<circle cx="87" cy="20" r="10" fill="${body}" stroke="${ink}" stroke-width="2.2"/><rect x="82.6" y="19.6" width="8.8" height="6.6" rx="1.4" fill="${ink}"/><path d="M84.6 19.8v-2.6a2.4 2.4 0 0 1 4.8 0v2.6" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`:'';
   return `<svg class="yurt" viewBox="0 0 100 92" aria-hidden="true">
@@ -231,12 +231,14 @@ function mountsSVG(){
 }
 function passSVG(){
   /* перевал в следующую землю: за ставкой между двух дальних вершин светится проход, к нему вьётся тропа */
+  const rays=[...Array(9)].map((_,i)=>`<path d="M400 168L${400+Math.cos((200+i*17.5)*Math.PI/180)*190} ${168+Math.sin((200+i*17.5)*Math.PI/180)*190}L${400+Math.cos((205+i*17.5)*Math.PI/180)*190} ${168+Math.sin((205+i*17.5)*Math.PI/180)*190}Z"/>`).join('');
   return `<svg class="m3-pass" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
-   <defs><radialGradient id="passGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFF0BF" stop-opacity=".98"/><stop offset=".55" stop-color="#F7C85A" stop-opacity=".5"/><stop offset="1" stop-color="#F7C85A" stop-opacity="0"/></radialGradient></defs>
-   <ellipse cx="400" cy="172" rx="130" ry="74" fill="url(#passGlow)"/>
-   <path d="M286 222L336 128L372 186L400 176L428 186L466 120L516 222Z" fill="#E4DEF3" stroke="#B9B3D8" stroke-width="2" stroke-linejoin="round"/>
-   <path d="M336 128L322 154L334 148L344 158ZM466 120L452 148L465 142L475 153Z" fill="#fff"/>
-   <path d="M404 226C430 212 372 204 402 192C424 184 392 180 400 174" fill="none" stroke="#D9A53A" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="1 7"/></svg>`;
+   <defs><radialGradient id="passGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFF6D2" stop-opacity="1"/><stop offset=".5" stop-color="#FAD068" stop-opacity=".75"/><stop offset="1" stop-color="#F7C85A" stop-opacity="0"/></radialGradient></defs>
+   <ellipse cx="400" cy="168" rx="190" ry="110" fill="url(#passGlow)"/>
+   <g fill="#FFF3C2" opacity=".5">${rays}</g>
+   <path d="M262 226L330 112L370 184L400 170L430 184L472 104L540 226Z" fill="#EFE9FB" stroke="#8E88C0" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M330 112L312 148L328 140L342 152ZM472 104L452 144L470 136L484 150Z" fill="#fff"/>
+   <path d="M404 228C436 212 366 202 402 190C428 182 390 178 400 168" fill="none" stroke="#B8801C" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/></svg>`;
 }
 function hillsSVG(){
   return `<svg class="m3-hills" viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true">
@@ -458,7 +460,7 @@ function renderMap(keepCam){
       RD.E.push(mk(1.4));RD.B.push(mk(1));RD.C.push(mk(.5));
     };
     const showAul=c=>{const el=aulNodes[c.j],e=aulEls[c.j];stub(c);
-      el.style.visibility='';el.style.opacity=(e.kind==='lock'?Math.min(1,.45+c.s*.7):1)*fade(c.y);
+      el.style.visibility='';el.style.opacity=(e.kind==='lock'?Math.min(1,.66+c.s*.5):1)*fade(c.y);
       el.style.transform=`translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0) translate(-50%,-72%) scale(${c.k.toFixed(3)})`;
       el.style.zIndex=Math.round(c.y)+(c.isCur?1000:0);pos[c.j]={x:c.x,y:c.y,k:c.k,s:c.s,xr:c.xr,side:c.side};boxes.push(c.box);};
     /* раскладка персонажа рядом с аулом: за краем дороги; если с одной стороны тесно — пробуем другую */
