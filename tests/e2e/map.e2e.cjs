@@ -29,8 +29,8 @@ async function probe(p) {
     /* размер: самый маленький видимый аул не меньше 48 px (телефон) / 56 px (компьютер) */
     const minW = innerWidth < 760 ? 48 : 56, vis2 = [...document.querySelectorAll('.aul')].filter((e) => vis(e) && +getComputedStyle(e).opacity > 0.3);
     vis2.forEach((e) => { const r = e.getBoundingClientRect(); if (r.width < minW - 1) clipped.push('small ' + e.dataset.aul + ' ' + Math.round(r.width)); });
-    /* дорога не смещена к одному краю: центр масс видимых аулов в средней трети ширины */
-    if (vis2.length >= 3) { const cxm = vis2.reduce((a, e) => { const r = e.getBoundingClientRect(); return a + (r.left + r.width / 2 - st.left); }, 0) / vis2.length; if (cxm < st.width / 3 || cxm > st.width * 2 / 3) clipped.push('centroid ' + Math.round(cxm) + '/' + Math.round(st.width)); }
+    /* тропа не смещена к одному краю: центр масс видимых аулов в средних 60% ширины (юрты стоят по бокам тропы, поэтому не в центре) */
+    if (vis2.length >= 3) { const cxm = vis2.reduce((a, e) => { const r = e.getBoundingClientRect(); return a + (r.left + r.width / 2 - st.left); }, 0) / vis2.length; if (cxm < st.width * 0.2 || cxm > st.width * 0.8) clipped.push('centroid ' + Math.round(cxm) + '/' + Math.round(st.width)); }
     return { clipped, full };
   });
 }

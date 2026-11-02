@@ -3213,7 +3213,7 @@ function renderParent(){
     <div class="box hi"><svg viewBox="0 0 104 86" style="width:84px" aria-hidden="true">${mini}</svg><h3 style="margin:6px 0 2px">${T_.parRank}</h3><span class="big" style="font-size:2rem">${RANKS[ri][1]}</span><p class="note" style="margin:4px 0 0">${T_.parSteps(path)}</p></div>
     <div class="box" style="grid-column:span 2;min-width:0"><h3>${T_.parNext}</h3><p class="lead" style="margin:8px 0 12px">${nx}</p><button type="button" class="btn btn-red" id="parGo">${T_.parGo}</button></div>
    </div>
-   <div class="box streakbox">${FLAME.replace('width="22" height="22"','width="40" height="40"')}<div><h3 style="margin:0">${T_.streakT}</h3><span class="big" style="font-size:1.8rem">${streakShown()}</span><p class="note" style="margin:2px 0 0">${T_.streakLead}</p></div></div>
+   <div class="box streakbox"><div><h3 style="margin:0">${T_.streakT}</h3><span class="big" style="font-size:1.8rem">${streakShown()}</span><p class="note" style="margin:2px 0 0">${T_.streakLead}</p></div></div>
    <div class="box"><div class="prows">${rows.map(([a,b],i)=>`<div class="crow"><span class="lbl">${T_.parRows[i]}</span><div class="track"><div class="fill" style="width:${b?a/b*100:0}%"></div></div><span class="v">${a}/${b}</span></div>`).join('')}</div></div>
    <div class="box"><h3>${T_.parTipsT}</h3><ul>${T_.parTips.map(x=>`<li>${x}</li>`).join('')}</ul></div>
    <p class="note">${T_.parNote}</p></div>`;
