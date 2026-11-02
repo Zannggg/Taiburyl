@@ -20,6 +20,8 @@ const lset=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 const I=(d,extra)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}${extra||''}</svg>`;
 const ICO={
  path:I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3v6.8M12 14.2V21M3 12h6.8M14.2 12H21M5.6 5.6l4.8 4.8M13.6 13.6l4.8 4.8M18.4 5.6l-4.8 4.8M10.4 13.6l-4.8 4.8"/>'),
+ gear:I('<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'),
+ chat:I('<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
  play:I('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17"/>'),
  tasks:I('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>'),
  tales:I('<path d="M14 4l6 6-9 9H5v-6z"/><path d="M4 20l3-3"/>'),
@@ -340,7 +342,7 @@ function renderMap(keepCam){
        ${streakChip()}<span class="tcount" id="tcount">${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b></span>
        <button type="button" class="pbtn" id="listenBtn">${esc(tr('hdr.listen'))}</button>
        <button type="button" class="pbtn go" id="goPlate">${PLAY} ${esc(tr(allDone?'map.replay':'map.start'))}</button>
-       <button type="button" class="rnd" id="sndBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('aria.sound'))}">${SND.on?ICO.spk:ICO.spkOff}</button>
+       <button type="button" class="rnd rnd-q" id="qSndBtn" aria-label="${esc(SND.on?tr('snd.quickOff'):tr('snd.quickOn'))}">${SND.on?ICO.spk:ICO.spkOff}</button><button type="button" class="rnd" id="sndBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('set.title'))}" title="${esc(tr('set.title'))}">${ICO.gear}</button>
       </div></div></header>
    <div class="mapbox" id="mapbox"><div class="m3-spacer" id="m3sp"><div class="m3-stage" id="mscene">
      <div class="m3-sky"></div><svg class="m3-sun" viewBox="-60 -60 120 120" aria-hidden="true"><g stroke="#F3A83B" stroke-width="5" stroke-linecap="round">${[...Array(12)].map((_,i)=>`<path d="M0 -44V-56" transform="rotate(${i*30})"/>`).join('')}</g><circle r="34" fill="#F7B040" stroke="#E58E26" stroke-width="3"/></svg>
@@ -563,7 +565,7 @@ function renderMap(keepCam){
   $('startFix').onclick=startCur;$('goPlate').onclick=startCur;
   $('toPath').onclick=()=>X.go('path');$('pathChip').onclick=()=>X.go('path');
   $('listenBtn').onclick=()=>{const i=X.KOR.findIndex(k=>!X.korDone.has(k.id));if(i<0){X.go('tales');return;}const rw=voiceFor(X.KOR[i].id);if(rw)playVoice(X.KOR[i].id);X.openTale(i);};
-  $('sndBtn').onclick=e=>{e.stopPropagation();toggleSndPanel();};
+  $('sndBtn').onclick=e=>{e.stopPropagation();toggleSndPanel();};$('qSndBtn').onclick=e=>{e.stopPropagation();toggleSound();};
   $('tcount').onclick=()=>X.go('tumar');$('tcount').style.cursor='pointer';
   fillRight();
 }
@@ -594,7 +596,8 @@ function fillRight(){
    <section class="card stitch-w" id="cardTum"><div class="stitch"><h2>${esc(tr('tum.card'))}</h2>
     ${last.length?`<div class="tlast">${last.map(i=>`<button type="button" class="tmini" data-tm="${i}" aria-label="${esc(X.nm(i))}">${X.tumarSVG(i,true)}</button>`).join('')}</div>`:`<p class="tnote">${esc(tr('tum.empty'))}</p>`}
     <p class="tcnt">${esc(tr('tum.total',{n:done,m:n}))}</p>
-    <button type="button" class="lnk" id="tumAll">${esc(tr('tum.all'))} →</button></div></section>`;
+    <button type="button" class="lnk" id="tumAll">${esc(tr('tum.all'))} →</button></div></section>
+   <section class="card stitch-w" id="cardFb"><div class="stitch"><h2>${esc(tr('fb.cardTitle'))}</h2><p class="tnote">${esc(tr('fb.cardText'))}</p><button type="button" class="btn btn-red wide" data-fb>${esc(tr('fb.cardBtn'))}</button></div></section>`;
   if(adultsOn())h+=`<section class="card stitch-w" id="cardPar"><div class="stitch"><h2>${esc(tr('par.title'))}</h2><p class="tnote">${esc(tr('par.lead'))}</p>
     <button type="button" class="btn btn-red wide" id="parOpen">${esc(tr('par.open'))}</button>
     <button type="button" class="btn wide" id="parLogin">${esc(tr('par.login'))}</button><div id="authHome"></div></div></section>`;
@@ -676,10 +679,12 @@ function renderIntro(){
 function sndPanelHTML(){
   const sl=(k,lbl,extra)=>`<div class="sl"><label for="vol-${k}"><span>${esc(lbl)}</span><b id="volv-${k}">${Math.round(SND.vol[k]*100)}%</b></label>
     <input type="range" id="vol-${k}" min="0" max="100" step="5" value="${Math.round(SND.vol[k]*100)}" data-vk="${k}" aria-label="${esc(lbl)}">${extra||''}</div>`;
-  return `<div class="stitch"><div class="sp-h"><h2>${esc(tr('snd.title'))}</h2><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
+  return `<div class="stitch"><div class="sp-h"><h2>${esc(tr('set.title'))}</h2></div>
+   <div class="sl lg"><span class="lgl">${esc(tr('snd.lang'))}</span><div class="lgb lgb-big" role="group" aria-label="${esc(tr('snd.lang'))}"><button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div></div>
+   <div class="sp-h sp-sub"><h3>${esc(tr('snd.title'))}</h3><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
    ${sl('m',tr('snd.music'))}${sl('v',tr('snd.voice'),`<small class="sp-soon">${esc(tr('snd.voiceSoon'))}</small>`)}${sl('f',tr('snd.fx'))}
-   <div class="sl lg"><span class="lgl">${esc(tr('snd.lang'))}</span><div class="lgb" role="group"><button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div></div>
-   <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button><div class="sp-foot">${footLinks()}</div>${adultsOn()&&isMobile()?'<div id="authHomeP"></div>':''}</div>`;
+   <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button>
+   <button type="button" class="lnk lnk-fb" data-fb>${ICO.chat}<span>${esc(tr('fb.title'))}</span></button><div class="sp-foot">${footLinks()}</div>${adultsOn()&&isMobile()?'<div id="authHomeP"></div>':''}</div>`;
 }
 let spOpen=false;
 function ensurePanel(){
@@ -689,23 +694,64 @@ function ensurePanel(){
     p.addEventListener('click',e=>{
       e.stopPropagation();
       if(e.target.closest('#authHomeP')){closeSndPanel();return;}
-      if(e.target.closest('#spOnOff')){SND.on=!SND.on;SND.started=true;if(!SND.ctx)unlock();saveSnd();syncMusic();if(SND.on)fx('ok');p.innerHTML=sndPanelHTML();mountPanelExtras(p);syncSndBtns();return;}
+      if(e.target.closest('[data-fb]')){closeSndPanel();openFeedback();return;}
+      if(e.target.closest('#spOnOff')){toggleSound();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const lg=e.target.closest('[data-lg]');if(lg){X.setLang(lg.dataset.lg);return;}
       if(e.target.closest('#spIntro')){closeSndPanel();introReplay=true;X.go('intro');}
     });
-    document.addEventListener('click',e=>{if(spOpen&&!e.target.closest('#sndp')&&!e.target.closest('#sndBtn')&&!e.target.closest('#sndBtnM')&&!e.target.closest('#sndBtnS'))closeSndPanel();});
+    document.addEventListener('click',e=>{if(spOpen&&!e.target.closest('#sndp')&&!e.target.closest('#sndBtn')&&!e.target.closest('#sndBtnM')&&!e.target.closest('#sndBtnS')&&!e.target.closest('#qSndBtn')&&!e.target.closest('#qSndM'))closeSndPanel();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&spOpen)closeSndPanel();});
   }
   return p;
 }
 function mountPanelExtras(p){const h=p.querySelector('#authHomeP');if(h&&window.TBAuth)window.TBAuth.mountHome(h);}
+/* звук вкл/выкл (кнопка в панели и быстрая кнопка в шапке) */
+function toggleSound(){SND.on=!SND.on;SND.started=true;if(!SND.ctx)unlock();saveSnd();syncMusic();if(SND.on)fx('ok');syncSndBtns();const p=$('sndp');if(p&&!p.hidden){p.innerHTML=sndPanelHTML();mountPanelExtras(p);}}
 function toggleSndPanel(){spOpen?closeSndPanel():openSndPanel();}
 function openSndPanel(){const p=ensurePanel();p.innerHTML=sndPanelHTML();mountPanelExtras(p);p.setAttribute('aria-label',tr('snd.title'));p.hidden=false;spOpen=true;
   const b=['sndBtn','sndBtnM','sndBtnS'].map($).find(x=>x&&x.offsetParent!==null);
   if(b){const r=b.getBoundingClientRect();p.style.top=Math.round(r.bottom+8)+'px';p.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';}
   document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>b.setAttribute('aria-expanded','true'));}
 function closeSndPanel(){const p=$('sndp');if(p)p.hidden=true;spOpen=false;document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>b.setAttribute('aria-expanded','false'));}
-function syncSndBtns(){document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>{b.innerHTML=SND.on?ICO.spk:ICO.spkOff;});}
+function syncSndBtns(){
+  document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>{b.innerHTML=ICO.gear;b.setAttribute('aria-label',tr('set.title'));b.title=tr('set.title');});
+  document.querySelectorAll('#qSndBtn,#qSndM').forEach(b=>{b.innerHTML=SND.on?ICO.spk:ICO.spkOff;const l=SND.on?tr('snd.quickOff'):tr('snd.quickOn');b.setAttribute('aria-label',l);b.title=l;});
+  document.querySelectorAll('#fbBtnM,#fbBtnS').forEach(b=>{b.innerHTML=ICO.chat;b.setAttribute('aria-label',tr('fb.icon'));b.title=tr('fb.icon');});
+  const ls=$('langS');if(ls)ls.innerHTML=`<button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}" aria-label="${esc(tr('lang.kk'))}">${esc(tr('lang.kkShort'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}" aria-label="${esc(tr('lang.ru'))}">${esc(tr('lang.ruShort'))}</button>`;
+  if(ls)ls.setAttribute('aria-label',tr('lang.switch'));
+}
+/* ================= отзыв: родительская проверка → окно с WhatsApp и почтой. Сайт ничего не сохраняет и не отправляет ================= */
+const FB_WA='77067037054',FB_MAIL='hello@taiburyl.com';
+function openFeedback(){
+  if($('fbov'))return;
+  const prev=document.activeElement;
+  let a=0,b=0;const newQ=()=>{a=12+Math.floor(Math.random()*38);b=3+Math.floor(Math.random()*7);};newQ();
+  const o=document.createElement('div');o.id='fbov';o.className='fbov';
+  const close=()=>{document.removeEventListener('keydown',key,true);o.remove();document.documentElement.classList.remove('modal');if(prev&&prev.focus)try{prev.focus({preventScroll:true});}catch(e){}};
+  const key=e=>{if(e.key==='Escape'){e.stopPropagation();close();}else if(e.key==='Tab'){const f=[...o.querySelectorAll('a[href],button,input')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}};
+  const gate=wrong=>{o.innerHTML=`<div class="fbc stitch-w" role="dialog" aria-modal="true" aria-labelledby="fbh"><div class="stitch"><h2 id="fbh">${esc(tr('fb.gateTitle'))}</h2>
+    <form id="fbForm" autocomplete="off" novalidate><p class="fb-lead">${esc(tr('fb.gateLead'))}</p><p class="fb-sum" aria-live="polite">${a} × ${b} = ?</p>
+    ${wrong?`<p class="fb-err" role="alert">${esc(tr('fb.gateWrong'))}</p>`:''}
+    <label class="fb-f"><span>${esc(tr('fb.gateAns'))}</span><input id="fbAns" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+    <div class="fb-row"><button type="button" class="btn" id="fbX">${esc(tr('aria.close'))}</button><button type="submit" class="btn btn-red">${esc(tr('fb.gateGo'))}</button></div></form></div></div>`;
+    $('fbX').onclick=close;$('fbAns').focus();
+    $('fbForm').onsubmit=e=>{e.preventDefault();if(parseInt($('fbAns').value.trim(),10)===a*b)modal();else{newQ();gate(true);}};};
+  const modal=()=>{
+    const wa=`https://wa.me/${FB_WA}?text=${encodeURIComponent(tr('fb.waText')+' ')}`,ml=`mailto:${FB_MAIL}?subject=${encodeURIComponent(tr('fb.mailSubject'))}`;
+    o.innerHTML=`<div class="fbc stitch-w" role="dialog" aria-modal="true" aria-labelledby="fbh"><div class="stitch"><h2 id="fbh">${esc(tr('fb.title'))}</h2><p class="fb-lead">${esc(tr('fb.modalLead'))}</p>
+    <div class="fb-btns"><a class="btn btn-red fb-wa" id="fbWa" href="${wa}" target="_blank" rel="noopener noreferrer">${esc(tr('fb.wa'))}</a><a class="btn fb-mail" id="fbMail" href="${ml}">${esc(tr('fb.mail'))}</a></div>
+    <p class="fb-note">${esc(tr('fb.note'))}</p><div class="fb-row"><button type="button" class="btn" id="fbX">${esc(tr('aria.close'))}</button></div></div></div>`;
+    $('fbX').onclick=close;$('fbWa').focus();};
+  o.addEventListener('click',e=>{if(e.target===o)close();});
+  document.addEventListener('keydown',key,true);document.documentElement.classList.add('modal');
+  document.body.appendChild(o);gate(false);
+}
+/* ссылка на экране завершения 1-го и 3-го аула: один раз для каждого (localStorage), без всплывающих окон */
+function feedbackLink(i){
+  if(i!==0&&i!==2)return '';
+  const k='tb-fbhint-'+(i+1);if(lget(k)==='1')return '';lset(k,'1');
+  return `<button type="button" class="lnk fb-done" data-fb>${esc(tr('fb.doneLink'))}</button>`;
+}
 
 /* ================= оболочка: меню, шапка телефона ================= */
 const SEL={map:'path',lesson:'path',path:'path',play:'play',tasks:'tasks',trials:'tasks',aldar:'tasks',tales:'tales',korkyt:'tales',ktale:'tales',legends:'tales',legend:'tales',
@@ -730,7 +776,7 @@ function shell(){
   const done=doneCount();
   $('mtc').innerHTML=`${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b>`;
   $('mtc').setAttribute('aria-label',tr('nav.tumars')+': '+done);
-  ['sndBtnM','sndBtnS'].forEach(i=>$(i).setAttribute('aria-label',tr('aria.sound')));syncSndBtns();
+  syncSndBtns();
   const sm=$('streakM'),sn=si().n;if(sm){sm.hidden=sn<1;sm.innerHTML=ICO.flame+'<b>'+sn+'</b>';sm.title=tr('streak.label',{n:sn});sm.setAttribute('aria-label',tr('streak.label',{n:sn}));}
   const ft=$('foot');if(ft)ft.innerHTML=esc(X.t().foot)+' · '+footLinks();
   const bi2=$('brandIco'),bm=$('brandIcoM');if(bi2&&bm)bm.innerHTML=bi2.innerHTML;
@@ -798,6 +844,9 @@ function init(ctx){
   $('mtc').onclick=()=>X.go('tumar');
   $('sndBtnM').onclick=e=>{e.stopPropagation();toggleSndPanel();};
   $('sndBtnS').onclick=e=>{e.stopPropagation();toggleSndPanel();};
+  $('qSndM').onclick=e=>{e.stopPropagation();toggleSound();};
+  $('langS').onclick=e=>{const b=e.target.closest('[data-lg]');if(b&&b.dataset.lg!==lang())X.setLang(b.dataset.lg);};
+  document.addEventListener('click',e=>{const f=e.target.closest('[data-fb]');if(f&&!f.closest('#sndp')){e.stopPropagation();closeSndPanel();openFeedback();}});
   document.querySelector('.snav-orn').innerHTML=ORN;
   applyVol();
 }
@@ -819,6 +868,6 @@ function guardLayout(){
 }
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
-window.TBR={mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
+window.TBR={feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};
 })();
