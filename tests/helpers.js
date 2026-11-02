@@ -41,7 +41,11 @@ export function client({ ip } = {}) {
     if (body !== undefined) h['content-type'] = 'application/json';
     const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
     if (cookie) h.cookie = cookie;
-    const res = await fetch(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+    const send = () => fetch(BASE + path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+    // Сервер закрывает простаивающие keep-alive соединения (~5 с); после долгого `npx wrangler` в тесте undici берёт уже закрытое
+    // соединение из пула и падает с UND_ERR_SOCKET до отправки запроса. Один повтор это лечит.
+    let res;
+    try { res = await send(); } catch (e) { if (e.cause && e.cause.code === 'UND_ERR_SOCKET') res = await send(); else throw e; }
     const sc = res.headers.get('set-cookie');
     if (sc) {
       const [pair] = sc.split(';');
