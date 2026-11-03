@@ -1098,7 +1098,7 @@ function complete(i){
   const T_=t(),nx=i+1<LESSONS.length?i+1:-1,ride=wasNew&&nx>=0&&!isDone(nx);
   const ov=$('ov');
   ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="ovh">${tumarSVG(i,true)}
-    <h2 id="ovh">${T_.hooray}</h2><p><b>${T_.gotT(nm(i))}</b></p><p class="hero"><small>${T_.says}</small>${LESSONS[i].outro[L]}</p>${feelHTML('done')}
+    <h2 id="ovh">${T_.hooray}</h2><p><b>${T_.gotT(nm(i))}</b></p><p class="hero"><small>${T_.says}</small>${LESSONS[i].outro[L]}</p>${feelHTML('done')}${wasNew?TBR.feedbackLink(i):''}
     <div class="row" style="justify-content:center;margin-top:6px"><button type="button" class="btn" id="ovMap">${T_.toMapBtn}</button>
     ${nx<0?'':ride?`<button type="button" class="btn btn-red" id="ovNext">${T_.jFurther}</button>`:`<button type="button" class="btn btn-red" id="ovNext">${T_.nextBtn} →</button>`}</div></div>`;
   ov.hidden=false;
