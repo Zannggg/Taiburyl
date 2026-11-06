@@ -966,7 +966,7 @@ function onSubmit(e){
 
 /* ================= публичный интерфейс ================= */
 function init(bridge){
-  if(ON_PROD)return;
+  if(ON_PROD||!REGISTRATION_ENABLED)return;   /* регистрация по email выключена: работает только система ключей (space.js) */
   app=bridge;
   rootEl=document.getElementById('app');
   rootEl.addEventListener('click',onClick);

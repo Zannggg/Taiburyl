@@ -61,8 +61,8 @@ export function createDb(d1) {
     // ---------- groups ----------
     async createGroup(teacherId, name, joinCode, now) {
       const id = newId();
-      await run('INSERT INTO groups (id, teacher_id, name, join_code, created_at) VALUES (?, ?, ?, ?, ?)',
-        id, teacherId, name, joinCode, now);
+      await run('INSERT INTO groups (id, type, teacher_id, name, join_code, created_at, last_active_at) VALUES (?, \'group\', ?, ?, ?, ?, ?)',
+        id, teacherId, name, joinCode, now, now);
       return id;
     },
     getGroup: (id) => one('SELECT * FROM groups WHERE id = ?', id),
@@ -181,7 +181,7 @@ export function createDb(d1) {
               (SELECT COUNT(*) FROM progress p WHERE p.child_id = c.id AND p.task_id = 'lesson'
                  AND p.status = 'solved' AND p.aul_id LIKE 'chess.%') AS auls_done,
               (SELECT COUNT(*) FROM class_stars s WHERE s.child_id = c.id) AS stars
-       FROM children c WHERE c.group_id = ? ORDER BY c.created_at, c.id`, groupId),
+       FROM children c WHERE c.group_id = ? ORDER BY c.created_at, c.rowid`, groupId),
     getSpaceChild: (groupId, childId) => one('SELECT * FROM children WHERE id = ? AND group_id = ?', childId, groupId),
     renameSpaceChild: (id, nickname, avatar) => run('UPDATE children SET nickname = ?, avatar = ? WHERE id = ?', nickname, avatar, id),
     async markChildSeen(childId, place, now) {

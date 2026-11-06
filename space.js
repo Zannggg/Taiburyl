@@ -1,0 +1,793 @@
+/* Тайбурыл: группы и семьи по ключу, без аккаунта и без персональных данных.
+   Мұғалім/ата-ана создаёт группу/семью (только название), получает ключ и код для детей. Кабинет, режим класса, вход детей по коду.
+   Запросы только на свой /api (CSP: connect-src 'self'). Гость без группы/семьи не делает ни одного запроса к /api.
+   Подключается ДО app.js; app.js вызывает TBSpace.init(мост). Хранится на устройстве: ключ взрослого (tb-space-key), вход устройства по коду (tb-dev). */
+(function(){
+'use strict';
+
+const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha'];
+const KEY_K='tb-space-key',META_K='tb-space-meta',DEV_K='tb-dev',DEV_CH='tb-dev-child';
+const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul'];
+const WA_BASE='https://wa.me/';
+
+/* ================= тексты (kz / ru) ================= */
+const TX={
+kz:{
+  menuTeacher:'Мұғалімдерге',menuParent:'Ата-аналарға',menuJoin:'Кодпен кіру',
+  createGroup:'Жаңа топ құру',createFamily:'Отбасы құру',byKey:'Кілтпен кіру',
+  back:'Артқа',cancel:'Бас тарту',save:'Сақтау',add:'Қосу',del:'Өшіру',loading:'Жүктелуде…',close:'Жабу',
+  nameGroup:'Топ атауы',nameFamily:'Отбасы атауы',
+  nameHintG:'Тек атауы: мысалы, «Шахмат клубы, 3-сынып». Мұғалімнің аты-жөні керек емес',
+  nameHintF:'Тек атауы: мысалы, «Біздің отбасы». Аты-жөні керек емес',
+  create:'Құру',
+  saveTitle:'Кілтіңізді сақтаңыз',saveWarn:'Кілтті қалпына келтіру мүмкін емес. Сақтап қойыңыз: онсыз кабинетке қайта кіре алмайсыз',
+  keyG:'Топ кілті',keyF:'Отбасы кілті',kidsCode:'Балаларға арналған код',
+  copy:'Көшіру',copied:'Көшірілді',wa:'WhatsApp-қа жіберу',waTextG:'Тайбурыл, топ кілті:',waTextF:'Тайбурыл, отбасы кілті:',
+  print:'Басып шығару',printHow:'Балалар кодты taiburyl.com сайтында енгізеді: Баптаулар → Кодпен кіру',printSecret:'Кілтті балаларға көрсетпеңіз',
+  saved:'Сақтадым',next:'Әрі қарай',
+  keyLabel:'Кілт',keyGo:'Кіру',keyBad:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',
+  logout:'Шығу',logoutAsk:'Шықпас бұрын кілттің сақталғанына көз жеткізіңіз. Онсыз қайта кіру мүмкін емес',
+  titleG:'Мұғалім кабинеті',titleF:'Отбасы кабинеті',rename:'Атауын өзгерту',
+  code:'Балаларға арналған код',codeHint:'Балалар осы кодпен «Кодпен кіру» арқылы кіреді.',copyParents:'Ата-аналарға мәтінді көшіру',
+  parentText:c=>`Сәлеметсіз бе! Балалар «Тайбурылда» шахмат үйренеді. Үйде ойнау үшін: taiburyl.com → Баптаулар → «Кодпен кіру» → код: ${c}. Бала өз лақап атын таңдап, тоқтаған жерінен жалғастырады.`,
+  newCode:'Жаңа код',newCodeAsk:'Жаңа код берейік пе? Ескі код жұмыс істемейді. Жаңа кодты балаларға беріңіз.',
+  kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',
+  kidsLimitG:'Топта 40 баладан артық болмайды',kidsLimitF:'Отбасында 10 баладан артық болмайды',noKids:'Әзірге бала жоқ. Біріншісін қосыңыз.',
+  rename1:'Атын өзгерту',auls:n=>`Ауыл: ${n}/12`,stars:n=>`Жұлдыз: ${n}`,last:d=>`Соңғы кіру: ${d}`,never:'Әлі кірмеген',
+  where:'Қайда оқыды:',atCenter:'Орталықта',atHome:'Үйде',
+  classAuls:'Сынып режимінде өтілген ауылдар',classNone:'Әзірге жоқ',classBtn:'Сынып режимі',
+  delGroup:'Топты өшіру',delFamily:'Отбасын өшіру',
+  delAskG:'Топ, балалар және олардың прогресі біржола жойылады.',delAskF:'Отбасы, балалар және олардың прогресі біржола жойылады.',
+  delKidAsk:n=>`«${n}» баласын өшіру керек пе? Профиль мен прогресс өшіріледі.`,
+  cmPick:'Қай ауылдан бастаймыз?',cmStart:'Бастау',cmFull:'Толық экран',cmExit:'Шығу',cmBack:'Артқа',cmNext:'Келесі',
+  cmStar:'Кім шешті? Жұлдызша беріңіз',cmSkip:'Өткізу',cmCheers:'Жарайсыңдар!',cmProg:n=>`Сынып: ${n}/12 ауыл өтілді`,cmAgain:'Келесі ауыл',cmToCab:'Кабинетке',
+  joinT:'Кодпен кіру',joinLead:'Мұғалім немесе ата-ана берген кодты енгізіңіз. Бір рет жеткілікті, құрылғы есте сақтайды',
+  joinCode:'Код (6 таңба)',joinGo:'Кіру',joinBad:'Мұндай код табылмады. Тексеріп, қайта енгізіңіз',
+  where2:'Бұл құрылғы қайда тұр?',center:'Орталықта',home:'Үйде',who:'Кім ойнайды?',other:'Басқа бала',
+  leaveG:'Топтан шығу',leaveF:'Отбасынан шығу',noKidsDev:'Мұнда әзірге бала жоқ. Мұғалімнен немесе ата-анадан қосуын сұраңыз',
+  trT:'Қонақтың прогресін көшірейік пе?',trD:(n,k)=>`Бұл құрылғыда бұрыннан прогресс бар (орындалғаны: ${n}). Оны «${k}» баласына көшірейік пе? Құрылғыдағы қонақ прогресі қала береді`,
+  trYes:'Көшіру',trNo:'Қазір емес',
+  err:{
+    INVALID_GROUP_NAME:'Атау 1 мен 40 таңба аралығында болуы керек.',INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
+    BAD_REQUEST:'Деректерді өңдеу мүмкін болмады. Бетті жаңартып, қайта байқап көріңіз.',NOT_FOUND:'Табылмады. Мүмкін, ол бұрын өшірілген. Бетті жаңартыңыз.',
+    KEY_INVALID:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',GROUP_CODE_INVALID:'Мұндай код табылмады. Тексеріп, қайта енгізіңіз',
+    GROUP_TOKEN_INVALID:'Код бойынша кіру аяқталды. Кодты қайта енгізіңіз.',CREATE_LIMIT:'Бүгін тым көп құрылды. Ертең қайталаңыз.',
+    RATE_LIMITED:x=>`Әрекет тым көп. Шамамен ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. күтіп, қайталаңыз.`,
+    PROGRESS_LIMIT:'Сақталған прогресс шегіне жетті.',INTERNAL:'Серверде ақау болды. Сәл кейін қайталап көріңіз.',NETWORK:'Интернетпен байланыс жоқ. Қосылымды тексеріп, қайталаңыз.'
+  },
+  avatars:{tulpar:'Тұлпар',samuryk:'Самұрық',burkit:'Бүркіт',at:'Ат',tura:'Тура',uazir:'Уәзір',pil:'Піл',patsha:'Патша'}
+},
+ru:{
+  menuTeacher:'Для учителей',menuParent:'Родителям',menuJoin:'Вход по коду',
+  createGroup:'Создать группу',createFamily:'Создать семью',byKey:'Войти по ключу',
+  back:'Назад',cancel:'Отмена',save:'Сохранить',add:'Добавить',del:'Удалить',loading:'Загрузка…',close:'Закрыть',
+  nameGroup:'Название группы',nameFamily:'Название семьи',
+  nameHintG:'Только название, например «Шахматный клуб, 3 класс». Имя и фамилия не нужны',
+  nameHintF:'Только название, например «Наша семья». Имя и фамилия не нужны',
+  create:'Создать',
+  saveTitle:'Сохраните ключ',saveWarn:'Ключ нельзя восстановить. Сохраните его: без него в кабинет не войти',
+  keyG:'Ключ группы',keyF:'Ключ семьи',kidsCode:'Код для детей',
+  copy:'Скопировать',copied:'Скопировано',wa:'Отправить в WhatsApp',waTextG:'Тайбурыл, ключ группы:',waTextF:'Тайбурыл, ключ семьи:',
+  print:'Распечатать',printHow:'Дети вводят код на taiburyl.com: Настройки → Вход по коду',printSecret:'Не показывайте ключ детям',
+  saved:'Я сохранил(а)',next:'Дальше',
+  keyLabel:'Ключ',keyGo:'Войти',keyBad:'Такой ключ не найден. Проверьте и введите снова',
+  logout:'Выйти',logoutAsk:'Перед выходом убедитесь, что ключ сохранён. Без него войти снова нельзя',
+  titleG:'Кабинет учителя',titleF:'Кабинет семьи',rename:'Изменить название',
+  code:'Код для детей',codeHint:'По этому коду дети входят через «Вход по коду».',copyParents:'Скопировать текст для родителей',
+  parentText:c=>`Здравствуйте! Дети занимаются шахматами в «Тайбурыле». Чтобы играть дома: taiburyl.com → Настройки → «Вход по коду» → код: ${c}. Ребёнок выберет своё прозвище и продолжит с того места, где остановился.`,
+  newCode:'Новый код',newCodeAsk:'Выдать новый код? Старый перестанет работать. Дайте новый код детям.',
+  kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',
+  kidsLimitG:'В группе не больше 40 детей',kidsLimitF:'В семье не больше 10 детей',noKids:'Пока нет детей. Добавьте первого.',
+  rename1:'Переименовать',auls:n=>`Аулов: ${n}/12`,stars:n=>`Звёзд: ${n}`,last:d=>`Последний вход: ${d}`,never:'Ещё не заходил(а)',
+  where:'Где занимается:',atCenter:'В центре',atHome:'Дома',
+  classAuls:'Аулы, пройденные в режиме класса',classNone:'Пока нет',classBtn:'Режим класса',
+  delGroup:'Удалить группу',delFamily:'Удалить семью',
+  delAskG:'Группа, дети и их прогресс будут удалены насовсем.',delAskF:'Семья, дети и их прогресс будут удалены насовсем.',
+  delKidAsk:n=>`Удалить ребёнка «${n}»? Профиль и прогресс будут удалены.`,
+  cmPick:'С какого аула начнём?',cmStart:'Начать',cmFull:'Во весь экран',cmExit:'Выйти',cmBack:'Назад',cmNext:'Далее',
+  cmStar:'Кто решил? Дайте звёздочку',cmSkip:'Пропустить',cmCheers:'Молодцы!',cmProg:n=>`Класс: пройдено ${n}/12`,cmAgain:'Следующий аул',cmToCab:'В кабинет',
+  joinT:'Вход по коду',joinLead:'Введите код от учителя или родителя. Достаточно один раз, устройство запомнит',
+  joinCode:'Код (6 символов)',joinGo:'Войти',joinBad:'Такой код не найден. Проверьте и введите снова',
+  where2:'Где находится это устройство?',center:'В центре',home:'Дома',who:'Кто играет?',other:'Другой ребёнок',
+  leaveG:'Выйти из группы',leaveF:'Выйти из семьи',noKidsDev:'Здесь пока нет детей. Попросите учителя или родителя добавить',
+  trT:'Перенести прогресс гостя?',trD:(n,k)=>`На этом устройстве уже есть прогресс (выполнено: ${n}). Перенести его ребёнку «${k}»? Гостевой прогресс на устройстве останется`,
+  trYes:'Перенести',trNo:'Не сейчас',
+  err:{
+    INVALID_GROUP_NAME:'Название должно быть от 1 до 40 символов.',INVALID_NICKNAME:'Прозвище должно быть от 1 до 20 символов.',INVALID_AVATAR:'Выберите картинку из списка.',
+    BAD_REQUEST:'Не удалось обработать данные. Обновите страницу и попробуйте ещё раз.',NOT_FOUND:'Не найдено. Возможно, это уже удалено. Обновите страницу.',
+    KEY_INVALID:'Такой ключ не найден. Проверьте и введите снова',GROUP_CODE_INVALID:'Такой код не найден. Проверьте и введите снова',
+    GROUP_TOKEN_INVALID:'Вход по коду закончился. Введите код ещё раз.',CREATE_LIMIT:'Сегодня создано слишком много. Попробуйте завтра.',
+    RATE_LIMITED:x=>`Слишком много попыток. Подождите около ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. и повторите.`,
+    PROGRESS_LIMIT:'Достигнут предел сохранённого прогресса.',INTERNAL:'Сбой на сервере. Попробуйте чуть позже.',NETWORK:'Нет связи с интернетом. Проверьте подключение и повторите.'
+  },
+  avatars:{tulpar:'Тұлпар',samuryk:'Самұрық',burkit:'Беркут',at:'Конь',tura:'Ладья',uazir:'Ферзь',pil:'Слон',patsha:'Король'}
+}};
+
+/* ================= помощники ================= */
+let app=null;
+const tx=()=>TX[app?app.lang():'kz'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=(s,r)=>(r||document).querySelector(s);
+const LOCAL={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+const SESS={get(k){try{return sessionStorage.getItem(k);}catch(e){return null;}},set(k,v){try{sessionStorage.setItem(k,v);}catch(e){}},del(k){try{sessionStorage.removeItem(k);}catch(e){}}};
+const jget=(st,k,d)=>{try{const v=JSON.parse(st.get(k)||'null');return v==null?d:v;}catch(e){return d;}};
+const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const fmtDate=sec=>{const d=new Date(sec*1000);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();};
+const aulName=i=>window.TBR&&TBR.aulName?TBR.aulName(i):String(i+1);
+
+class ApiErr extends Error{constructor(status,code,extra){super(code);this.status=status;this.code=code;this.extra=extra||{};}}
+async function api(method,path,body,opt){
+  const o=opt||{},headers={},init={method,credentials:'same-origin',headers};
+  if(body!==undefined){headers['content-type']='application/json';init.body=JSON.stringify(body);}
+  if(o.key)headers['x-space-key']=o.key;
+  if(o.token)headers.authorization='Bearer '+o.token;
+  const ac=typeof AbortController==='function'?new AbortController():null,to=ac?setTimeout(()=>ac.abort(),15000):0;
+  if(ac)init.signal=ac.signal;
+  let r;
+  try{r=await fetch(path,init);}catch(e){throw new ApiErr(0,'NETWORK');}finally{if(to)clearTimeout(to);}
+  let data=null;try{data=await r.json();}catch(e){}
+  if(!r.ok){const er=(data&&data.error)||{};throw new ApiErr(r.status,er.code||(r.status>=500?'INTERNAL':'BAD_REQUEST'),er);}
+  return data||{};
+}
+function errText(e){
+  const T=tx().err,c=(e&&e.code)||'INTERNAL',f=T[c]===undefined?T.BAD_REQUEST:T[c];
+  return typeof f==='function'?f((e&&e.extra)||{}):f;
+}
+const isNet=e=>e&&(e.code==='NETWORK'||e.status>=500||e.code==='RATE_LIMITED');
+
+async function copyText(txt){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);return true;}}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok;}catch(e){return false;}
+}
+const avatarHTML=(id,cls)=>`<span class="ax-av ${cls||''}">${app?app.avatar(id):''}</span>`;
+const avatarName=id=>tx().avatars[id]||id;
+
+/* ================= состояние ================= */
+const S={screen:'choose',kind:'teacher',form:{},msg:null,busy:false,cab:null,fresh:null,edit:null,renaming:false,adding:false,
+  dev:null,ctx:null,child:null,class:null};
+const getKey=()=>LOCAL.get(KEY_K)||'';
+const meta=()=>jget(LOCAL,META_K,null);
+const kindOfType=t=>t==='family'?'parent':'teacher';
+const isFamily=()=>S.cab&&S.cab.space&&S.cab.space.type==='family';
+
+function setMsg(text,err){S.msg=text?{text,err:!!err}:null;}
+const msgHTML=()=>S.msg?`<p class="sp-msg ${S.msg.err?'err':'ok'}" role="${S.msg.err?'alert':'status'}">${esc(S.msg.text)}</p>`:'';
+function rerender(){const root=document.getElementById('app');if(root&&app&&app.view()==='space'){const sy=window.scrollY;render();window.scrollTo({top:sy});}}
+function go(screen){S.screen=screen;S.msg=null;S.form={};S.edit=null;S.adding=false;S.renaming=false;app.go('space');}
+
+/* ================= экраны (вид «space») ================= */
+function render(){
+  const root=document.getElementById('app');
+  const T=tx();
+  const scr=S.screen;
+  let h='';
+  if(scr==='choose')h=chooseHTML();
+  else if(scr==='create')h=createHTML();
+  else if(scr==='keysave')h=keysaveHTML();
+  else if(scr==='bykey')h=bykeyHTML();
+  else if(scr==='cab')h=cabHTML();
+  else if(scr==='join')h=joinHTML();
+  else if(scr==='place')h=placeHTML();
+  else if(scr==='who')h=whoHTML();
+  else if(scr==='classpick')h=classPickHTML();
+  else h=`<p class="lead">${esc(T.loading)}</p>`;
+  root.innerHTML=`<div class="sheet paper sp" data-sp="${esc(scr)}">${h}</div>`;
+  if(scr==='cab'&&!S.cab)loadCab();
+  if(scr==='keysave'||scr==='create'||scr==='bykey'||scr==='join'){const f=$('input[data-autofocus]',root);if(f&&!S.msg)setTimeout(()=>{try{f.focus({preventScroll:true});}catch(e){}},50);}
+}
+const backBtn=(to)=>`<button type="button" class="btn btn-sm" data-act="back" ${to?`data-to="${to}"`:''}>← ${esc(tx().back)}</button>`;
+const titleOf=kind=>kind==='parent'?tx().menuParent:tx().menuTeacher;
+
+function chooseHTML(){
+  const T=tx(),fam=S.kind==='parent';
+  return `<div class="sp-top">${backBtn('map')}</div><h1>${esc(titleOf(S.kind))}</h1>
+   <div class="sp-choices">
+    <button type="button" class="btn btn-red sp-big" data-act="${fam?'toCreateF':'toCreateG'}">${esc(fam?T.createFamily:T.createGroup)}</button>
+    <button type="button" class="btn sp-big" data-act="toKey">${esc(T.byKey)}</button>
+   </div>`;
+}
+function createHTML(){
+  const T=tx(),fam=S.kind==='parent';
+  return `<div class="sp-top">${backBtn('choose')}</div><h1>${esc(fam?T.createFamily:T.createGroup)}</h1>
+   <form class="box sp-form" data-form="create" autocomplete="off" novalidate>
+    ${msgHTML()}
+    <label class="sp-f"><span>${esc(fam?T.nameFamily:T.nameGroup)}</span><input name="name" maxlength="40" data-autofocus value="${esc(S.form.name||'')}"></label>
+    <p class="note">${esc(fam?T.nameHintF:T.nameHintG)}</p>
+    <button type="submit" class="btn btn-red sp-big" ${S.busy?'disabled':''}>${esc(T.create)}</button>
+   </form>`;
+}
+function keysaveHTML(){
+  const T=tx(),f=S.fresh;if(!f)return '';
+  const fam=f.type==='family';
+  const waLink=`${WA_BASE}?text=${encodeURIComponent((fam?T.waTextF:T.waTextG)+' '+f.key)}`;
+  return `<h1>${esc(T.saveTitle)}</h1>
+   <p class="lead sp-warn">${esc(T.saveWarn)}</p>
+   <div class="box sp-keybox">
+    <small>${esc(fam?T.keyF:T.keyG)}</small><b class="sp-key" id="spKey">${esc(f.key)}</b>
+    <small>${esc(T.kidsCode)}</small><b class="sp-code" id="spCode">${esc(f.join_code)}</b>
+   </div>
+   <div class="row sp-keybtns">
+    <button type="button" class="btn" data-act="copyKey">${esc(T.copy)}</button>
+    <a class="btn" id="spWa" href="${esc(waLink)}" target="_blank" rel="noopener noreferrer">${esc(T.wa)}</a>
+    <button type="button" class="btn" data-act="printKey">${esc(T.print)}</button>
+   </div>
+   <label class="sp-check"><input type="checkbox" id="spSaved" ${S.form.saved?'checked':''}><span>${esc(T.saved)}</span></label>
+   <button type="button" class="btn btn-red sp-big" data-act="keyNext" ${S.form.saved?'':'disabled'}>${esc(T.next)}</button>`;
+}
+function bykeyHTML(){
+  const T=tx();
+  return `<div class="sp-top">${backBtn('choose')}</div><h1>${esc(T.byKey)}</h1>
+   <form class="box sp-form" data-form="bykey" autocomplete="off" novalidate>
+    ${msgHTML()}
+    <label class="sp-f"><span>${esc(T.keyLabel)}</span><input name="key" id="spKeyIn" placeholder="TAY-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" data-autofocus value="${esc(S.form.key||'')}"></label>
+    <button type="submit" class="btn btn-red sp-big" ${S.busy?'disabled':''}>${esc(T.keyGo)}</button>
+   </form>`;
+}
+
+/* ---------- кабинет (учитель / семья) ---------- */
+async function loadCab(){
+  const key=getKey();
+  if(!key){go('choose');return;}
+  try{
+    const r=await api('GET','/api/space',undefined,{key});
+    S.cab=r;LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
+    rerender();
+  }catch(e){
+    if(e.code==='KEY_INVALID'){LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;setMsg(errText(e),true);S.screen='bykey';rerender();return;}
+    S.cabErr=errText(e);S.cab={space:{type:(meta()||{}).type||'group',name:(meta()||{}).name||'',join_code:'—'},children:[],class_auls:[],max_children:0,offline:true};
+    rerender();
+  }
+}
+function placeChip(p){const T=tx();return p==='center'?T.atCenter:p==='home'?T.atHome:'';}
+function kidRow(c,fam,open){
+  const T=tx();
+  const stats=[T.auls(c.auls_done)];
+  if(!fam)stats.push(T.stars(c.stars));
+  stats.push(c.last_seen_at?T.last(fmtDate(c.last_seen_at)):T.never);
+  const pl=c.last_seen_at&&c.last_place?`<span class="chip">${esc(T.where)} ${esc(placeChip(c.last_place))}</span>`:'';
+  const editing=S.edit===c.id;
+  return `<li class="sp-kid" data-kid="${esc(c.id)}">
+    <div class="sp-kidrow">${avatarHTML(c.avatar)}<div class="sp-kidtx"><b>${esc(c.nickname)}</b><span>${esc(stats.join(' · '))}</span>${pl}</div>
+     <div class="sp-kidbtns"><button type="button" class="btn btn-sm" data-act="editKid" data-id="${esc(c.id)}">${esc(T.rename1)}</button>
+     <button type="button" class="btn btn-sm" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></div>
+    ${editing?`<form class="sp-edit" data-form="editKid" data-id="${esc(c.id)}" autocomplete="off" novalidate>
+      <label class="sp-f"><span>${esc(T.nick)}</span><input name="nick" maxlength="20" value="${esc(S.form.enick!=null?S.form.enick:c.nickname)}"></label>
+      ${avatarPicker(S.form.eavatar||c.avatar,'eavatar')}
+      <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn" data-act="cancelEdit">${esc(T.cancel)}</button></div></form>`:''}
+  </li>`;
+}
+function avatarPicker(sel,name){
+  return `<div class="ax-avs" role="radiogroup" aria-label="${esc(tx().avatar)}">${AVATARS.map(a=>`<button type="button" role="radio" aria-checked="${a===sel}" class="ax-avb ${a===sel?'on':''}" data-act="av" data-name="${name}" data-av="${a}" aria-label="${esc(avatarName(a))}">${avatarHTML(a)}<small>${esc(avatarName(a))}</small></button>`).join('')}</div>`;
+}
+function cabHTML(){
+  const T=tx();
+  if(!S.cab)return `<p class="lead">${esc(T.loading)}</p>`;
+  const {space,children}=S.cab,fam=space.type==='family',max=S.cab.max_children||(fam?10:40);
+  const full=children.length>=max;
+  const classList=(S.cab.class_auls||[]).map(id=>{const i=window.TBR&&TBR.lessonIndex?TBR.lessonIndex(id.replace(/^chess\./,'')):-1;return i>=0?`<span class="chip">${esc(aulName(i))}</span>`:'';}).join('');
+  return `<div class="sp-top">${backBtn('map')}<button type="button" class="btn btn-sm" data-act="logout">${esc(T.logout)}</button></div>
+   <h1>${esc(fam?T.titleF:T.titleG)}</h1>
+   ${S.cabErr?`<p class="sp-msg err" role="alert">${esc(S.cabErr)}</p>`:''}${msgHTML()}
+   <div class="box sp-name">${S.renaming?`<form data-form="rename" autocomplete="off" novalidate><label class="sp-f"><span>${esc(fam?T.nameFamily:T.nameGroup)}</span><input name="name" maxlength="40" value="${esc(S.form.rname!=null?S.form.rname:space.name)}" data-autofocus></label>
+      <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn" data-act="cancelRename">${esc(T.cancel)}</button></div></form>`
+     :`<h2>${esc(space.name)}</h2><button type="button" class="btn btn-sm" data-act="rename">${esc(T.rename)}</button>`}</div>
+   <div class="box sp-codebox"><small>${esc(T.code)}</small><b class="sp-code" id="spCodeBig">${esc(space.join_code)}</b>
+    <p class="note">${esc(T.codeHint)}</p>
+    <div class="row"><button type="button" class="btn" data-act="copyCode">${esc(T.copy)}</button>
+    ${fam?'':`<button type="button" class="btn" data-act="copyParents">${esc(T.copyParents)}</button>`}
+    <button type="button" class="btn btn-sm" data-act="newCode">${esc(T.newCode)}</button></div></div>
+   ${fam?'':`<div class="box"><h3>${esc(T.classAuls)}</h3><div class="row sp-chips">${classList||`<span class="note">${esc(T.classNone)}</span>`}</div>
+     <button type="button" class="btn btn-red sp-big" data-act="classStart">${esc(T.classBtn)}</button></div>`}
+   <h2 class="sp-h2">${esc(T.kids)}</h2>
+   ${children.length?`<ul class="sp-kids">${children.map(c=>kidRow(c,fam)).join('')}</ul>`:`<p class="note">${esc(T.noKids)}</p>`}
+   ${full?`<p class="note">${esc(fam?T.kidsLimitF:T.kidsLimitG)}</p>`:`<form class="box sp-form" data-form="addKid" autocomplete="off" novalidate>
+     <h3>${esc(T.addKid)}</h3>
+     <label class="sp-f"><span>${esc(T.nick)}</span><input name="nick" maxlength="20" value="${esc(S.form.nick||'')}"></label>
+     <p class="note">${esc(T.nickHint)}</p>
+     ${avatarPicker(S.form.avatar||'tulpar','avatar')}
+     <button type="submit" class="btn btn-red" ${S.busy?'disabled':''}>${esc(T.add)}</button></form>`}
+   <div class="sp-danger"><button type="button" class="btn btn-sm" data-act="delSpace">${esc(fam?T.delFamily:T.delGroup)}</button></div>`;
+}
+
+/* ---------- вход устройства по коду ---------- */
+function joinHTML(){
+  const T=tx();
+  return `<div class="sp-top">${backBtn('map')}</div><h1>${esc(T.joinT)}</h1>
+   <form class="box sp-form" data-form="join" autocomplete="off" novalidate>
+    <p class="lead">${esc(T.joinLead)}</p>${msgHTML()}
+    <label class="sp-f"><span>${esc(T.joinCode)}</span><input name="code" class="sp-codein" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" data-autofocus value="${esc(S.form.code||'')}"></label>
+    <button type="submit" class="btn btn-red sp-big" ${S.busy?'disabled':''}>${esc(T.joinGo)}</button>
+   </form>`;
+}
+function placeHTML(){
+  const T=tx();
+  return `<h1>${esc(T.where2)}</h1>${msgHTML()}
+   <div class="sp-choices"><button type="button" class="btn btn-red sp-big" data-act="place" data-p="center">${esc(T.center)}</button>
+   <button type="button" class="btn sp-big" data-act="place" data-p="home">${esc(T.home)}</button></div>`;
+}
+function whoHTML(){
+  const T=tx(),d=S.dev;
+  if(!d)return `<div class="sp-top">${backBtn('map')}</div><p class="lead">${esc(T.loading)}</p>`;
+  const cur=S.child?S.child.id:null;
+  const tile=k=>`<button type="button" class="ax-tile ${k.id===cur?'on':''}" data-act="pick" data-id="${esc(k.id)}">${avatarHTML(k.avatar)}<b>${esc(k.nickname)}</b></button>`;
+  return `<h1>${esc(T.who)}</h1><p class="note">${esc(d.name)}</p>${msgHTML()}
+   ${d.children.length?`<div class="ax-tiles sp-tiles">${d.children.map(tile).join('')}</div>`:`<p class="lead">${esc(T.noKidsDev)}</p>`}
+   <div class="row sp-whobtns"><button type="button" class="btn" data-act="leaveDev">${esc(d.type==='family'?T.leaveF:T.leaveG)}</button>
+   ${cur?`<button type="button" class="btn btn-sm" data-act="back" data-to="map">← ${esc(T.back)}</button>`:''}</div>`;
+}
+
+/* ================= обработчики ================= */
+function onClick(e){
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act;
+  if(a==='back'){const to=el.dataset.to;if(to==='map')app.go('map');else go(to||'choose');return;}
+  if(a==='toCreateG'||a==='toCreateF'){go('create');return;}
+  if(a==='toKey'){go('bykey');return;}
+  if(a==='copyKey'){copyText(S.fresh.key).then(()=>flash(el,tx().copied));return;}
+  if(a==='printKey'){printCard();return;}
+  if(a==='keyNext'){if(S.form.saved)finishKeySave();return;}
+  if(a==='copyCode'){copyText(S.cab.space.join_code).then(()=>flash(el,tx().copied));return;}
+  if(a==='copyParents'){copyText(tx().parentText(S.cab.space.join_code)).then(()=>flash(el,tx().copied));return;}
+  if(a==='rename'){S.renaming=true;S.form.rname=S.cab.space.name;rerender();return;}
+  if(a==='cancelRename'){S.renaming=false;S.form={};rerender();return;}
+  if(a==='newCode'){confirmDialog(tx().newCode,tx().newCodeAsk,tx().newCode,newCode);return;}
+  if(a==='logout'){confirmDialog(tx().logout,tx().logoutAsk,tx().logout,logout);return;}
+  if(a==='delSpace'){confirmDialog(isFamily()?tx().delFamily:tx().delGroup,isFamily()?tx().delAskF:tx().delAskG,tx().del,delSpace,true);return;}
+  if(a==='editKid'){S.edit=el.dataset.id;S.form={};rerender();return;}
+  if(a==='cancelEdit'){S.edit=null;S.form={};rerender();return;}
+  if(a==='delKid'){const c=S.cab.children.find(x=>x.id===el.dataset.id);if(c)confirmDialog(tx().del,tx().delKidAsk(c.nickname),tx().del,()=>delKid(c.id),true);return;}
+  if(a==='av'){const n=el.dataset.name;S.form[n]=el.dataset.av;const f=el.closest('form');if(f){f.querySelectorAll('.ax-avb').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
+  if(a==='classStart'){S.screen='classpick';S.msg=null;app.go('space');return;}
+  if(a==='classGo'){beginClass(+el.dataset.i);return;}
+  if(a==='place'){chooseWhere(el.dataset.p);return;}
+  if(a==='pick'){pickChild(el.dataset.id);return;}
+  if(a==='leaveDev'){leaveDevice();return;}
+}
+function flash(el,text){const old=el.textContent;el.textContent=text;setTimeout(()=>{if(el.isConnected)el.textContent=old;},1500);}
+function onInput(e){
+  const t=e.target;
+  if(t.id==='spSaved'){S.form.saved=t.checked;const b=$('[data-act=keyNext]');if(b)b.disabled=!t.checked;return;}
+  if(t.closest('form')&&t.name){const f=t.closest('form').dataset.form;const map={nick:f==='editKid'?'enick':'nick',name:f==='rename'?'rname':'name',key:'key',code:'code'};S.form[map[t.name]||t.name]=t.value;}
+}
+function onSubmit(e){
+  const f=e.target.closest('form[data-form]');if(!f)return;
+  e.preventDefault();
+  const n=f.dataset.form,T=tx();
+  if(S.busy)return;
+  if(n==='create'){
+    const name=String(S.form.name||'').trim();
+    if(!name){setMsg(T.err.INVALID_GROUP_NAME,true);rerender();return;}
+    run(async()=>{
+      const type=S.kind==='parent'?'family':'group';
+      const r=await api('POST','/api/space',{type,name});
+      LOCAL.set(KEY_K,r.key);LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
+      S.fresh={key:r.key,join_code:r.space.join_code,type:r.space.type,name:r.space.name};S.cab=null;S.form={};S.screen='keysave';S.msg=null;rerender();
+    });
+  }else if(n==='bykey'){
+    const key=String(S.form.key||'').trim();
+    if(!key){setMsg(T.keyBad,true);rerender();return;}
+    run(async()=>{
+      const r=await api('GET','/api/space',undefined,{key});
+      LOCAL.set(KEY_K,key);LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
+      S.cab=r;S.cabErr='';S.kind=kindOfType(r.space.type);S.form={};S.screen='cab';S.msg=null;rerender();
+    });
+  }else if(n==='rename'){
+    const name=String(S.form.rname||'').trim();
+    if(!name){setMsg(T.err.INVALID_GROUP_NAME,true);rerender();return;}
+    run(async()=>{const r=await api('PUT','/api/space',{name},{key:getKey()});S.cab.space.name=r.space.name;LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));S.renaming=false;S.form={};S.msg=null;rerender();});
+  }else if(n==='addKid'){
+    const nick=String(S.form.nick||'').trim();
+    if(!nick){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
+    run(async()=>{await api('POST','/api/space/children',{nickname:nick,avatar:S.form.avatar||'tulpar'},{key:getKey()});S.form={};S.msg=null;await reloadCab();});
+  }else if(n==='editKid'){
+    const nick=String(S.form.enick!=null?S.form.enick:'').trim();
+    const c=S.cab.children.find(x=>x.id===f.dataset.id);
+    const nn=S.form.enick!=null?nick:c.nickname;
+    if(!nn){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
+    run(async()=>{await api('PUT','/api/space/children/'+encodeURIComponent(f.dataset.id),{nickname:nn,avatar:S.form.eavatar||c.avatar},{key:getKey()});S.edit=null;S.form={};S.msg=null;await reloadCab();});
+  }else if(n==='join'){
+    const code=normCode(S.form.code);
+    if(code.length!==6){setMsg(T.joinBad,true);rerender();return;}
+    run(async()=>{
+      const r=await api('POST','/api/group/join',{code});
+      if(r.group.type==='group'&&!r.place){S.pendingJoin={code,first:r};S.screen='place';S.msg=null;rerender();return;}
+      saveDevice(r);
+    });
+  }
+}
+async function run(fn){
+  S.busy=true;S.msg=null;
+  try{await fn();}catch(e){setMsg(errText(e),true);}
+  finally{S.busy=false;rerender();}
+}
+async function reloadCab(){const r=await api('GET','/api/space',undefined,{key:getKey()});S.cab=r;S.cabErr='';}
+
+/* ---------- кабинет: действия ---------- */
+function finishKeySave(){S.fresh=null;S.screen='cab';S.cab=null;S.form={};S.kind=kindOfType((meta()||{}).type);rerender();}
+async function newCode(){
+  try{const r=await api('POST','/api/space/code',{},{key:getKey()});S.cab.space.join_code=r.join_code;setMsg('',false);}catch(e){setMsg(errText(e),true);}
+  rerender();
+}
+function logout(){LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;S.fresh=null;app.go('map');}
+async function delSpace(){
+  try{await api('DELETE','/api/space',undefined,{key:getKey()});LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;app.go('map');}
+  catch(e){setMsg(errText(e),true);rerender();}
+}
+async function delKid(id){
+  try{await api('DELETE','/api/space/children/'+encodeURIComponent(id),undefined,{key:getKey()});await reloadCab();}catch(e){setMsg(errText(e),true);}
+  rerender();
+}
+function printCard(){
+  const T=tx(),f=S.fresh;if(!f)return;
+  const fam=f.type==='family';
+  let box=document.getElementById('spPrint');if(box)box.remove();
+  box=document.createElement('div');box.id='spPrint';
+  box.innerHTML=`<div class="spp-card"><h2>Тайбурыл</h2><p>${esc(f.name)}</p><small>${esc(fam?T.keyF:T.keyG)}</small><b>${esc(f.key)}</b><small>${esc(T.kidsCode)}</small><b>${esc(f.join_code)}</b><p>${esc(T.printHow)}</p><p><i>${esc(T.printSecret)}</i></p></div>`;
+  document.body.appendChild(box);
+  const done=()=>{box.remove();window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>{try{window.print();}catch(e){}},50);
+}
+
+/* ---------- диалог подтверждения ---------- */
+let dlg=null;
+function confirmDialog(title,text,yes,onYes,danger){
+  if(dlg)dlg.remove();
+  const T=tx();
+  dlg=document.createElement('div');dlg.className='ov sp-ov';dlg.innerHTML=`<div class="ovc ax-dlg" role="dialog" aria-modal="true" aria-labelledby="spdh"><h2 id="spdh">${esc(title)}</h2><p>${esc(text)}</p>
+    <div class="row ax-dlgb"><button type="button" class="btn" data-x="no">${esc(T.cancel)}</button><button type="button" class="btn ${danger?'btn-danger':'btn-red'}" data-x="yes">${esc(yes)}</button></div></div>`;
+  document.body.appendChild(dlg);document.documentElement.classList.add('modal');
+  const close=()=>{if(dlg){dlg.remove();dlg=null;}document.documentElement.classList.remove('modal');document.removeEventListener('keydown',key,true);};
+  const key=ev=>{if(ev.key==='Escape'){ev.stopPropagation();close();}};
+  document.addEventListener('keydown',key,true);
+  dlg.addEventListener('click',ev=>{if(ev.target===dlg||ev.target.dataset.x==='no')close();else if(ev.target.dataset.x==='yes'){close();onYes();}});
+  const b=dlg.querySelector('[data-x=no]');if(b)b.focus();
+}
+
+/* ================= устройство: вход по коду, выбор ребёнка, прогресс на сервер ================= */
+const devValid=d=>d&&typeof d.token==='string'&&d.exp>Date.now()&&Array.isArray(d.children);
+function loadDevice(){const d=jget(LOCAL,DEV_K,null);if(devValid(d)){S.dev=d;return true;}if(d)LOCAL.del(DEV_K);S.dev=null;return false;}
+function persistDevice(){if(S.dev)LOCAL.set(DEV_K,JSON.stringify(S.dev));else LOCAL.del(DEV_K);}
+const classIds=()=>((S.dev&&S.dev.classAuls)||[]).map(x=>String(x).replace(/^chess\./,''));
+function applyClassOpen(){if(app&&app.setClassOpen)app.setClassOpen(S.dev?classIds():[]);}
+function saveDevice(r){
+  S.pendingJoin=null;
+  S.dev={token:r.token,exp:Date.now()+(r.expires_in||86400*30)*1000,name:r.group.name,type:r.group.type,place:r.place||null,children:r.children||[],classAuls:r.class_auls||[]};
+  persistDevice();applyClassOpen();
+  SESS.del(DEV_CH);S.form={};S.msg=null;S.screen='who';
+  app.go('space');
+}
+async function chooseWhere(p){
+  const pj=S.pendingJoin;if(!pj)return;
+  try{
+    const r=await api('POST','/api/group/join',{code:pj.code,place:p});
+    try{await api('DELETE','/api/group/me',undefined,{token:pj.first.token});}catch(e){}
+    saveDevice(r);
+  }catch(e){setMsg(errText(e),true);rerender();}
+}
+async function refreshDevice(){
+  const d=S.dev;if(!d)return;
+  try{
+    const r=await api('GET','/api/group/me',undefined,{token:d.token});
+    if(S.dev!==d)return;
+    const before=JSON.stringify([d.children,d.classAuls,d.name,d.type]);
+    d.children=r.children||[];d.classAuls=r.class_auls||[];d.name=r.group.name;d.type=r.group.type;d.place=r.place||d.place;
+    persistDevice();applyClassOpen();
+    if(before!==JSON.stringify([d.children,d.classAuls,d.name,d.type])&&app.view()==='space'&&S.screen==='who')rerender();
+  }catch(e){if(e.code==='GROUP_TOKEN_INVALID')endDevice(true);}
+}
+function endDevice(expired){
+  deactivate();
+  S.dev=null;LOCAL.del(DEV_K);SESS.del(DEV_CH);applyClassOpen();
+  if(expired){setMsg(tx().err.GROUP_TOKEN_INVALID,true);S.screen='join';S.form={};app.go('space');}
+  else app.go('map');
+}
+async function leaveDevice(){
+  const d=S.dev;
+  if(d){try{await api('DELETE','/api/group/me',undefined,{token:d.token});}catch(e){}}
+  endDevice(false);
+}
+
+/* прогресс ребёнка: записи в кэше tb-sync:<id> + очередь «ещё не отправлено»; нет сети — игра идёт локально, очередь уходит позже */
+const rkey=r=>r.aul_id+'|'+r.task_id;
+const strip=r=>({aul_id:r.aul_id,task_id:r.task_id,status:r.status==='solved'?'solved':'started',stars:r.stars|0,tumar_id:r.tumar_id||null});
+function mergeRec(a,b){
+  if(!a)return strip(b);
+  return {aul_id:a.aul_id,task_id:a.task_id,status:a.status==='solved'||b.status==='solved'?'solved':'started',stars:Math.max(a.stars|0,b.stars|0),tumar_id:a.tumar_id||b.tumar_id||null};
+}
+function readCache(child){
+  const o=jget(LOCAL,'tb-sync:'+child.id,null),recs={};
+  if(o&&o.recs&&typeof o.recs==='object')Object.keys(o.recs).forEach(k=>{const r=o.recs[k];if(r&&typeof r.aul_id==='string'&&typeof r.task_id==='string')recs[k]=strip(r);});
+  return {recs,dirty:new Set(o&&Array.isArray(o.dirty)?o.dirty.filter(k=>recs[k]):[])};
+}
+const writeCache=ctx=>LOCAL.set('tb-sync:'+ctx.child.id,JSON.stringify({recs:ctx.recs,dirty:[...ctx.dirty]}));
+let changeT=0;
+function scheduleChanged(){clearTimeout(changeT);changeT=setTimeout(onChanged,250);}
+function onChanged(){
+  const ctx=S.ctx;if(!ctx)return;
+  let n=0;
+  app.exportRecords().forEach(r=>{const k=rkey(r);if(!ctx.recs[k]){ctx.recs[k]=strip(r);ctx.dirty.add(k);n++;}});
+  if(n){writeCache(ctx);flush(ctx);}
+}
+async function flush(ctx,once){
+  if(ctx.busy||!ctx.dirty.size||ctx.stop||!S.dev)return;
+  ctx.busy=true;
+  try{
+    while(ctx.dirty.size){
+      const keys=[...ctx.dirty].slice(0,500);
+      await api('PUT','/api/group/progress',{child_id:ctx.child.id,items:keys.map(k=>strip(ctx.recs[k]))},{token:S.dev&&S.dev.token});
+      keys.forEach(k=>ctx.dirty.delete(k));writeCache(ctx);ctx.retry=0;
+    }
+  }catch(e){syncError(ctx,e,once);}
+  finally{ctx.busy=false;}
+}
+function syncError(ctx,e,once){
+  if(e.code==='GROUP_TOKEN_INVALID'){endDevice(true);return;}
+  if(e.code==='NOT_FOUND'){if(S.ctx===ctx){deactivate();refreshDevice();}return;}
+  if(e.code==='PROGRESS_LIMIT'){ctx.stop=true;return;}
+  if(e.code==='BAD_REQUEST'||e.code==='BAD_ORIGIN'){ctx.dirty.clear();writeCache(ctx);return;}
+  if(once)return;
+  const wait=e.code==='RATE_LIMITED'&&e.extra.retry_after?e.extra.retry_after:Math.min(300,5*Math.pow(2,ctx.retry++));
+  clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>flush(ctx),wait*1000);
+}
+async function refreshFromServer(ctx){
+  let items;
+  try{items=(await api('GET','/api/group/progress?child_id='+encodeURIComponent(ctx.child.id),undefined,{token:S.dev&&S.dev.token})).items||[];}
+  catch(e){
+    if(e.code==='GROUP_TOKEN_INVALID')endDevice(true);
+    else if(e.code==='NOT_FOUND'&&S.ctx===ctx){deactivate();refreshDevice();}
+    else if(isNet(e)&&(ctx.rtry=(ctx.rtry||0)+1)<=8){clearTimeout(ctx.rtimer);ctx.rtimer=setTimeout(()=>{if(S.ctx===ctx)refreshFromServer(ctx);},Math.min(120,10*ctx.rtry)*1000);}
+    return null;
+  }
+  ctx.rtry=0;
+  if(S.ctx!==ctx)return null;
+  const onSrv=new Set();
+  items.forEach(it=>{if(!it||typeof it.aul_id!=='string')return;const k=rkey(it);onSrv.add(k);ctx.recs[k]=mergeRec(ctx.recs[k],it);});
+  Object.keys(ctx.recs).forEach(k=>{if(!onSrv.has(k))ctx.dirty.add(k);});
+  writeCache(ctx);
+  app.addRecords(Object.values(ctx.recs));
+  app.softRender();
+  flush(ctx);
+  return items;
+}
+function activate(child){
+  deactivate(true);
+  const ctx={child:{id:child.id,nickname:child.nickname,avatar:child.avatar},recs:{},dirty:new Set(),busy:false,retry:0,timer:0,stop:false};
+  const c=readCache(ctx.child);ctx.recs=c.recs;ctx.dirty=c.dirty;
+  S.ctx=ctx;S.child={...ctx.child};
+  SESS.set(DEV_CH,child.id);
+  const lk='tb-cl:'+child.id,loc=jget(LOCAL,lk,{});
+  const ov={get(k){return PROG_KEYS.includes(k)?null:(loc[k]==null?null:loc[k]);},
+    set(k,v){if(PROG_KEYS.includes(k))scheduleChanged();else{loc[k]=v;LOCAL.set(lk,JSON.stringify(loc));}}};
+  app.enterChild(ov);
+  app.addRecords(Object.values(ctx.recs));
+  applyClassOpen();
+  return refreshFromServer(ctx);
+}
+function deactivate(keepView){
+  const ctx=S.ctx;
+  clearTimeout(changeT);onChanged();
+  if(ctx){clearTimeout(ctx.timer);clearTimeout(ctx.rtimer);flush(ctx,true);}
+  if(S.child)app.leaveChild();
+  S.ctx=null;S.child=null;
+  if(!keepView)SESS.del(DEV_CH);
+}
+window.addEventListener('online',()=>{if(S.ctx){S.ctx.retry=0;flush(S.ctx);}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.ctx)flush(S.ctx);});
+
+async function pickChild(id){
+  const d=S.dev;if(!d)return;
+  const k=d.children.find(x=>x.id===id);if(!k)return;
+  if(S.child&&S.child.id===id){app.go('map');return;}
+  const items=await activate(k);
+  api('POST','/api/group/pick',{child_id:id},{token:d.token}).catch(()=>{});
+  app.go('map');
+  offerTransfer(k,items);
+}
+/* на устройстве уже есть гостевой прогресс: при первом выборе ребёнка предлагаем перенести его (молча не переносим) */
+function offerTransfer(child,srvItems){
+  const key='tb-dev-tr:'+child.id;
+  if(LOCAL.get(key)==='1'||srvItems===null)return;
+  const had=(srvItems||[]).length>0;
+  const recs=app.guestRecords().filter(r=>r.status==='solved');
+  if(had||!recs.length){return;}
+  const T=tx();
+  confirmDialog(T.trT,T.trD(recs.length,child.nickname),T.trYes,async()=>{
+    LOCAL.set(key,'1');
+    try{
+      const all=app.guestRecords();
+      for(let i=0;i<all.length;i+=500)await api('PUT','/api/group/progress',{child_id:child.id,items:all.slice(i,i+500).map(strip)},{token:S.dev&&S.dev.token});
+      if(S.ctx&&S.ctx.child.id===child.id)refreshFromServer(S.ctx);
+    }catch(e){app.toast(errText(e));}
+  });
+  const no=dlg&&dlg.querySelector('[data-x=no]');if(no){no.textContent=T.trNo;no.addEventListener('click',()=>LOCAL.set(key,'1'));}
+}
+
+/* кнопка «ребёнок» в шапке/меню: аватар и прозвище, нажатие → «Кім ойнайды?» («Басқа бала») */
+const oldAuthOn=()=>!!(window.TBAuth&&window.TBAuth.enabled);   /* старая регистрация по email включена вручную: кнопкой «кто играет» управляет она */
+function chrome(){
+  if(!app||oldAuthOn())return;
+  const wc=$('#whoChip');if(!wc)return;
+  const show=!!(S.dev&&S.child)&&app.view()!=='space'&&!document.documentElement.classList.contains('classmode');
+  wc.hidden=!show;
+  if(show){
+    wc.innerHTML=`<span class="ax-av ax-av-s">${app.avatar(S.child.avatar)}</span><b>${esc(S.child.nickname)}</b>`;
+    wc.title=tx().other;wc.setAttribute('aria-label',tx().other+': '+S.child.nickname);
+  }
+}
+function whoChipClick(){if(S.dev){S.screen='who';S.msg=null;app.go('space');refreshDevice();}}
+
+/* ================= режим класса (сценарий A: проектор, ТВ, интерактивная доска) ================= */
+let CM=null;
+function classPickHTML(){
+  const T=tx(),ls=app.lessons?app.lessons():[];
+  const doneIds=((S.cab&&S.cab.class_auls)||[]).map(x=>x.replace(/^chess\./,''));
+  if(!S.cab){loadCab();return `<p class="lead">${esc(T.loading)}</p>`;}
+  let def=ls.findIndex(l=>!doneIds.includes(l.id));if(def<0)def=0;
+  const sel=S.form.cmSel!=null?S.form.cmSel:def;
+  return `<div class="sp-top">${backBtn('cab')}</div><h1>${esc(T.cmPick)}</h1>
+   <div class="sp-auls" role="radiogroup">${ls.map((l,i)=>`<button type="button" role="radio" aria-checked="${i===sel}" class="sp-aul ${i===sel?'on':''} ${doneIds.includes(l.id)?'ok':''}" data-act="cmSel" data-i="${i}"><i>${doneIds.includes(l.id)?'✓':i+1}</i><span>${esc(aulName(i))}</span></button>`).join('')}</div>
+   <button type="button" class="btn btn-red sp-big" data-act="classGo" data-i="${sel}">${esc(T.cmStart)}</button>`;
+}
+function onClickClass(e){
+  const el=e.target.closest('[data-act=cmSel]');if(!el)return false;
+  S.form.cmSel=+el.dataset.i;rerender();return true;
+}
+const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function goFull(){const r=document.documentElement;try{const p=(r.requestFullscreen||r.webkitRequestFullscreen||function(){}).call(r);if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+function leaveFull(){try{if(fsOn()){const p=(document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);if(p&&p.catch)p.catch(()=>{});}}catch(e){}}
+
+function beginClass(i){
+  const ls=app.lessons();if(!ls[i])return;
+  const first=!CM;
+  if(first){
+    CM={resume:S.child?{...S.child}:null};
+    if(S.ctx)deactivate(true);
+    document.documentElement.classList.add('classmode');
+    app.setCompleteHook(onClassComplete);
+    mountClassBars();
+    goFull();
+    document.addEventListener('fullscreenchange',syncFsBtn);
+  }
+  CM.i=i;CM.lid=ls[i].id;CM.done=false;CM.starsHidden=false;
+  closeDone();
+  app.leaveChild();app.enterChild({get:()=>null,set:()=>{}});   /* чистое временное состояние: гостевой и детский прогресс не меняются */
+  app.setClassOpen([CM.lid]);
+  app.openLesson(i);
+  syncFsBtn();
+}
+function mountClassBars(){
+  const T=tx();
+  const bar=document.createElement('div');bar.id='clsbar';bar.className='cls-bar';
+  bar.innerHTML=`<button type="button" class="btn cls-btn" data-c="exit">${esc(T.cmExit)}</button>
+   <button type="button" class="btn cls-btn" data-c="full" id="clsFull">${esc(T.cmFull)}</button>
+   <span class="cls-sp"></span>
+   <button type="button" class="btn cls-btn" data-c="back">← ${esc(T.cmBack)}</button>
+   <button type="button" class="btn btn-red cls-btn" data-c="next">${esc(T.cmNext)} →</button>`;
+  document.body.appendChild(bar);
+  bar.addEventListener('click',e=>{
+    const b=e.target.closest('[data-c]');if(!b)return;
+    const c=b.dataset.c;
+    if(c==='exit')exitClass();else if(c==='full'){if(fsOn())leaveFull();else goFull();}
+    else if(c==='back')classBack();else if(c==='next')classNext();
+  });
+  const st=document.createElement('div');st.id='clsstars';st.className='cls-stars';st.hidden=true;document.body.appendChild(st);
+  st.addEventListener('click',onStarClick);
+  CM.mo=new MutationObserver(checkSolved);CM.mo.observe(document.getElementById('app'),{childList:true,subtree:true});
+  window.addEventListener('keydown',classKey,true);
+}
+function syncFsBtn(){const b=document.getElementById('clsFull');if(b)b.hidden=fsOn();}
+function classKey(e){
+  if(!CM||document.getElementById('clsdone'))return;
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();classNext();}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();classBack();}
+}
+const clickEl=sel=>{const e=document.querySelector(sel);if(e&&!e.disabled){e.click();return true;}return false;};   /* кнопки страницы в режиме класса скрыты CSS, но нажимаются: листает панель внизу */
+/* «Артқа» и «Келесі» листают те же шаги, что и обычный аул: ертегі → түсіндірме → есептер */
+function classBack(){
+  if(clickEl('#sPrev'))return;
+  if(clickEl('#cPrev'))return;
+  const cur=document.querySelector('.steps button[aria-current=step]');
+  if(cur){const i=+cur.dataset.go;if(i>0)clickEl(`.steps button[data-go="${i-1}"]`);}
+}
+function classNext(){
+  if(clickEl('#sNext'))return;
+  if(document.getElementById('storyDone')){finishClass();return;}
+  if(clickEl('#cNext'))return;
+  const go=document.querySelector('#lpage .row [data-go]');
+  if(go){go.click();return;}
+  if(clickEl('#auNext'))return;
+  finishClass();
+}
+function onClassComplete(){finishClass();}
+/* после решённой задачи — ряд аватаров: учитель нажимает на ребёнка, который решал у доски; можно пропустить */
+function checkSolved(){
+  if(!CM||CM.done||!S.cab||S.cab.space.type!=='group')return;
+  const bar=document.getElementById('clsstars');if(!bar)return;
+  const solved=!!document.querySelector('#lpage .feel,#lpage #qDone');
+  if(!solved){if(!bar.hidden){bar.hidden=true;}CM.starsHidden=false;return;}
+  if(CM.starsHidden||!bar.hidden)return;
+  const T=tx(),kids=S.cab.children;
+  if(!kids.length)return;
+  bar.innerHTML=`<b>${esc(T.cmStar)}</b><div class="cls-kids">${kids.map(k=>`<button type="button" class="cls-kid" data-id="${esc(k.id)}">${avatarHTML(k.avatar,'ax-av-l')}<span>${esc(k.nickname)}</span><i hidden>★</i></button>`).join('')}</div><button type="button" class="btn cls-btn" data-s="skip">${esc(T.cmSkip)}</button>`;
+  bar.hidden=false;
+}
+async function onStarClick(e){
+  const bar=document.getElementById('clsstars');
+  if(e.target.closest('[data-s=skip]')){CM.starsHidden=true;bar.hidden=true;return;}
+  const k=e.target.closest('.cls-kid');if(!k)return;
+  try{
+    await api('POST','/api/space/class/star',{child_id:k.dataset.id,aul_id:'chess.'+CM.lid},{key:getKey()});
+    const c=S.cab.children.find(x=>x.id===k.dataset.id);if(c)c.stars=(c.stars|0)+1;
+    k.classList.add('given');const st=k.querySelector('i');if(st)st.hidden=false;
+    CM.starsHidden=true;setTimeout(()=>{if(bar)bar.hidden=true;},900);
+  }catch(err){app.toast(errText(err));}
+}
+async function finishClass(){
+  if(!CM||CM.done)return;
+  CM.done=true;
+  const bar=document.getElementById('clsstars');if(bar)bar.hidden=true;
+  try{const r=await api('POST','/api/space/class/done',{aul_id:'chess.'+CM.lid},{key:getKey()});if(S.cab)S.cab.class_auls=r.class_auls;}
+  catch(e){app.toast(errText(e));}
+  showDone();
+}
+function showDone(){
+  const T=tx(),ls=app.lessons();
+  const doneIds=((S.cab&&S.cab.class_auls)||[]).map(x=>x.replace(/^chess\./,''));
+  const nextI=ls.findIndex((l,i)=>i>CM.i&&!doneIds.includes(l.id));
+  const next=nextI>=0?nextI:ls.findIndex(l=>!doneIds.includes(l.id));
+  const o=document.createElement('div');o.id='clsdone';o.className='cls-done';
+  o.innerHTML=`<div class="cls-donec" role="dialog" aria-modal="true" aria-labelledby="clsdh"><h2 id="clsdh">${esc(T.cmCheers)}</h2><p>${esc(T.cmProg(doneIds.filter(id=>ls.some(l=>l.id===id)).length))}</p>
+   <div class="row">${next>=0?`<button type="button" class="btn btn-red cls-btn" data-c="again" data-i="${next}">${esc(T.cmAgain)}</button>`:''}<button type="button" class="btn cls-btn" data-c="cab">${esc(T.cmToCab)}</button></div></div>`;
+  document.body.appendChild(o);
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='again')beginClass(+b.dataset.i);else exitClass();});
+  const f=o.querySelector('.btn-red')||o.querySelector('button');if(f)f.focus();
+}
+function closeDone(){const o=document.getElementById('clsdone');if(o)o.remove();}
+function exitClass(){
+  if(!CM)return;
+  const resume=CM.resume;
+  if(CM.mo)CM.mo.disconnect();
+  window.removeEventListener('keydown',classKey,true);
+  document.removeEventListener('fullscreenchange',syncFsBtn);
+  ['clsbar','clsstars','clsdone'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});
+  document.documentElement.classList.remove('classmode');
+  leaveFull();
+  app.setCompleteHook(null);
+  CM=null;
+  app.leaveChild();
+  applyClassOpen();
+  if(resume&&S.dev){const k=S.dev.children.find(x=>x.id===resume.id);if(k)activate(k);}
+  S.screen='cab';S.cab=null;S.msg=null;
+  app.go('space');
+}
+
+/* ================= вход в раздел и запуск ================= */
+function open(kind){
+  if(kind==='join'){S.screen=S.dev?'who':'join';S.msg=null;S.form={};app.go('space');if(S.dev)refreshDevice();return;}
+  const ask=window.TBR&&TBR.askAdult;
+  const go2=()=>{
+    S.kind=kind;S.cab=null;S.cabErr='';S.msg=null;S.form={};
+    const m=meta();
+    S.screen=getKey()&&m&&kindOfType(m.type)===kind?'cab':'choose';
+    app.go('space');
+  };
+  if(ask)ask(go2);else go2();
+}
+function wantsWho(){const d=jget(LOCAL,DEV_K,null);return devValid(d)&&!SESS.get(DEV_CH);}
+function init(bridge){
+  app=bridge;
+  const root=document.getElementById('app');
+  root.addEventListener('click',e=>{if(app.view()!=='space')return;if(S.screen==='classpick'&&onClickClass(e))return;onClick(e);});
+  root.addEventListener('input',e=>{if(app.view()==='space')onInput(e);});
+  root.addEventListener('submit',e=>{if(app.view()==='space')onSubmit(e);});
+  const wc=$('#whoChip');if(wc&&!oldAuthOn())wc.onclick=whoChipClick;
+  if(loadDevice()){
+    applyClassOpen();
+    const ch=SESS.get(DEV_CH),k=ch&&S.dev.children.find(x=>x.id===ch);
+    if(k)activate(k);else{S.screen='who';refreshDevice();}
+  }
+}
+window.TBSpace={init,render,chrome,open,wantsWho,version:1};
+})();

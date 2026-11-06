@@ -9,7 +9,7 @@ const PORT = process.env.PORT || '8765';
 const HOSTS = ['taiburyl.com', 'www.taiburyl.com'];
 const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../auth.js'), 'utf8');
 for (const h of ['taiburyl.com', 'www.taiburyl.com', 'taiburyl-app.pages.dev']) assert.ok(src.includes("'" + h + "'"), 'PROD_HOSTS без ' + h);
-assert.ok(/const authParam=false;/.test(src) && /if\(ON_PROD\)return;/.test(src) && /REGISTRATION_OVERRIDE=false;/.test(src), 'регистрация по email не выключена по умолчанию');
+assert.ok(/const authParam=false;/.test(src) && /if\(ON_PROD\|\|!REGISTRATION_ENABLED\)return;/.test(src) && /REGISTRATION_OVERRIDE=false;/.test(src), 'регистрация по email не выключена по умолчанию');
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
 (async () => {
