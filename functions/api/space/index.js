@@ -15,6 +15,7 @@ export const onRequest = route({
       if (e instanceof ApiError && e.code === 'RATE_LIMITED') throw new ApiError(429, 'CREATE_LIMIT', e.extra);
       throw e;
     }
+    await ctx.db.purgeExpired(ctx.now);
     await ctx.db.purgeInactiveSpaces(ctx.now);
     const made = await createSpace(ctx, type, name);
     const space = await ctx.db.getGroup(made.id);

@@ -70,7 +70,7 @@ export async function recordFailure(ctx, scope, value, windowSec) {
 
 // Изредка чистим просроченные записи и группы/семьи без входов 60 дней (дёшево и без отдельного cron).
 export async function maybePurge(ctx) {
-  if (Math.random() < 0.02) {
+  if (Math.random() < 0.1) {
     await ctx.db.purgeExpired(ctx.now);
     await ctx.db.purgeInactiveSpaces(ctx.now);
   }
