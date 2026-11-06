@@ -41,6 +41,13 @@ async function doLegend(p) { /* проходит первую легенду: с
 
 (async () => {
   const browser = await chromium.launch();
+  /* регистрация по email выключена по умолчанию (REGISTRATION_OVERRIDE=false); этот тест включает флаг сам, подменяя строку в auth.js на лету */
+  const newCtx = browser.newContext.bind(browser);
+  browser.newContext = async (o) => {
+    const c = await newCtx(o);
+    await c.route('**/auth.js', async (r) => { const res = await r.fetch(); const body = (await res.text()).replace('const REGISTRATION_OVERRIDE=false;', 'const REGISTRATION_OVERRIDE=true;'); await r.fulfill({ response: res, body }); });
+    return c;
+  };
   const errors = [];
   const ctxP = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   await ctxP.addInitScript(() => {
@@ -147,13 +154,13 @@ async function doLegend(p) { /* проходит первую легенду: с
   await p.click('[data-form=password] button[type=submit]');
   await p.waitForSelector('.ax-ok'); ok('смена пароля');
 
-  /* 8. педагог: группа, ребёнок, вход по коду в другом браузере */
+  /* 8. учитель: группа, ребёнок, вход по коду в другом браузере */
   const ctxT = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const t = await ctxT.newPage();
   t.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
   await t.goto(BASE + '/'); await t.click('#iStart'); await t.click('#tutSkip'); await t.waitForSelector('.mapview');
   await register(t, 'teacher', `teacher-${run}@example.com`);
-  await t.waitForSelector('[data-form=addGroup]'); ok('регистрация педагога → кабинет групп');
+  await t.waitForSelector('[data-form=addGroup]'); ok('регистрация учителя → кабинет групп');
   await t.fill('[data-form=addGroup] [name=gname]', '3Б');
   await t.click('[data-form=addGroup] button[type=submit]');
   await t.click('[data-act=openGroup]');
@@ -162,7 +169,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   assert.match(join, /^[2-9A-Z]{6}$/); ok('код группы показан крупно: ' + join);
   await t.fill('[data-form=addKidGroup] [name=nick]', 'Aйша'.replace('A', 'А'));
   await t.click('[data-form=addKidGroup] button[type=submit]');
-  await t.waitForSelector('details.ax-kidd'); ok('педагог добавил ребёнка в группу');
+  await t.waitForSelector('details.ax-kidd'); ok('учитель добавил ребёнка в группу');
 
   const ctxK = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const k = await ctxK.newPage();
@@ -182,7 +189,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   await t.click('[data-act=openGroup]');
   await t.waitForSelector('details.ax-kidd');
   await t.click('details.ax-kidd summary');
-  await t.waitForSelector('.prows .crow'); ok('педагог видит сводку прогресса ребёнка группы');
+  await t.waitForSelector('.prows .crow'); ok('учитель видит сводку прогресса ребёнка группы');
   /* токен лежит в sessionStorage, не в localStorage */
   const where = await k.evaluate(() => [!!sessionStorage.getItem('tb-grp'), !!localStorage.getItem('tb-grp')]);
   assert.deepEqual(where, [true, false]); ok('токен группы только в sessionStorage');

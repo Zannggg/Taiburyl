@@ -46,14 +46,32 @@ export const publicChild = (c, userId) => ({
 });
 
 // Ограничение частоты. Ключи хешируются: сырых email и IP в базе нет.
+// Если задан секрет RATE_SALT (Cloudflare → Settings → Variables → Secret), он подмешивается в хеш:
+// без секрета по хешу нельзя перебором восстановить IP-адрес.
+const rateKey = (ctx, scope, value) => sha256Hex(`${(ctx.env && ctx.env.RATE_SALT) || ''}${scope}:${value}`);
+
 export async function limit(ctx, scope, value, max, windowSec) {
-  const key = await sha256Hex(`${scope}:${value}`);
+  const key = await rateKey(ctx, scope, value);
   const { count, reset_at } = await ctx.db.hitRate(key, windowSec, ctx.now);
   if (count > max) throw new ApiError(429, 'RATE_LIMITED', { retry_after: Math.max(1, reset_at - ctx.now) });
   return key;
 }
 
-// Изредка чистим просроченные записи (дёшево и без отдельного cron).
+// Проверка «не заблокирован ли уже» без увеличения счётчика и отдельная запись неудачной попытки:
+// после max неудач блокируется даже верный ключ или код.
+export async function guardFailures(ctx, scope, value, max) {
+  const key = await rateKey(ctx, scope, value);
+  const { count, reset_at } = await ctx.db.peekRate(key, ctx.now);
+  if (count >= max) throw new ApiError(429, 'RATE_LIMITED', { retry_after: Math.max(1, reset_at - ctx.now) });
+}
+export async function recordFailure(ctx, scope, value, windowSec) {
+  await ctx.db.hitRate(await rateKey(ctx, scope, value), windowSec, ctx.now);
+}
+
+// Изредка чистим просроченные записи и группы/семьи без входов 60 дней (дёшево и без отдельного cron).
 export async function maybePurge(ctx) {
-  if (Math.random() < 0.02) await ctx.db.purgeExpired(ctx.now);
+  if (Math.random() < 0.02) {
+    await ctx.db.purgeExpired(ctx.now);
+    await ctx.db.purgeInactiveSpaces(ctx.now);
+  }
 }

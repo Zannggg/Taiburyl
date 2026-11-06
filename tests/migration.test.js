@@ -1,0 +1,48 @@
+// Миграция 0003 (группы и семьи по ключу) сохраняет прежние данные: группы учителей с аккаунтом, детей, прогресс, токены.
+// Считает строки до и после — так же, как перед боевой базой: SELECT COUNT(*) FROM groups; SELECT COUNT(*) FROM group_tokens;
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { rmSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from './helpers.js';
+
+const STATE2 = join(ROOT, 'tests', '.state-migration');
+const run = (args) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'taiburyl', '--local', '--persist-to', STATE2, '--json', ...args], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const file = (f) => run(['--file', f]);
+const q = (s) => JSON.parse(run(['--command', s]).replace(/^[^[]*/, ''))[0].results;
+
+test('миграция 0003 на данных 0001+0002: ничего не теряется, CHECK и новые поля работают; копия для консоли даёт тот же результат', () => {
+  rmSync(STATE2, { recursive: true, force: true });
+  file('migrations/0001_init.sql'); file('migrations/0002_support.sql');
+  run(['--command', `INSERT INTO users (id,email,password_hash,role,lang,consent_at,consent_version,adult_confirmed,created_at) VALUES ('u1','t@example.com','h','teacher','kk',1,'v',1,1), ('u2','p@example.com','h','parent','ru',1,'v',1,1)`]);
+  run(['--command', `INSERT INTO groups (id,teacher_id,name,join_code,created_at) VALUES ('g1','u1','Группа А','ABCDEF',100),('g2','u1','Группа Б','GHJKMN',200)`]);
+  run(['--command', `INSERT INTO children (id,owner_id,nickname,avatar,group_id,created_at) VALUES ('c1','u2','Аян','at','g1',300),('c2','u2','Дина','pil',NULL,301)`]);
+  run(['--command', `INSERT INTO progress (id,child_id,aul_id,task_id,status,stars,tumar_id,updated_at) VALUES ('p1','c1','chess.board','lesson','solved',3,'t',400),('p2','c2','chess.rook','lesson','started',0,NULL,401)`]);
+  run(['--command', `INSERT INTO group_tokens (id,group_id,token_hash,expires_at,created_at) VALUES ('k1','g1','hash1',9999999999,500)`]);
+  const before = { groups: q('SELECT COUNT(*) AS n FROM groups')[0].n, tokens: q('SELECT COUNT(*) AS n FROM group_tokens')[0].n, children: q('SELECT COUNT(*) AS n FROM children')[0].n, progress: q('SELECT COUNT(*) AS n FROM progress')[0].n };
+  assert.deepEqual(before, { groups: 2, tokens: 1, children: 2, progress: 2 });
+
+  file('migrations/0003_spaces.sql');
+  const after = { groups: q('SELECT COUNT(*) AS n FROM groups')[0].n, tokens: q('SELECT COUNT(*) AS n FROM group_tokens')[0].n, children: q('SELECT COUNT(*) AS n FROM children')[0].n, progress: q('SELECT COUNT(*) AS n FROM progress')[0].n };
+  assert.deepEqual(after, before);
+  const g = q(`SELECT id,type,teacher_id,name,join_code,key_hash,plan,plan_expires_at,created_at,last_active_at FROM groups ORDER BY id`);
+  assert.deepEqual(g[0], { id: 'g1', type: 'group', teacher_id: 'u1', name: 'Группа А', join_code: 'ABCDEF', key_hash: null, plan: null, plan_expires_at: null, created_at: 100, last_active_at: 100 });
+  assert.equal(q(`SELECT group_id FROM children WHERE id='c1'`)[0].group_id, 'g1');
+  assert.equal(q(`SELECT stars,tumar_id FROM progress WHERE id='p1'`)[0].stars, 3);
+  assert.equal(q(`SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE '\\_bk\\_%' ESCAPE '\\'`)[0].n, 0, 'остались временные копии');
+  // группа без аккаунта и без ключа запрещена; ребёнок без владельца и без группы запрещён; группа по ключу и ребёнок без владельца разрешены
+  assert.throws(() => run(['--command', `INSERT INTO groups (id,type,name,join_code,created_at,last_active_at) VALUES ('x','group','Н','ZZZZZZ',1,1)`]));
+  assert.throws(() => run(['--command', `INSERT INTO children (id,nickname,avatar,created_at) VALUES ('x','Н','at',1)`]));
+  run(['--command', `INSERT INTO groups (id,type,key_hash,name,join_code,created_at,last_active_at) VALUES ('s1','family','kh','Отбасы','QQQQQQ',1,1)`]);
+  run(['--command', `INSERT INTO children (id,nickname,avatar,group_id,created_at) VALUES ('c3','Н','at','s1',1)`]);
+  // копия без комментариев (для D1 Console) на тех же данных даёт тот же результат
+  rmSync(STATE2, { recursive: true, force: true });
+  file('migrations/0001_init.sql'); file('migrations/0002_support.sql');
+  run(['--command', `INSERT INTO users (id,email,password_hash,role,lang,consent_at,consent_version,adult_confirmed,created_at) VALUES ('u1','t@example.com','h','teacher','kk',1,'v',1,1)`]);
+  run(['--command', `INSERT INTO groups (id,teacher_id,name,join_code,created_at) VALUES ('g1','u1','Группа А','ABCDEF',100)`]);
+  file('migrations/console/0003_spaces.sql');
+  assert.equal(q('SELECT COUNT(*) AS n FROM groups')[0].n, 1);
+  assert.ok(!/--/.test(readFileSync(join(ROOT, 'migrations/console/0003_spaces.sql'), 'utf8')), 'в копии для консоли остались комментарии');
+  rmSync(STATE2, { recursive: true, force: true });
+});
