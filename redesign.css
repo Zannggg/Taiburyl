@@ -476,11 +476,16 @@ html.classmode .pager .dots{display:flex;gap:6px}
 .cls-kid.given{background:var(--gold)}
 .cls-kid i{position:absolute;right:6px;top:2px;font-size:1.6rem;font-style:normal;color:var(--red)}
 .cls-done{position:fixed;inset:0;z-index:100;background:rgba(30,10,6,.7);display:grid;place-items:center;padding:20px}
-.cls-donec{background:var(--cream-2);border:4px solid var(--gold);border-radius:28px;padding:40px 48px;text-align:center;display:flex;flex-direction:column;gap:20px;max-width:760px;box-shadow:0 0 0 8px var(--felt-d)}
-.cls-donec h2{font:400 clamp(3rem,6vw,6rem) var(--display);color:var(--red);margin:0}
-.cls-donec p{font:800 clamp(1.4rem,2.2vw,2.6rem);margin:0}
+.cls-donec{background:var(--cream-2);border:4px solid var(--gold);border-radius:28px;padding:40px 48px;text-align:center;display:flex;flex-direction:column;gap:20px;width:min(92vw,900px);box-shadow:0 0 0 8px var(--felt-d)}
+.cls-donec h2{font:400 clamp(2.4rem,4.6vw,5rem) var(--display);color:var(--red);margin:0}
+.cls-donec p{font:800 clamp(1.3rem,2vw,2.4rem) var(--body);margin:0}
 .cls-donec .row{justify-content:center;gap:16px}
 @media (max-width:759px){
   .sp-code{letter-spacing:.14em}
   .cls-btn{min-width:90px;font-size:1.05rem!important}
 }
+html.classmode .toast,html.classmode #toast{display:none!important}
+.sp-tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+@media (max-width:759px){.sheet.sp{padding-left:12px;padding-right:12px}}
+
+.sp-space{display:flex;flex-direction:column;align-items:flex-start}

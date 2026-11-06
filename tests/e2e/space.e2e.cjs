@@ -124,10 +124,12 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await t.close(); await tctx.close();
 
   /* ---- 5. семья (телефон): создание, ключ, дети, вход по коду — всегда «дома», без режима класса ---- */
-  const [fctx, f] = await mk(390, 844);
+  const [fctx, f] = await mk(360, 740);
+  const noScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const F = await createSpace(f, true, 'parent', 'Біздің отбасы');
+  assert.ok(await noScroll(f), 'кабинет семьи на 360 px: горизонтальная прокрутка');
   assert.equal(await f.locator('[data-act=classStart]').count(), 0); assert.equal(await f.locator('[data-act=copyParents]').count(), 0);
-  await addKid(f, 'Айя', 'at'); ok('семья создана; в кабинете нет режима класса; ребёнок добавлен');
+  await addKid(f, 'Айя', 'at'); assert.ok(await noScroll(f)); ok('семья создана (телефон 360 px, без горизонтальной прокрутки); в кабинете нет режима класса; ребёнок добавлен');
   const [d2ctx, d2] = await mk(390, 844);
   await settings(d2, true); await d2.click('#sndp [data-space=join]'); await d2.fill('input[name=code]', F.code); await d2.press('input[name=code]', 'Enter');
   await d2.waitForSelector('.ax-tile'); assert.equal(await d2.locator('[data-act=place]').count(), 0); assert.match(await d2.textContent('[data-act=leaveDev]'), /Отбасынан шығу/);
