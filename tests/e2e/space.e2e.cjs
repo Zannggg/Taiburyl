@@ -83,9 +83,11 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await t.click('#clsdone [data-c=again]'); await t.waitForSelector('#clsbar');
   for (let i = 0; i < 25 && !(await t.$('#clsdone')); i++) { await t.click('#clsbar [data-c=next]'); await t.waitForTimeout(120); }
   assert.match(await t.textContent('#clsdone'), /2\/12/); ok('второй аул (сказка) пройден листанием «Келесі»: класс 2/12');
+  await t.click('#clsdone [data-c=again]'); await t.waitForSelector('#clsbar'); await t.click('#clsbar [data-c=finish]'); await t.waitForSelector('#clsdone');
+  assert.match(await t.textContent('#clsdone'), /3\/12/); ok('кнопка «Аяқтау» завершает аул досрочно: класс 3/12');
   await t.click('#clsdone [data-c=cab]'); await t.waitForSelector('.sp-name');
   assert.equal(await t.evaluate(() => document.documentElement.classList.contains('classmode')), false);
-  assert.equal(await t.locator('.sp-chips .chip').count(), 2); assert.match((await kids(t)).find((k) => k.nick === 'Дана').text, /Жұлдыз: 1/); ok('кабинет: аулы класса отмечены, у Даны 1 звёздочка');
+  assert.equal(await t.locator('.sp-chips .chip').count(), 3); assert.match((await kids(t)).find((k) => k.nick === 'Дана').text, /Жұлдыз: 1/); ok('кабинет: аулы класса отмечены, у Даны 1 звёздочка');
 
   /* ---- 3. устройство ребёнка в центре (телефон 390): вход по коду → «Кім ойнайды?» → прогресс ---- */
   const [dctx, d, dreqs] = await mk(390, 844, { 'tb-prog': JSON.stringify({ done: ['board'] }) });
@@ -117,10 +119,10 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   /* ---- 4. кабинет видит прогресс: аулы, звёзды, последний вход, где занимался ---- */
   await t.reload(); await t.waitForSelector('.mapview'); await entry(t, false, 'teacher'); await gate(t); await t.waitForSelector('.sp-kid');
   const after = await kids(t); const nur = after.find((k) => k.nick === 'Нұр'), dana = after.find((k) => k.nick === 'Дана');
-  assert.match(nur.text, /Ауыл: 2\/12/); assert.match(nur.text, /Орталықта/); assert.match(nur.text, /Соңғы кіру: \d\d\.\d\d\.\d{4}/); assert.match(dana.text, /Ауыл: 0\/12/); assert.match(dana.text, /Орталықта/);
-  ok('кабинет: у Нұра 2/12 аулов (перенесённый гостевой + пройденный), «Орталықта», дата входа; у Даны 0/12 и звёздочка');
-  await t.click('[data-act=logout]'); await t.click('.sp-ov [data-x=yes]'); await t.waitForSelector('.mapview');
-  assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), null); ok('«Шығу»: ключ стёрт с устройства');
+  assert.match(nur.text, /Ауыл: 2\/12/); assert.match(nur.text, /Соңғы кіру: \d\d\.\d\d\.\d{4}/); assert.match(dana.text, /Ауыл: 0\/12/); assert.ok(!/Орталықта|Үйде|Қайда/.test(nur.text + dana.text), 'в кабинете нет «где занимался»');
+  ok('кабинет: у Нұра 2/12 аулов (перенесённый гостевой + пройденный) и дата входа; у Даны 0/12; «где занимался» в кабинете нет');
+  await t.click('[data-act=logout]'); await t.waitForSelector('#fbov #fbAns'); assert.match(await t.textContent('.fb-lead'), /Шығу үшін/); await gate(t); await t.click('.sp-ov [data-x=yes]'); await t.waitForSelector('.mapview');
+  assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), null); ok('«Шығу»: сначала проверка «Шығу үшін мысалды шешіңіз», потом ключ стёрт с устройства');
   await t.close(); await tctx.close();
 
   /* ---- 5. семья (телефон): создание, ключ, дети, вход по коду — всегда «дома», без режима класса ---- */
@@ -138,7 +140,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await d2.evaluate(() => { document.querySelector('.aul[data-aul="0"]').click(); }); await d2.waitForSelector('.steps button, #sNext');
   await d2.waitForTimeout(300);
   await f.click('[data-act=back]'); await f.waitForSelector('.mapview'); await entry(f, true, 'parent'); await gate(f); await f.waitForSelector('.sp-kid');
-  assert.match((await kids(f))[0].text, /Үйде/); ok('кабинет семьи: «Үйде» — где занимается ребёнок');
+  assert.ok(!/Үйде|Қайда/.test((await kids(f))[0].text)); ok('кабинет семьи: «где занимался» нет');
   await f.close(); await d2.close(); await fctx.close(); await d2ctx.close();
 
   assert.deepEqual(errors, []); ok('нет ошибок в консоли');

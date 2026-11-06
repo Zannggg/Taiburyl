@@ -64,7 +64,7 @@
 ## Группы и семьи по ключу (без аккаунта, без персональных данных)
 Работают на всех адресах, включая production. Регистрация по email выключена флагом (`REGISTRATION_OVERRIDE` в `auth.js`), этот набор от неё не зависит. Хранится: название, прозвища и аватары детей, прогресс, служебные даты. Заголовок взрослого: `X-Space-Key: TAY-XXXX-XXXX-XXXX` (в базе только sha256). Неактивные 60 дней группы и семьи удаляются автоматически.
 - `POST /api/space` `{ type: "group"|"family", name (1–40) }` → 201 `{ space: { id, type, name, join_code, created_at, last_active_at }, key }`. Ключ показывается один раз. 3 в сутки с IP.
-- `GET /api/space` → `{ space, children: [{ id, nickname, avatar, auls_done, stars, last_seen_at, last_place: "center"|"home"|null }], class_auls: ["chess.board", …], max_children }`; `PUT { name }`; `DELETE` — удаляет группу/семью, детей, прогресс.
+- `GET /api/space` → `{ space, children: [{ id, nickname, avatar, auls_done, stars, last_seen_at, last_place: "center"|"home"|null (в кабинете не показывается) }], class_auls: ["chess.board", …], max_children }`; `PUT { name }`; `DELETE` — удаляет группу/семью, детей, прогресс.
 - `POST /api/space/code` → `{ join_code }` — новый код для детей, старый перестаёт работать.
 - `POST /api/space/children` `{ nickname (1–20), avatar }` (40 в группе, 10 в семье → `CHILD_LIMIT`); `PUT|DELETE /api/space/children/:id`.
 - Режим класса (только `group`): `POST /api/space/class/star` `{ child_id, aul_id }` — звёздочка ребёнку; `POST /api/space/class/done` `{ aul_id }` → `{ class_auls }` — аул пройден группой (у детей группы он открыт).

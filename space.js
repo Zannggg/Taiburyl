@@ -34,12 +34,11 @@ kz:{
   kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',
   kidsLimitG:'Топта 40 баладан артық болмайды',kidsLimitF:'Отбасында 10 баладан артық болмайды',noKids:'Әзірге бала жоқ. Біріншісін қосыңыз.',
   rename1:'Атын өзгерту',auls:n=>`Ауыл: ${n}/12`,stars:n=>`Жұлдыз: ${n}`,last:d=>`Соңғы кіру: ${d}`,never:'Әлі кірмеген',
-  where:'Қайда оқыды:',atCenter:'Орталықта',atHome:'Үйде',
   classAuls:'Сынып режимінде өтілген ауылдар',classNone:'Әзірге жоқ',classBtn:'Сынып режимі',
   delGroup:'Топты өшіру',delFamily:'Отбасын өшіру',
   delAskG:'Топ, балалар және олардың прогресі біржола жойылады.',delAskF:'Отбасы, балалар және олардың прогресі біржола жойылады.',
   delKidAsk:n=>`«${n}» баласын өшіру керек пе? Профиль мен прогресс өшіріледі.`,
-  cmPick:'Қай ауылдан бастаймыз?',cmStart:'Бастау',cmFull:'Толық экран',cmExit:'Шығу',cmBack:'Артқа',cmNext:'Келесі',
+  cmPick:'Қай ауылдан бастаймыз?',cmStart:'Бастау',cmFull:'Толық экран',cmExit:'Шығу',cmFinish:'Аяқтау',cmBack:'Артқа',cmNext:'Келесі',
   cmStar:'Кім шешті? Жұлдызша беріңіз',cmSkip:'Өткізу',cmCheers:'Жарайсыңдар!',cmProg:n=>`Сынып: ${n}/12 ауыл өтілді`,cmAgain:'Келесі ауыл',cmToCab:'Кабинетке',
   joinT:'Кодпен кіру',joinLead:'Мұғалім немесе ата-ана берген кодты енгізіңіз. Бір рет жеткілікті, құрылғы есте сақтайды',
   joinCode:'Код (6 таңба)',joinGo:'Кіру',joinBad:'Мұндай код табылмады. Тексеріп, қайта енгізіңіз',
@@ -79,12 +78,11 @@ ru:{
   kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',
   kidsLimitG:'В группе не больше 40 детей',kidsLimitF:'В семье не больше 10 детей',noKids:'Пока нет детей. Добавьте первого.',
   rename1:'Переименовать',auls:n=>`Аулов: ${n}/12`,stars:n=>`Звёзд: ${n}`,last:d=>`Последний вход: ${d}`,never:'Ещё не заходил(а)',
-  where:'Где занимается:',atCenter:'В центре',atHome:'Дома',
   classAuls:'Аулы, пройденные в режиме класса',classNone:'Пока нет',classBtn:'Режим класса',
   delGroup:'Удалить группу',delFamily:'Удалить семью',
   delAskG:'Группа, дети и их прогресс будут удалены насовсем.',delAskF:'Семья, дети и их прогресс будут удалены насовсем.',
   delKidAsk:n=>`Удалить ребёнка «${n}»? Профиль и прогресс будут удалены.`,
-  cmPick:'С какого аула начнём?',cmStart:'Начать',cmFull:'Во весь экран',cmExit:'Выйти',cmBack:'Назад',cmNext:'Далее',
+  cmPick:'С какого аула начнём?',cmStart:'Начать',cmFull:'Во весь экран',cmExit:'Выйти',cmFinish:'Завершить',cmBack:'Назад',cmNext:'Далее',
   cmStar:'Кто решил? Дайте звёздочку',cmSkip:'Пропустить',cmCheers:'Молодцы!',cmProg:n=>`Класс: пройдено ${n}/12`,cmAgain:'Следующий аул',cmToCab:'В кабинет',
   joinT:'Вход по коду',joinLead:'Введите код от учителя или родителя. Достаточно один раз, устройство запомнит',
   joinCode:'Код (6 символов)',joinGo:'Войти',joinBad:'Такой код не найден. Проверьте и введите снова',
@@ -238,16 +236,14 @@ async function loadCab(){
     rerender();
   }
 }
-function placeChip(p){const T=tx();return p==='center'?T.atCenter:p==='home'?T.atHome:'';}
 function kidRow(c,fam,open){
   const T=tx();
   const stats=[T.auls(c.auls_done)];
   if(!fam)stats.push(T.stars(c.stars));
   stats.push(c.last_seen_at?T.last(fmtDate(c.last_seen_at)):T.never);
-  const pl=c.last_seen_at&&c.last_place?`<span class="chip">${esc(T.where)} ${esc(placeChip(c.last_place))}</span>`:'';
   const editing=S.edit===c.id;
   return `<li class="sp-kid" data-kid="${esc(c.id)}">
-    <div class="sp-kidrow">${avatarHTML(c.avatar)}<div class="sp-kidtx"><b>${esc(c.nickname)}</b><span>${esc(stats.join(' · '))}</span>${pl}</div>
+    <div class="sp-kidrow">${avatarHTML(c.avatar)}<div class="sp-kidtx"><b>${esc(c.nickname)}</b><span>${esc(stats.join(' · '))}</span></div>
      <div class="sp-kidbtns"><button type="button" class="btn btn-sm" data-act="editKid" data-id="${esc(c.id)}">${esc(T.rename1)}</button>
      <button type="button" class="btn btn-sm" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></div>
     ${editing?`<form class="sp-edit" data-form="editKid" data-id="${esc(c.id)}" autocomplete="off" novalidate>
@@ -331,7 +327,7 @@ function onClick(e){
   if(a==='rename'){S.renaming=true;S.form.rname=S.cab.space.name;rerender();return;}
   if(a==='cancelRename'){S.renaming=false;S.form={};rerender();return;}
   if(a==='newCode'){confirmDialog(tx().newCode,tx().newCodeAsk,tx().newCode,newCode);return;}
-  if(a==='logout'){confirmDialog(tx().logout,tx().logoutAsk,tx().logout,logout);return;}
+  if(a==='logout'){askExit(()=>confirmDialog(tx().logout,tx().logoutAsk,tx().logout,logout));return;}
   if(a==='delSpace'){confirmDialog(isFamily()?tx().delFamily:tx().delGroup,isFamily()?tx().delAskF:tx().delAskG,tx().del,delSpace,true);return;}
   if(a==='editKid'){S.edit=el.dataset.id;S.form={};rerender();return;}
   if(a==='cancelEdit'){S.edit=null;S.form={};rerender();return;}
@@ -341,8 +337,10 @@ function onClick(e){
   if(a==='classGo'){beginClass(+el.dataset.i);return;}
   if(a==='place'){chooseWhere(el.dataset.p);return;}
   if(a==='pick'){pickChild(el.dataset.id);return;}
-  if(a==='leaveDev'){leaveDevice();return;}
+  if(a==='leaveDev'){askExit(leaveDevice);return;}
 }
+/* выход из кабинета или группы/семьи на устройстве — после родительской проверки («Чтобы выйти, решите пример») */
+function askExit(cb){const ask=window.TBR&&TBR.askAdult;if(ask)ask(cb,'fb.gateLeadExit');else cb();}
 function flash(el,text){const old=el.textContent;el.textContent=text;setTimeout(()=>{if(el.isConnected)el.textContent=old;},1500);}
 function onInput(e){
   const t=e.target;
@@ -662,6 +660,7 @@ function mountClassBars(){
   bar.innerHTML=`<button type="button" class="btn cls-btn" data-c="exit">${esc(T.cmExit)}</button>
    <button type="button" class="btn cls-btn" data-c="full" id="clsFull">${esc(T.cmFull)}</button>
    <span class="cls-sp"></span>
+   <button type="button" class="btn cls-btn" data-c="finish">${esc(T.cmFinish)}</button>
    <button type="button" class="btn cls-btn" data-c="back">← ${esc(T.cmBack)}</button>
    <button type="button" class="btn btn-red cls-btn" data-c="next">${esc(T.cmNext)} →</button>`;
   document.body.appendChild(bar);
@@ -669,7 +668,7 @@ function mountClassBars(){
     const b=e.target.closest('[data-c]');if(!b)return;
     const c=b.dataset.c;
     if(c==='exit')exitClass();else if(c==='full'){if(fsOn())leaveFull();else goFull();}
-    else if(c==='back')classBack();else if(c==='next')classNext();
+    else if(c==='finish')finishClass();else if(c==='back')classBack();else if(c==='next')classNext();
   });
   const st=document.createElement('div');st.id='clsstars';st.className='cls-stars';st.hidden=true;document.body.appendChild(st);
   st.addEventListener('click',onStarClick);
