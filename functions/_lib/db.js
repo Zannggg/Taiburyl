@@ -177,15 +177,15 @@ export function createDb(d1) {
     },
     // Дети группы/семьи с краткой сводкой: сколько аулов пройдено, звёзды из режима класса, последний вход и где занимался.
     listSpaceChildren: (groupId) => all(
-      `SELECT c.id, c.nickname, c.avatar, c.created_at, c.last_seen_at, c.last_place,
+      `SELECT c.id, c.nickname, c.avatar, c.created_at, c.last_seen_at,
               (SELECT COUNT(*) FROM progress p WHERE p.child_id = c.id AND p.task_id = 'lesson'
                  AND p.status = 'solved' AND p.aul_id LIKE 'chess.%') AS auls_done,
               (SELECT COUNT(*) FROM class_stars s WHERE s.child_id = c.id) AS stars
        FROM children c WHERE c.group_id = ? ORDER BY c.created_at, c.rowid`, groupId),
     getSpaceChild: (groupId, childId) => one('SELECT * FROM children WHERE id = ? AND group_id = ?', childId, groupId),
     renameSpaceChild: (id, nickname, avatar) => run('UPDATE children SET nickname = ?, avatar = ? WHERE id = ?', nickname, avatar, id),
-    async markChildSeen(childId, place, now) {
-      await run('UPDATE children SET last_seen_at = ?, last_place = COALESCE(?, last_place) WHERE id = ?', now, place || null, childId);
+    async markChildSeen(childId, now) {
+      await run('UPDATE children SET last_seen_at = ? WHERE id = ?', now, childId);
     },
     // Полное удаление группы/семьи со всеми детьми и прогрессом. Одна транзакция.
     async deleteSpace(id) {
@@ -220,7 +220,7 @@ export function createDb(d1) {
         newId(), groupId, tokenHash, place, expiresAt, now);
     },
     getGroupToken: (tokenHash, now) => one(
-      'SELECT group_id, place, expires_at FROM group_tokens WHERE token_hash = ? AND expires_at > ?', tokenHash, now),
+      'SELECT group_id, expires_at FROM group_tokens WHERE token_hash = ? AND expires_at > ?', tokenHash, now),
     deleteGroupToken: (tokenHash) => run('DELETE FROM group_tokens WHERE token_hash = ?', tokenHash),
 
     // ---------- rate limits ----------

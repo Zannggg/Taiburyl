@@ -10,7 +10,6 @@ export const CODE_FAILS = 20;                          // неудачных в�
 
 export const onRequest = route({
   // Вход устройства по коду группы или семьи: список детей и токен. Код вводит взрослый один раз.
-  // place: 'center' | 'home' — где стоит устройство (для кода семьи всегда 'home').
   async POST(ctx) {
     const body = await readJson(ctx.request);
     // Лимит по IP достаточно щедрый: в центре все устройства сидят за одним IP.
@@ -26,15 +25,14 @@ export const onRequest = route({
     }
 
     const byKey = group.teacher_id === null;
-    const place = group.type === 'family' ? 'home' : (body.place === 'center' || body.place === 'home' ? body.place : null);
     const ttl = byKey ? DEVICE_TOKEN_TTL : GROUP_TOKEN_TTL;
     const token = newToken();
-    await ctx.db.createGroupToken(group.id, await sha256Hex(token), ctx.now + ttl, ctx.now, place);
+    await ctx.db.createGroupToken(group.id, await sha256Hex(token), ctx.now + ttl, ctx.now);
     if (byKey) await ctx.db.touchSpace(group.id, ctx.now);
     const children = byKey
       ? (await ctx.db.listSpaceChildren(group.id)).map((c) => ({ id: c.id, nickname: c.nickname, avatar: c.avatar }))
       : await ctx.db.listChildrenOfGroup(group.id);
     const class_auls = (await ctx.db.listClassAuls(group.id)).map((r) => r.aul_id);
-    return json({ group: { name: group.name, type: group.type }, children, class_auls, place, token, expires_in: ttl });
+    return json({ group: { name: group.name, type: group.type }, children, class_auls, token, expires_in: ttl });
   },
 });

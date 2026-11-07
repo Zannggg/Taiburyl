@@ -23,7 +23,7 @@ export const onRequest = route({
       ? (await ctx.db.listSpaceChildren(group.id)).map((c) => ({ id: c.id, nickname: c.nickname, avatar: c.avatar }))
       : await ctx.db.listChildrenOfGroup(group.id);
     const class_auls = (await ctx.db.listClassAuls(group.id)).map((r) => r.aul_id);
-    return json({ group: { name: group.name, type: group.type }, children, class_auls, place: row.place || null });
+    return json({ group: { name: group.name, type: group.type }, children, class_auls });
   },
 
   // «Выйти» на устройстве: токен удаляется на сервере.

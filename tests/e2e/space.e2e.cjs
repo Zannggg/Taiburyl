@@ -94,9 +94,9 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await settings(d, true); await d.click('#sndp [data-space=join]'); await d.waitForSelector('form[data-form=join]');
   assert.equal(await d.locator('#fbov').count(), 0);
   await d.fill('input[name=code]', 'ZZZZZZ'); await d.press('input[name=code]', 'Enter'); await d.waitForSelector('.sp-msg.err'); ok('неверный код: сообщение, вход не открывается');
-  await d.fill('input[name=code]', G.code.toLowerCase()); await d.press('input[name=code]', 'Enter'); await d.waitForSelector('[data-act=place]');
-  await d.click('[data-act=place][data-p=center]'); await d.waitForSelector('.ax-tile');
-  assert.deepEqual(await d.$$eval('.ax-tile b', (e) => e.map((x) => x.textContent)), ['Дана', 'Нұр', 'Айдар']); ok('устройство вошло по коду группы (место: в центре): «Кім ойнайды?» с прозвищами и аватарами');
+  await d.fill('input[name=code]', G.code.toLowerCase()); await d.press('input[name=code]', 'Enter');
+  await d.waitForSelector('.ax-tile'); assert.equal(await d.locator('[data-act=place]').count(), 0, 'вопроса «где устройство» нет');
+  assert.deepEqual(await d.$$eval('.ax-tile b', (e) => e.map((x) => x.textContent)), ['Дана', 'Нұр', 'Айдар']); ok('устройство вошло по коду группы (без вопроса про место): «Кім ойнайды?» с прозвищами и аватарами');
   await d.waitForTimeout(1500); assert.ok(dreqs.filter((u) => /\/api\/group\/me/.test(u)).length <= 2, 'экран «Кім ойнайды?» не должен опрашивать сервер в цикле');
   await d.click('.ax-tile:has(b:text-is("Нұр"))');
   await d.waitForSelector('.ov.sp-ov'); assert.match(await d.textContent('.sp-ov'), /прогресс/i); ok('при гостевом прогрессе предлагается перенос ребёнку (молча не переносится)');
@@ -121,8 +121,8 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   const after = await kids(t); const nur = after.find((k) => k.nick === 'Нұр'), dana = after.find((k) => k.nick === 'Дана');
   assert.match(nur.text, /Ауыл: 2\/12/); assert.match(nur.text, /Соңғы кіру: \d\d\.\d\d\.\d{4}/); assert.match(dana.text, /Ауыл: 0\/12/); assert.ok(!/Орталықта|Үйде|Қайда/.test(nur.text + dana.text), 'в кабинете нет «где занимался»');
   ok('кабинет: у Нұра 2/12 аулов (перенесённый гостевой + пройденный) и дата входа; у Даны 0/12; «где занимался» в кабинете нет');
-  await t.click('[data-act=logout]'); await t.waitForSelector('#fbov #fbAns'); assert.match(await t.textContent('.fb-lead'), /Шығу үшін/); await gate(t); await t.click('.sp-ov [data-x=yes]'); await t.waitForSelector('.mapview');
-  assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), null); ok('«Шығу»: сначала проверка «Шығу үшін мысалды шешіңіз», потом ключ стёрт с устройства');
+  await t.click('[data-act=logout]'); await t.waitForSelector('.sp-ov [data-x=yes]'); assert.equal(await t.locator('#fbov').count(), 0, 'на выходе примера нет'); await t.click('.sp-ov [data-x=yes]'); await t.waitForSelector('.mapview');
+  assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), null); ok('«Шығу» из кабинета: только обычное подтверждение (без примера), ключ стёрт с устройства');
   await t.close(); await tctx.close();
 
   /* ---- 5. семья (телефон): создание, ключ, дети, вход по коду — всегда «дома», без режима класса ---- */
@@ -137,10 +137,17 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await d2.waitForSelector('.ax-tile'); assert.equal(await d2.locator('[data-act=place]').count(), 0); assert.match(await d2.textContent('[data-act=leaveDev]'), /Отбасынан шығу/);
   await d2.click('.ax-tile'); await d2.waitForSelector('.mapview');
   ok('вход по коду семьи: вопроса «где устройство» нет, кнопка «Отбасынан шығу»');
+  await d2.click('#whoChip'); await d2.waitForSelector('[data-act=leaveDev]'); await d2.click('[data-act=leaveDev]'); await d2.waitForSelector('.sp-ov [data-x=yes]'); assert.equal(await d2.locator('#fbov').count(), 0);
+  await d2.click('.sp-ov [data-x=yes]'); await d2.waitForSelector('.mapview'); assert.equal(await d2.evaluate(() => localStorage.getItem('tb-dev')), null); ok('выход из семьи на устройстве: обычное подтверждение без примера, код стёрт');
   await d2.evaluate(() => { document.querySelector('.aul[data-aul="0"]').click(); }); await d2.waitForSelector('.steps button, #sNext');
   await d2.waitForTimeout(300);
   await f.click('[data-act=back]'); await f.waitForSelector('.mapview'); await entry(f, true, 'parent'); await gate(f); await f.waitForSelector('.sp-kid');
   assert.ok(!/Үйде|Қайда/.test((await kids(f))[0].text)); ok('кабинет семьи: «где занимался» нет');
+  await f.click('[data-act=delSpace]'); await f.waitForSelector('#fbov #fbAns'); assert.equal(await f.locator('.sp-ov').count(), 0, 'сначала пример, потом подтверждение');
+  await gate(f); await f.waitForSelector('.sp-ov [data-x=yes]'); await f.click('.sp-ov [data-x=yes]'); await f.waitForSelector('.mapview');
+  assert.equal(await f.evaluate(() => localStorage.getItem('tb-space-key')), null);
+  const gone = await fetch(BASE + '/api/space', { headers: { 'x-space-key': F.key, 'cf-connecting-ip': rnd() } }); assert.equal(gone.status, 404);
+  ok('удаление семьи: пример для взрослого → подтверждение → семья и ключ удалены на сервере');
   await f.close(); await d2.close(); await fctx.close(); await d2ctx.close();
 
   assert.deepEqual(errors, []); ok('нет ошибок в консоли');

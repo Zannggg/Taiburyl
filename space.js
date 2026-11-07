@@ -42,7 +42,7 @@ kz:{
   cmStar:'Кім шешті? Жұлдызша беріңіз',cmSkip:'Өткізу',cmCheers:'Жарайсыңдар!',cmProg:n=>`Сынып: ${n}/12 ауыл өтілді`,cmAgain:'Келесі ауыл',cmToCab:'Кабинетке',
   joinT:'Кодпен кіру',joinLead:'Мұғалім немесе ата-ана берген кодты енгізіңіз. Бір рет жеткілікті, құрылғы есте сақтайды',
   joinCode:'Код (6 таңба)',joinGo:'Кіру',joinBad:'Мұндай код табылмады. Тексеріп, қайта енгізіңіз',
-  where2:'Бұл құрылғы қайда тұр?',center:'Орталықта',home:'Үйде',who:'Кім ойнайды?',other:'Басқа бала',
+  who:'Кім ойнайды?',other:'Басқа бала',
   leaveG:'Топтан шығу',leaveF:'Отбасынан шығу',noKidsDev:'Мұнда әзірге бала жоқ. Мұғалімнен немесе ата-анадан қосуын сұраңыз',
   trT:'Қонақтың прогресін көшірейік пе?',trD:(n,k)=>`Бұл құрылғыда бұрыннан прогресс бар (орындалғаны: ${n}). Оны «${k}» баласына көшірейік пе? Құрылғыдағы қонақ прогресі қала береді`,
   trYes:'Көшіру',trNo:'Қазір емес',
@@ -86,7 +86,7 @@ ru:{
   cmStar:'Кто решил? Дайте звёздочку',cmSkip:'Пропустить',cmCheers:'Молодцы!',cmProg:n=>`Класс: пройдено ${n}/12`,cmAgain:'Следующий аул',cmToCab:'В кабинет',
   joinT:'Вход по коду',joinLead:'Введите код от учителя или родителя. Достаточно один раз, устройство запомнит',
   joinCode:'Код (6 символов)',joinGo:'Войти',joinBad:'Такой код не найден. Проверьте и введите снова',
-  where2:'Где находится это устройство?',center:'В центре',home:'Дома',who:'Кто играет?',other:'Другой ребёнок',
+  who:'Кто играет?',other:'Другой ребёнок',
   leaveG:'Выйти из группы',leaveF:'Выйти из семьи',noKidsDev:'Здесь пока нет детей. Попросите учителя или родителя добавить',
   trT:'Перенести прогресс гостя?',trD:(n,k)=>`На этом устройстве уже есть прогресс (выполнено: ${n}). Перенести его ребёнку «${k}»? Гостевой прогресс на устройстве останется`,
   trYes:'Перенести',trNo:'Не сейчас',
@@ -165,7 +165,6 @@ function render(){
   else if(scr==='bykey')h=bykeyHTML();
   else if(scr==='cab')h=cabHTML();
   else if(scr==='join')h=joinHTML();
-  else if(scr==='place')h=placeHTML();
   else if(scr==='who')h=whoHTML();
   else if(scr==='classpick')h=classPickHTML();
   else h=`<p class="lead">${esc(T.loading)}</p>`;
@@ -295,12 +294,6 @@ function joinHTML(){
     <button type="submit" class="btn btn-red sp-big" ${S.busy?'disabled':''}>${esc(T.joinGo)}</button>
    </form>`;
 }
-function placeHTML(){
-  const T=tx();
-  return `<h1>${esc(T.where2)}</h1>${msgHTML()}
-   <div class="sp-choices"><button type="button" class="btn btn-red sp-big" data-act="place" data-p="center">${esc(T.center)}</button>
-   <button type="button" class="btn sp-big" data-act="place" data-p="home">${esc(T.home)}</button></div>`;
-}
 function whoHTML(){
   const T=tx(),d=S.dev;
   if(!d)return `<div class="sp-top">${backBtn('map')}</div><p class="lead">${esc(T.loading)}</p>`;
@@ -327,20 +320,19 @@ function onClick(e){
   if(a==='rename'){S.renaming=true;S.form.rname=S.cab.space.name;rerender();return;}
   if(a==='cancelRename'){S.renaming=false;S.form={};rerender();return;}
   if(a==='newCode'){confirmDialog(tx().newCode,tx().newCodeAsk,tx().newCode,newCode);return;}
-  if(a==='logout'){askExit(()=>confirmDialog(tx().logout,tx().logoutAsk,tx().logout,logout));return;}
-  if(a==='delSpace'){confirmDialog(isFamily()?tx().delFamily:tx().delGroup,isFamily()?tx().delAskF:tx().delAskG,tx().del,delSpace,true);return;}
+  if(a==='logout'){confirmDialog(tx().logout,tx().logoutAsk,tx().logout,logout);return;}
+  /* пример для взрослого — только перед удалением всей группы или семьи */
+  if(a==='delSpace'){askAdult(()=>confirmDialog(isFamily()?tx().delFamily:tx().delGroup,isFamily()?tx().delAskF:tx().delAskG,tx().del,delSpace,true));return;}
   if(a==='editKid'){S.edit=el.dataset.id;S.form={};rerender();return;}
   if(a==='cancelEdit'){S.edit=null;S.form={};rerender();return;}
   if(a==='delKid'){const c=S.cab.children.find(x=>x.id===el.dataset.id);if(c)confirmDialog(tx().del,tx().delKidAsk(c.nickname),tx().del,()=>delKid(c.id),true);return;}
   if(a==='av'){const n=el.dataset.name;S.form[n]=el.dataset.av;const f=el.closest('form');if(f){f.querySelectorAll('.ax-avb').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
   if(a==='classStart'){S.screen='classpick';S.msg=null;app.go('space');return;}
   if(a==='classGo'){beginClass(+el.dataset.i);return;}
-  if(a==='place'){chooseWhere(el.dataset.p);return;}
   if(a==='pick'){pickChild(el.dataset.id);return;}
-  if(a==='leaveDev'){askExit(leaveDevice);return;}
+  if(a==='leaveDev'){const d=S.dev,T=tx();confirmDialog(d&&d.type==='family'?T.leaveF:T.leaveG,'',d&&d.type==='family'?T.leaveF:T.leaveG,leaveDevice);return;}
 }
-/* выход из кабинета или группы/семьи на устройстве — после родительской проверки («Чтобы выйти, решите пример») */
-function askExit(cb){const ask=window.TBR&&TBR.askAdult;if(ask)ask(cb,'fb.gateLeadExit');else cb();}
+function askAdult(cb){const ask=window.TBR&&TBR.askAdult;if(ask)ask(cb);else cb();}
 function flash(el,text){const old=el.textContent;el.textContent=text;setTimeout(()=>{if(el.isConnected)el.textContent=old;},1500);}
 function onInput(e){
   const t=e.target;
@@ -388,7 +380,6 @@ function onSubmit(e){
     if(code.length!==6){setMsg(T.joinBad,true);rerender();return;}
     run(async()=>{
       const r=await api('POST','/api/group/join',{code});
-      if(r.group.type==='group'&&!r.place){S.pendingJoin={code,first:r};S.screen='place';S.msg=null;rerender();return;}
       saveDevice(r);
     });
   }
@@ -432,7 +423,7 @@ let dlg=null;
 function confirmDialog(title,text,yes,onYes,danger){
   if(dlg)dlg.remove();
   const T=tx();
-  dlg=document.createElement('div');dlg.className='ov sp-ov';dlg.innerHTML=`<div class="ovc ax-dlg" role="dialog" aria-modal="true" aria-labelledby="spdh"><h2 id="spdh">${esc(title)}</h2><p>${esc(text)}</p>
+  dlg=document.createElement('div');dlg.className='ov sp-ov';dlg.innerHTML=`<div class="ovc ax-dlg" role="dialog" aria-modal="true" aria-labelledby="spdh"><h2 id="spdh">${esc(title)}</h2>${text?`<p>${esc(text)}</p>`:''}
     <div class="row ax-dlgb"><button type="button" class="btn" data-x="no">${esc(T.cancel)}</button><button type="button" class="btn ${danger?'btn-danger':'btn-red'}" data-x="yes">${esc(yes)}</button></div></div>`;
   document.body.appendChild(dlg);document.documentElement.classList.add('modal');
   const close=()=>{if(dlg){dlg.remove();dlg=null;}document.documentElement.classList.remove('modal');document.removeEventListener('keydown',key,true);};
@@ -449,19 +440,10 @@ function persistDevice(){if(S.dev)LOCAL.set(DEV_K,JSON.stringify(S.dev));else LO
 const classIds=()=>((S.dev&&S.dev.classAuls)||[]).map(x=>String(x).replace(/^chess\./,''));
 function applyClassOpen(){if(app&&app.setClassOpen)app.setClassOpen(S.dev?classIds():[]);}
 function saveDevice(r){
-  S.pendingJoin=null;
-  S.dev={token:r.token,exp:Date.now()+(r.expires_in||86400*30)*1000,name:r.group.name,type:r.group.type,place:r.place||null,children:r.children||[],classAuls:r.class_auls||[]};
+  S.dev={token:r.token,exp:Date.now()+(r.expires_in||86400*30)*1000,name:r.group.name,type:r.group.type,children:r.children||[],classAuls:r.class_auls||[]};
   persistDevice();applyClassOpen();
   SESS.del(DEV_CH);S.form={};S.msg=null;S.screen='who';
   app.go('space');
-}
-async function chooseWhere(p){
-  const pj=S.pendingJoin;if(!pj)return;
-  try{
-    const r=await api('POST','/api/group/join',{code:pj.code,place:p});
-    try{await api('DELETE','/api/group/me',undefined,{token:pj.first.token});}catch(e){}
-    saveDevice(r);
-  }catch(e){setMsg(errText(e),true);rerender();}
 }
 async function refreshDevice(){
   const d=S.dev;if(!d)return;
@@ -469,7 +451,7 @@ async function refreshDevice(){
     const r=await api('GET','/api/group/me',undefined,{token:d.token});
     if(S.dev!==d)return;
     const before=JSON.stringify([d.children,d.classAuls,d.name,d.type]);
-    d.children=r.children||[];d.classAuls=r.class_auls||[];d.name=r.group.name;d.type=r.group.type;d.place=r.place||d.place;
+    d.children=r.children||[];d.classAuls=r.class_auls||[];d.name=r.group.name;d.type=r.group.type;
     persistDevice();applyClassOpen();
     if(before!==JSON.stringify([d.children,d.classAuls,d.name,d.type])&&app.view()==='space'&&S.screen==='who')rerender();
   }catch(e){if(e.code==='GROUP_TOKEN_INVALID')endDevice(true);}

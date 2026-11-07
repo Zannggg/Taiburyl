@@ -9,7 +9,7 @@ export const onRequest = route({
     const child = typeof body.child_id === 'string' ? await ctx.db.getChild(body.child_id) : null;
     if (!child || child.group_id !== row.group_id) throw new ApiError(404, 'NOT_FOUND');
     const group = await ctx.db.getGroup(row.group_id);
-    await ctx.db.markChildSeen(child.id, row.place, ctx.now);
+    await ctx.db.markChildSeen(child.id, ctx.now);
     if (group && group.teacher_id === null) await ctx.db.touchSpace(group.id, ctx.now);
     return json({ ok: true });
   },

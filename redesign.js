@@ -729,7 +729,7 @@ function syncSndBtns(){
 /* ================= отзыв: родительская проверка → окно с WhatsApp и почтой. Сайт ничего не сохраняет и не отправляет ================= */
 const FB_WA='77067037054',FB_MAIL='hello@taiburyl.com';
 /* родительская проверка (пример на умножение). next — что делать после верного ответа; без него открывается окно отзыва */
-function openFeedback(next,leadKey){
+function openFeedback(next){
   if($('fbov'))return;
   const prev=document.activeElement;
   let a=0,b=0;const newQ=()=>{a=12+Math.floor(Math.random()*38);b=3+Math.floor(Math.random()*7);};newQ();
@@ -737,7 +737,7 @@ function openFeedback(next,leadKey){
   const close=()=>{document.removeEventListener('keydown',key,true);o.remove();document.documentElement.classList.remove('modal');if(prev&&prev.focus)try{prev.focus({preventScroll:true});}catch(e){}};
   const key=e=>{if(e.key==='Escape'){e.stopPropagation();close();}else if(e.key==='Tab'){const f=[...o.querySelectorAll('a[href],button,input')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}};
   const gate=wrong=>{o.innerHTML=`<div class="fbc stitch-w" role="dialog" aria-modal="true" aria-labelledby="fbh"><div class="stitch"><h2 id="fbh">${esc(tr('fb.gateTitle'))}</h2>
-    <form id="fbForm" autocomplete="off" novalidate><p class="fb-lead">${esc(tr(leadKey||'fb.gateLead'))}</p><p class="fb-sum" aria-live="polite">${a} × ${b} = ?</p>
+    <form id="fbForm" autocomplete="off" novalidate><p class="fb-lead">${esc(tr('fb.gateLead'))}</p><p class="fb-sum" aria-live="polite">${a} × ${b} = ?</p>
     ${wrong?`<p class="fb-err" role="alert">${esc(tr('fb.gateWrong'))}</p>`:''}
     <label class="fb-f"><span>${esc(tr('fb.gateAns'))}</span><input id="fbAns" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
     <div class="fb-row"><button type="button" class="btn" id="fbX">${esc(tr('aria.close'))}</button><button type="submit" class="btn btn-red">${esc(tr('fb.gateGo'))}</button></div></form></div></div>`;

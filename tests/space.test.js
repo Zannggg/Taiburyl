@@ -95,14 +95,14 @@ test('дети: добавить, переименовать, удалить; л
   assert.equal((await g.api.get('/api/space')).data.max_children, 40);
 });
 
-test('вход устройства по коду: группа (центр/дом), семья всегда дома; прогресс и последний вход видны в кабинете', async () => {
+test('вход устройства по коду: группа и семья; место не пишется и не возвращается; прогресс и последний вход видны в кабинете', async () => {
   const g = await make('group');
   const kid = (await g.api.post('/api/space/children', { nickname: 'Дана', avatar: 'samuryk' })).data.child;
   const dev = client();
   assert.equal((await dev.post('/api/group/join', { code: 'XXXXXX' })).data.error.code, 'GROUP_CODE_INVALID');
-  const j = await dev.post('/api/group/join', { code: g.space.join_code.toLowerCase(), place: 'center' });
+  const j = await dev.post('/api/group/join', { code: g.space.join_code.toLowerCase(), place: 'center' });   // старый клиент мог прислать place: сервер его игнорирует
   assert.equal(j.status, 200);
-  assert.equal(j.data.group.type, 'group'); assert.equal(j.data.place, 'center');
+  assert.equal(j.data.group.type, 'group'); assert.ok(!('place' in j.data));
   assert.deepEqual(j.data.children.map((c) => c.nickname), ['Дана']);
   assert.ok(j.data.expires_in >= 30 * 86400);
   const auth = { authorization: 'Bearer ' + j.data.token };
@@ -110,12 +110,14 @@ test('вход устройства по коду: группа (центр/до
   const put = await dev.put('/api/group/progress', { child_id: kid.id, items: [{ aul_id: 'chess.board', task_id: 'lesson', status: 'solved', stars: 0 }] }, auth);
   assert.equal(put.status, 200);
   const cab = (await g.api.get('/api/space')).data.children[0];
-  assert.equal(cab.auls_done, 1); assert.equal(cab.last_place, 'center'); assert.ok(cab.last_seen_at > 0);
+  assert.equal(cab.auls_done, 1); assert.ok(!('last_place' in cab)); assert.ok(cab.last_seen_at > 0);
+  assert.equal(sql(`SELECT COUNT(*) AS n FROM children WHERE id = '${kid.id}' AND last_place IS NOT NULL`)[0].n, 0, 'место в базу не пишется');
+  assert.equal(sql("SELECT COUNT(*) AS n FROM group_tokens WHERE place IS NOT NULL")[0].n, 0);
 
   const f = await make('family');
   await f.api.post('/api/space/children', { nickname: 'Айя', avatar: 'at' });
   const jf = await client().post('/api/group/join', { code: f.space.join_code, place: 'center' });
-  assert.equal(jf.data.place, 'home');
+  assert.ok(!('place' in jf.data));
   const me = await client().get('/api/group/me', { authorization: 'Bearer ' + jf.data.token });
   assert.equal(me.data.group.type, 'family'); assert.equal(me.data.children.length, 1);
   assert.equal((await client().get('/api/group/me', { authorization: 'Bearer nope' })).data.error.code, 'GROUP_TOKEN_INVALID');

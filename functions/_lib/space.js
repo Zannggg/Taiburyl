@@ -61,5 +61,5 @@ export async function regenerateSpaceCode(ctx, id) {
 
 export const publicSpaceChild = (c) => ({
   id: c.id, nickname: c.nickname, avatar: c.avatar, created_at: c.created_at,
-  auls_done: c.auls_done | 0, stars: c.stars | 0, last_seen_at: c.last_seen_at || null, last_place: c.last_place || null,
+  auls_done: c.auls_done | 0, stars: c.stars | 0, last_seen_at: c.last_seen_at || null,
 });
