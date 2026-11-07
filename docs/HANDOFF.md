@@ -42,23 +42,42 @@
 - Хуки в `app.js`: `classOpen`, `classHook` в `complete()`, мост `TBAPP` (`lessons`, `openLesson`, `setClassOpen`, `setCompleteHook`), вид `space`.
 - Гость без группы/семьи не делает ни одного запроса к `/api` (проверяет `prod.e2e.cjs` и `space.e2e.cjs`).
 
-## Миграция 0003 (группы и семьи по ключу): порядок и откат
-Порядок: 1) сохранить точку отката (ниже), 2) выполнить `migrations/console/0003_spaces.sql` в D1 Console базы `taiburyl-preview`, проверить на Preview, 3) только потом то же в `taiburyl`. Перед этим посчитать строки: `SELECT COUNT(*) FROM groups;` и `SELECT COUNT(*) FROM group_tokens;` в обеих базах (числа и дата — в таблицу ниже).
-Секрет `RATE_SALT` (Cloudflare Pages → taiburyl-app → Settings → Variables and Secrets, тип Secret, для Production и Preview): подмешивается в хеш IP в `rate_limits`. Секреты применяются только к НОВЫМ деплоям: после добавления нужен redeploy (Deployments → Retry deployment или новый коммит в main).
+## Где остановились (07.11.2026): группы и семьи по ключу, PR #10
+**Сделано.** Вся функциональность в ветке `feature/cabinets-by-key`, PR [#10](https://github.com/Zannggg/Taiburyl/pull/10) открыт в main, НЕ смержен. Зелёные: `npm test` 38/38, e2e map 51, trail, feedback 30, prod 16, layout 35, space 26, auth 34 (флаг включается внутри теста). Политика конфиденциальности 2026-11-v4 лежит в PR черновиком: формулировку про `rate_limits` владелец ещё не утвердил, без этого PR не мерджить.
 
-Точка отката (Time Travel). Команды на своём компьютере после `npx wrangler login`:
-```bash
-npx wrangler d1 time-travel info taiburyl-preview
-npx wrangler d1 time-travel info taiburyl
+**Ничего из базы не применено.** Миграции сами не запускались ни на одной из баз Cloudflare.
+
+**Факты о базах (от владельца, D1 Console):**
+- `taiburyl` (prod): таблицы `access_codes, children, groups, progress, sessions, users` — это схема 0001, миграция 0002 на prod НЕ применялась (нет `rate_limits` и `group_tokens`). Строк: `groups` 0, `children` 0, `progress` 0.
+- `taiburyl-preview`: схема и числа строк ещё не присланы. Сначала выполнить `SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;`.
+
+**Порядок для prod:** `migrations/console/0002_support.sql`, затем `migrations/console/0003_spaces.sql` (0003 без 0002 не проходит: `no such table: group_tokens`). Проверено на sqlite (включены внешние ключи) и на локальной D1 с копиями для консоли: 0001→0002→0003 проходит без ошибок, `PRAGMA foreign_key_check` пуст, временных таблиц `_bk_*` не остаётся.
+
+**Порядок действий:** 1) bookmark обеих баз (таблица ниже) → 2) `taiburyl-preview`: при отсутствии `rate_limits`/`group_tokens` сначала 0002, потом 0003, проверочный запрос → 3) проверить Preview-деплой ветки (`/api/space`, вход по коду, режим класса) → 4) то же на `taiburyl` (0002, 0003, запрос) → 5) только потом мерджить PR #10 (иначе новый фронт на production пойдёт в `/api/space` по старой схеме и получит ошибки) → 6) секрет `RATE_SALT` и redeploy.
+
+**Проверочный запрос после 0003** (ожидаем `tables_of_10`=10, `leftovers`=0, `groups_new_cols`=5, `children_new_cols`=2, а `groups_n`, `children_n`, `progress_n`, `tokens_n` равны числам до миграции; на prod все 0):
+```sql
+SELECT
+ (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('users','sessions','groups','children','progress','access_codes','rate_limits','group_tokens','class_aul','class_stars')) AS tables_of_10,
+ (SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '\_bk\_%' ESCAPE '\') AS leftovers,
+ (SELECT COUNT(*) FROM pragma_table_info('groups') WHERE name IN ('type','key_hash','last_active_at','plan','plan_expires_at')) AS groups_new_cols,
+ (SELECT COUNT(*) FROM pragma_table_info('children') WHERE name IN ('last_seen_at','last_place')) AS children_new_cols,
+ (SELECT COUNT(*) FROM groups) AS groups_n, (SELECT COUNT(*) FROM children) AS children_n,
+ (SELECT COUNT(*) FROM progress) AS progress_n, (SELECT COUNT(*) FROM group_tokens) AS tokens_n;
 ```
-Откат: `npx wrangler d1 time-travel restore <база> --bookmark=<bookmark>` (или `--timestamp=<время>`).
 
-| База | Bookmark до миграции | Время | groups | group_tokens | Миграция применена |
+**Что сейчас ломается на prod без `rate_limits` и `group_tokens`:** для посетителей ничего. Сайт на production не делает запросов к `/api` (`ON_PROD`, проверяет `prod.e2e.cjs`), отзыв — это ссылки WhatsApp и почты без сервера. Затронуты только прямые вызовы API (`/api/auth/register`, `login`, `change-password`, `access/redeem`, `group/join`, `group/*`): они упадут с 500 `INTERNAL`, потому что лимитер пишет в `rate_limits`. Регистрация закрыта, так что это безопасный отказ. Кабинеты по ключу на prod заработают только после миграций и мержа PR #10.
+
+**Секрет `RATE_SALT`:** значение владелец получил в чате, добавляет сам в Cloudflare Pages → taiburyl-app → Settings → Variables and Secrets (Secret, Production и Preview). Применяется только к новым деплоям: нужен redeploy. Подтверждения, что секрет добавлен, нет.
+
+**Откат (Time Travel).** Из облачной сессии Claude Code снять bookmark нельзя (wrangler просит `CLOUDFLARE_API_TOKEN`, токен в чат и репозиторий не кладём). На своём компьютере после `npx wrangler login`: `npx wrangler d1 time-travel info taiburyl-preview` и то же для `taiburyl`. Откат: `npx wrangler d1 time-travel restore <база> --bookmark=<bookmark>`.
+
+| База | Bookmark до миграции | Время | groups | group_tokens | Применено |
 |---|---|---|---|---|---|
-| taiburyl-preview | _заполнить_ | | | | |
-| taiburyl | _заполнить_ | | | | |
+| taiburyl-preview | _не получен_ | | _не получено_ | _не получено_ | нет |
+| taiburyl | _не получен_ | | 0 | нет таблицы (0002 не применялась) | нет |
 
-(Из облачной сессии Claude Code снять bookmark нельзя: wrangler просит `CLOUDFLARE_API_TOKEN`, а токен в чат и в репозиторий не кладём.)
+**Открытые вопросы владельцу:** убрать ли вопрос «где устройство» (центр/дома) при входе по коду группы (в кабинете это больше не показывается); добавить ли родительскую проверку на «Кодпен кіру»; утвердить формулировку про `rate_limits` в политике.
 
 ## Правила проекта
 - Все новые тексты сразу kz + ru, сначала присылать владельцу таблицей (ключ · где · kk · ru) и ждать «тексты ок». Существующие тексты не переписывать.
