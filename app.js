@@ -612,7 +612,9 @@ let openAll=false;try{openAll=localStorage.getItem('tb-openall')==='1';}catch(e)
 const maxDone=()=>{let m=-1;LESSONS.forEach((l,i)=>{if(prog.done.includes(l.id))m=i;});return m;};
 /* последовательное открытие: открыты пройденные аулы и текущий (первый непройденный); «Открыть все аулы» из кабинета работает только там, где доступны взрослые экраны (Preview, localhost) */
 const openAllOn=()=>openAll&&!!(window.TBAuth&&TBAuth.entryVisible&&TBAuth.entryVisible());
-const isGated=i=>!openAllOn()&&!(isDone(i)||i===nextIdx());
+/* аулы, которые группа прошла в режиме класса (classOpen: id уроков), открыты у детей этой группы; в режиме класса открыт выбранный учителем аул */
+const classOpen=new Set();
+const isGated=i=>!openAllOn()&&!(isDone(i)||i===nextIdx()||classOpen.has(LESSONS[i].id));
 const canOpen=i=>i>=0&&i<LESSONS.length&&!isGated(i);
 /* значки вместо эмодзи (единый стиль сайта) */
 const _ic=(d,x)=>`<svg class="ic" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" ${x||'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
@@ -664,11 +666,11 @@ function render(){
   if(view==='home')view='map';
   if(view==='korkyt'){view='tales';TBR.setTab(0);}
   if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
-  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group'].includes(view))setMode('chess');
+  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group','space'].includes(view))setMode('chess');
   document.documentElement.dataset.view=view;
   TBR.prepare(view);
   ({intro:TBR.renderIntro,map:TBR.renderMap,path:TBR.renderPath,tales:TBR.renderTales,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
-    legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app)}[view]||renderTeacher)();
+    legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app),space:()=>TBSpace.render()}[view]||renderTeacher)();
 }
 
 /* ---------- map ---------- */
@@ -1091,7 +1093,9 @@ function journey(i){
   put(STOPS[i][0],STOPS[i][1]+6);
   raf=requestAnimationFrame(f);
 }
+let classHook=null; /* режим класса (space.js): вместо награды ребёнку — отметка аула для группы */
 function complete(i){
+  if(classHook){classHook(i);return;}
   const id=LESSONS[i].id,wasNew=!prog.done.includes(id);
   if(wasNew){prog.done.push(id);save();TBR.fx('tumar');}
   step();
@@ -1932,6 +1936,7 @@ try{const m=localStorage.getItem('tb-mode');if(m==='chess'||m==='aldar')mode=m;}
 const setMode=m=>{mode=m;try{localStorage.setItem('tb-mode',m);}catch(e){}};
 const ALDAR_VIEWS=['amap','alesson','aldar'];
 if(!location.hash)view=TBR.isNewVisitor()?'intro':mode==='aldar'?'amap':'map';
+if(window.TBSpace&&TBSpace.wantsWho())view='space'; /* устройство вошло по коду группы/семьи: каждый раз сначала «Кім ойнайды?» */
 const ERT={robe:'#2C6E8E',trim:C.gold,kind:'ert'};
 function eagle(){
   const S=SW(1.8);
@@ -3086,7 +3091,7 @@ const AQL2=[
 
 /* ================= Задачник, экран родителя, три входа ================= */
 Object.assign(T.ru,{
-  whoKid:'Ребёнку',whoPar:'Родителю',whoTea:'Педагогу',navTasks:'Задачник',
+  whoKid:'Ребёнку',whoPar:'Родителю',whoTea:'Учителю',navTasks:'Задачник',
   tasksT:'Задачник',tasksLead:'Лёгкие задачи для 5–7 лет, трудные для 8–10. Каждая новая решённая задача — шаг на Пути батыра.',
   tkChess:'Шахматы на доске',tkChessD:'Мат в 1 ход, «съешь фигуру», вилка коня и «спаси короля».',
   tkMath:'Математика Алдара',tkMathD:'Счёт, сложение и вычитание, умножение и деление, деньги, время и длина.',
@@ -3106,7 +3111,7 @@ Object.assign(T.ru,{
   parNote:'Сменили устройство или браузер? Прогресс начнётся заново: так мы не собираем данные о детях.'
 });
 Object.assign(T.kz,{
-  whoKid:'Балаға',whoPar:'Ата-анаға',whoTea:'Педагогке',navTasks:'Есептер',
+  whoKid:'Балаға',whoPar:'Ата-анаға',whoTea:'Мұғалімге',navTasks:'Есептер',
   tasksT:'Есептер жинағы',tasksLead:'Жеңіл есептер 5–7 жасқа, қиындары 8–10 жасқа. Әр жаңа шешілген есеп — Батыр жолындағы бір қадам.',
   tkChess:'Тақтадағы шахмат',tkChessD:'1 жүрісте мат, «фигураны же», аттың айыры және «патшаны құтқар».',
   tkMath:'Алдардың математикасы',tkMathD:'Санау, қосу мен азайту, көбейту мен бөлу, ақша, уақыт және ұзындық.',
@@ -4409,7 +4414,7 @@ function revDrawAll(R){
 }
 
 /* ================= звук: три канала (музыка, голос сказок, звуки игры) — redesign.js ================= */
-{const _render=render;render=function(){_render();syncStreak();if(window.TBAuth)TBAuth.chrome();TBR.afterRender();};}
+{const _render=render;render=function(){_render();syncStreak();if(window.TBAuth)TBAuth.chrome();if(window.TBSpace)TBSpace.chrome();TBR.afterRender();};}
 /* ================= мост для auth.js: регистрация, кабинеты, прогресс на сервере =================
    Записи прогресса для API (aul_id / task_id; status всегда 'solved', stars 0, tumar_id только у уроков шахмат):
      chess.<урок>/lesson · chess.<урок>/<задача аула> · aldar.<урок>/lesson · tales.<id>/tale · legends.<id>/legend
@@ -4485,9 +4490,13 @@ const TBAPP={
   addRecords:brAdd,catalog:brCatalog,avatar:brAvatar,
   enterChild(ov){LS.ov=ov;RELOAD.forEach(f=>f());syncStreak();},
   leaveChild(){LS.ov=null;RELOAD.forEach(f=>f());syncStreak();},
-  setAccess(a){accessState=a;}
+  setAccess(a){accessState=a;},
+  lessons:()=>LESSONS.map(l=>({id:l.id})),openLesson:i=>{const l=LESSONS[i];if(l)classOpen.add(l.id);openLesson(i);},
+  setClassOpen(ids){classOpen.clear();(ids||[]).forEach(x=>classOpen.add(x));},
+  setCompleteHook(f){classHook=f||null;}
 };
 if(window.TBAuth)window.TBAuth.init(TBAPP);
+if(window.TBSpace)window.TBSpace.init(TBAPP);
 TBR.init({LS,step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
   gatedMsg:()=>t().gatedMsg,openAllOn,openLesson,setMode,
   korIcon,pieceArt:k=>PIECE[k].art(),

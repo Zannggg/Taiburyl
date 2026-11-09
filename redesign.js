@@ -222,7 +222,7 @@ const SIDE_OF=(w,u,i)=>{const A=w.auls;let d=0;if(i!=null){if(A[i+1])d+=Math.sig
 
 function mapSizes(){
   const mob=isMobile();
-  return mob?{yurt:108,chH:100,minW:48,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:104,kScroll:520,curS:.6}:{yurt:126,chH:146,minW:56,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
+  return mob?{yurt:108,chH:100,minW:48,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:150,kScroll:520,curS:.6}:{yurt:126,chH:146,minW:56,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
 }
 function mountsSVG(){
   return `<svg class="m3-mts" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
@@ -289,7 +289,10 @@ function charHTML(ch,role,line,side){
 const si=()=>X.streakInfo?X.streakInfo():{n:0,had:false};
 function streakChip(){const n=si().n;return n>0?`<span class="schip" title="${esc(tr('streak.label',{n}))}" aria-label="${esc(tr('streak.label',{n}))}">${ICO.flame}<b>${n}</b></span>`:'';}
 const footLink=(f,k)=>`<a href="${f}.html#${lang()==='kz'?'kk':'ru'}">${esc(tr(k))}</a>`;
-const footLinks=()=>footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses');
+/* вход в группы и семьи по ключу (space.js): «Мұғалімдерге», «Ата-аналарға», «Кодпен кіру» — в «Баптаулар» и в подвале */
+const spaceLink=(k,key)=>`<a href="#" role="button" data-space="${k}">${esc(tr(key))}</a>`;
+const spaceLinks=()=>spaceLink('teacher','sp.teacher')+' · '+spaceLink('parent','sp.parent')+' · '+spaceLink('join','sp.join');
+const footLinks=()=>spaceLinks()+' · '+footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses');
 
 function renderMap(keepCam){
   const n=X.LESSONS.length,done=doneCount(),ci=curIdx(),allDone=X.nextIdx()==null,mob=isMobile();
@@ -356,7 +359,7 @@ function renderMap(keepCam){
      <div class="m3-nodes" id="m3nodes">${nodes}</div>
      <div class="m3-chars" id="m3chars">${chars}</div>
      <button type="button" class="pathchip" id="pathChip" aria-label="${esc(tr('path.all'))}" title="${esc(tr('path.all'))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
-     ${mob?`<div class="m3-foot">${footLinks()}</div>`:''}
+     ${mob?`<div class="m3-foot"><div class="mf-row">${spaceLinks()}</div><div class="mf-row">${footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses')}</div></div>`:''}
    </div></div></div>
    <button type="button" class="startfix" id="startFix">${PLAY} ${esc(tr(allDone?'map.replay':'map.start'))}</button>
   </div>`;
@@ -684,7 +687,9 @@ function sndPanelHTML(){
    <div class="sp-h sp-sub"><h3>${esc(tr('snd.title'))}</h3><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
    ${sl('m',tr('snd.music'))}${sl('v',tr('snd.voice'),`<small class="sp-soon">${esc(tr('snd.voiceSoon'))}</small>`)}${sl('f',tr('snd.fx'))}
    <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button>
-   <button type="button" class="lnk lnk-fb" data-fb>${ICO.chat}<span>${esc(tr('fb.title'))}</span></button><div class="sp-foot">${footLinks()}</div>${adultsOn()&&isMobile()?'<div id="authHomeP"></div>':''}</div>`;
+   <button type="button" class="lnk lnk-fb" data-fb>${ICO.chat}<span>${esc(tr('fb.title'))}</span></button>
+   <div class="sp-space"><button type="button" class="lnk" data-space="teacher">${esc(tr('sp.teacher'))}</button><button type="button" class="lnk" data-space="parent">${esc(tr('sp.parent'))}</button><button type="button" class="lnk" data-space="join">${esc(tr('sp.join'))}</button></div>
+   <div class="sp-foot">${footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses')}</div>${adultsOn()&&isMobile()?'<div id="authHomeP"></div>':''}</div>`;
 }
 let spOpen=false;
 function ensurePanel(){
@@ -695,6 +700,7 @@ function ensurePanel(){
       e.stopPropagation();
       if(e.target.closest('#authHomeP')){closeSndPanel();return;}
       if(e.target.closest('[data-fb]')){closeSndPanel();openFeedback();return;}
+      const sp=e.target.closest('[data-space]');if(sp){e.preventDefault();closeSndPanel();if(window.TBSpace)TBSpace.open(sp.dataset.space);return;}
       if(e.target.closest('#spOnOff')){toggleSound();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const lg=e.target.closest('[data-lg]');if(lg){X.setLang(lg.dataset.lg);return;}
       if(e.target.closest('#spIntro')){closeSndPanel();introReplay=true;X.go('intro');}
@@ -722,7 +728,8 @@ function syncSndBtns(){
 }
 /* ================= отзыв: родительская проверка → окно с WhatsApp и почтой. Сайт ничего не сохраняет и не отправляет ================= */
 const FB_WA='77067037054',FB_MAIL='hello@taiburyl.com';
-function openFeedback(){
+/* родительская проверка (пример на умножение). next — что делать после верного ответа; без него открывается окно отзыва */
+function openFeedback(next){
   if($('fbov'))return;
   const prev=document.activeElement;
   let a=0,b=0;const newQ=()=>{a=12+Math.floor(Math.random()*38);b=3+Math.floor(Math.random()*7);};newQ();
@@ -735,7 +742,7 @@ function openFeedback(){
     <label class="fb-f"><span>${esc(tr('fb.gateAns'))}</span><input id="fbAns" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
     <div class="fb-row"><button type="button" class="btn" id="fbX">${esc(tr('aria.close'))}</button><button type="submit" class="btn btn-red">${esc(tr('fb.gateGo'))}</button></div></form></div></div>`;
     $('fbX').onclick=close;$('fbAns').focus();
-    $('fbForm').onsubmit=e=>{e.preventDefault();if(parseInt($('fbAns').value.trim(),10)===a*b)modal();else{newQ();gate(true);}};};
+    $('fbForm').onsubmit=e=>{e.preventDefault();if(parseInt($('fbAns').value.trim(),10)===a*b){if(next){close();next();}else modal();}else{newQ();gate(true);}};};
   const modal=()=>{
     const wa=`https://wa.me/${FB_WA}?text=${encodeURIComponent(tr('fb.waText')+' ')}`,ml=`mailto:${FB_MAIL}?subject=${encodeURIComponent(tr('fb.mailSubject'))}`;
     o.innerHTML=`<div class="fbc stitch-w" role="dialog" aria-modal="true" aria-labelledby="fbh"><div class="stitch"><h2 id="fbh">${esc(tr('fb.title'))}</h2><p class="fb-lead">${esc(tr('fb.modalLead'))}</p>
@@ -846,7 +853,8 @@ function init(ctx){
   $('sndBtnS').onclick=e=>{e.stopPropagation();toggleSndPanel();};
   $('qSndM').onclick=e=>{e.stopPropagation();toggleSound();};
   $('langS').onclick=e=>{const b=e.target.closest('[data-lg]');if(b&&b.dataset.lg!==lang())X.setLang(b.dataset.lg);};
-  document.addEventListener('click',e=>{const f=e.target.closest('[data-fb]');if(f&&!f.closest('#sndp')){e.stopPropagation();closeSndPanel();openFeedback();}});
+  document.addEventListener('click',e=>{const f=e.target.closest('[data-fb]');if(f&&!f.closest('#sndp')){e.stopPropagation();closeSndPanel();openFeedback();return;}
+    const s=e.target.closest('[data-space]');if(s&&!s.closest('#sndp')){e.preventDefault();e.stopPropagation();closeSndPanel();if(window.TBSpace)TBSpace.open(s.dataset.space);}});
   document.querySelector('.snav-orn').innerHTML=ORN;
   applyVol();
 }
@@ -868,6 +876,6 @@ function guardLayout(){
 }
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
-window.TBR={feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
+window.TBR={askAdult:openFeedback,aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};
 })();

@@ -1,7 +1,7 @@
 /* Проверка вёрстки: каждый раздел и вход в урок сразу (без изменения размера окна) показывают непустое содержимое видимой высоты.
    Гость не делает запрос /api/auth/me. Запуск: sh deploy.sh && npx wrangler pages dev deploy --port 8788 --ip 127.0.0.1  (или любой статический сервер)
             BASE=http://127.0.0.1:8788 node tests/e2e/layout.e2e.cjs */
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const assert = require('node:assert/strict');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
@@ -56,6 +56,42 @@ async function visible(p, label) {
       }
       await toMap(); await visible(p, `карта, ${tag}`); ok(`карта, ${tag}`);
       await ctx.close();
+    }
+  }
+  /* телефон: плавающая кнопка «Бастау» не перекрывает входы подвала («Мұғалімдерге», «Ата-аналарға», «Кодпен кіру», «Құпиялылық», «Лицензиялар»),
+     подвал не уходит под нижнее меню, ссылки ≥ 44 px и целиком в окне. Эмуляция: iPhone 17 Pro (393×852 и Safari с панелями ≈ 393×660, зона безопасности внизу 34 px),
+     Chrome Android (Pixel 7 и узкие 360 px), ширины 360–430. Размеры карты — в двух состояниях прогресса. */
+  {
+    const iosSafe = ':root{--mt:calc(56px + 59px)!important;--bn:calc(62px + 34px)!important}';
+    const phones = [['iPhone 17 Pro, Safari с панелями', 393, 660, true], ['iPhone 17 Pro, полный экран', 393, 852, true], ['iPhone SE', 375, 667, true], ['iPhone 17 Pro Max', 430, 740, true],
+      ['Android 360×640', 360, 640, false], ['Android 360×740', 360, 740, false], ['Pixel 7', 412, 780, false], ['Android 390', 390, 700, false]];
+    for (const [name, w, h, ios] of phones) {
+      for (const done of [[], ['board', 'story', 'rook']]) {
+        const base = ios ? devices['iPhone 15 Pro'] : devices['Pixel 7'];
+        const ctx = await browser.newContext({ userAgent: base.userAgent, deviceScaleFactor: base.deviceScaleFactor, isMobile: true, hasTouch: true, viewport: { width: w, height: h } });
+        await ctx.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, done);
+        const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
+        await p.goto(BASE + '/'); await p.waitForSelector('.mapview'); await p.waitForTimeout(500);
+        if (ios) await p.addStyleTag({ content: iosSafe }); await p.waitForTimeout(250);
+        const r = await p.evaluate(() => {
+          const R = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom, w: q.width, h: q.height }; };
+          const btn = R(document.getElementById('startFix')), nav = R(document.getElementById('bnav'));
+          const links = [...document.querySelectorAll('.m3-foot a')].map((a) => ({ txt: a.textContent.trim(), ...R(a) }));
+          const hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+          return { n: links.length, overlap: links.filter((l) => hit(l, btn)).map((l) => l.txt), underNav: links.filter((l) => l.b > nav.t + 1).map((l) => l.txt),
+            small: links.filter((l) => l.h < 43.5).map((l) => l.txt + ' ' + Math.round(l.h)), outside: links.filter((l) => l.l < 0 || l.r > innerWidth).map((l) => l.txt), btnNav: hit(btn, nav), btnInView: btn.t >= 0 && btn.b <= innerHeight,
+            ovX: document.documentElement.scrollWidth > innerWidth };
+        });
+        const tag = `${name} ${w}×${h}, пройдено ${done.length}`;
+        assert.equal(r.n, 5, `${tag}: ссылок в подвале ${r.n}`);
+        assert.deepEqual(r.overlap, [], `${tag}: «Бастау» перекрывает ${r.overlap}`);
+        assert.deepEqual(r.underNav, [], `${tag}: подвал под нижним меню ${r.underNav}`);
+        assert.deepEqual(r.small, [], `${tag}: ссылки меньше 44 px ${r.small}`);
+        assert.deepEqual(r.outside, [], `${tag}: ссылки за краем окна ${r.outside}`);
+        assert.ok(!r.btnNav && r.btnInView && !r.ovX, `${tag}: кнопка ${JSON.stringify(r)}`);
+        ok(`${tag}: «Бастау» не перекрывает входы подвала, всё в окне`);
+        await ctx.close();
+      }
     }
   }
   assert.deepEqual(errors, [], errors.join('\n'));

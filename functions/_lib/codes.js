@@ -19,6 +19,18 @@ export function normalizeCode(v) {
   return typeof v === 'string' ? v.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
 }
 
+// Ключ группы/семьи: TAY-XXXX-XXXX-XXXX, 12 случайных знаков из 31 (≈ 59 бит). В базе только sha256 нормализованного ключа.
+export const KEY_PREFIX = 'TAY';
+export function generateKey() {
+  const c = generateCode(12);
+  return `${KEY_PREFIX}-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}`;
+}
+// «tay-abcd efgh-jk23» → «TAYABCDEFGHJK23»; всё, что не похоже на ключ, → ''
+export function normalizeKey(v) {
+  const k = normalizeCode(v);
+  return k.length === 15 && k.startsWith(KEY_PREFIX) && [...k.slice(3)].every((ch) => CODE_ALPHABET.includes(ch)) ? k : '';
+}
+
 export function formatAccessCode(code) {
   return code.match(/.{1,4}/g).join('-');
 }

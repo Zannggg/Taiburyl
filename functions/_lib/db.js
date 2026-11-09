@@ -3,7 +3,10 @@
 // Диалект: обычный SQL; специфика D1 ограничена API prepare/bind/batch (см. docs/MIGRATION.md).
 import { newId } from './crypto.js';
 
-export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens'];
+export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars'];
+
+// Группы и семьи без активности столько секунд удаляются автоматически (60 дней).
+export const SPACE_TTL = 60 * 86400;
 
 export const isUniqueViolation = (err) => /UNIQUE constraint failed|SQLITE_CONSTRAINT/i.test(String((err && err.message) || ''));
 
@@ -58,8 +61,8 @@ export function createDb(d1) {
     // ---------- groups ----------
     async createGroup(teacherId, name, joinCode, now) {
       const id = newId();
-      await run('INSERT INTO groups (id, teacher_id, name, join_code, created_at) VALUES (?, ?, ?, ?, ?)',
-        id, teacherId, name, joinCode, now);
+      await run('INSERT INTO groups (id, type, teacher_id, name, join_code, created_at, last_active_at) VALUES (?, \'group\', ?, ?, ?, ?, ?)',
+        id, teacherId, name, joinCode, now, now);
       return id;
     },
     getGroup: (id) => one('SELECT * FROM groups WHERE id = ?', id),
@@ -153,13 +156,72 @@ export function createDb(d1) {
       `SELECT plan, expires_at FROM access_codes
        WHERE redeemed_by = ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY redeemed_at`, userId, now),
 
+    // ---------- группы и семьи по ключу (без аккаунта) ----------
+    // key_hash — sha256 ключа; teacher_id остаётся NULL. plan/plan_expires_at — задел под подписку, пока NULL.
+    async createSpace({ type, name, joinCode, keyHash, now }) {
+      const id = newId();
+      await run(
+        `INSERT INTO groups (id, type, teacher_id, name, join_code, key_hash, created_at, last_active_at)
+         VALUES (?, ?, NULL, ?, ?, ?, ?, ?)`, id, type, name, joinCode, keyHash, now, now);
+      return id;
+    },
+    getSpaceByKeyHash: (keyHash) => one('SELECT * FROM groups WHERE key_hash = ?', keyHash),
+    touchSpace: (id, now) => run('UPDATE groups SET last_active_at = ? WHERE id = ?', now, id),
+    setSpaceKeyHash: (id, keyHash) => run('UPDATE groups SET key_hash = ? WHERE id = ?', keyHash, id),
+    countSpaceChildren: async (groupId) => (await one('SELECT COUNT(*) AS n FROM children WHERE group_id = ?', groupId)).n,
+    async createSpaceChild(groupId, nickname, avatar, now) {
+      const id = newId();
+      await run('INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at) VALUES (?, NULL, ?, ?, ?, ?)',
+        id, nickname, avatar, groupId, now);
+      return id;
+    },
+    // Дети группы/семьи с краткой сводкой: сколько аулов пройдено, звёзды из режима класса, последний вход и где занимался.
+    listSpaceChildren: (groupId) => all(
+      `SELECT c.id, c.nickname, c.avatar, c.created_at, c.last_seen_at,
+              (SELECT COUNT(*) FROM progress p WHERE p.child_id = c.id AND p.task_id = 'lesson'
+                 AND p.status = 'solved' AND p.aul_id LIKE 'chess.%') AS auls_done,
+              (SELECT COUNT(*) FROM class_stars s WHERE s.child_id = c.id) AS stars
+       FROM children c WHERE c.group_id = ? ORDER BY c.created_at, c.rowid`, groupId),
+    getSpaceChild: (groupId, childId) => one('SELECT * FROM children WHERE id = ? AND group_id = ?', childId, groupId),
+    renameSpaceChild: (id, nickname, avatar) => run('UPDATE children SET nickname = ?, avatar = ? WHERE id = ?', nickname, avatar, id),
+    async markChildSeen(childId, now) {
+      await run('UPDATE children SET last_seen_at = ? WHERE id = ?', now, childId);
+    },
+    // Полное удаление группы/семьи со всеми детьми и прогрессом. Одна транзакция.
+    async deleteSpace(id) {
+      await d1.batch([
+        q('DELETE FROM progress WHERE child_id IN (SELECT id FROM children WHERE group_id = ?)', id),
+        q('DELETE FROM class_stars WHERE group_id = ?', id),
+        q('DELETE FROM class_aul WHERE group_id = ?', id),
+        q('DELETE FROM group_tokens WHERE group_id = ?', id),
+        q('DELETE FROM children WHERE group_id = ?', id),
+        q('DELETE FROM groups WHERE id = ?', id),
+      ]);
+    },
+    // Автоудаление: группы и семьи по ключу, в которые не входили дольше ttl. → сколько удалено
+    async purgeInactiveSpaces(now, ttl = SPACE_TTL) {
+      const ids = (await all('SELECT id FROM groups WHERE teacher_id IS NULL AND last_active_at < ? LIMIT 50', now - ttl)).map((r) => r.id);
+      for (const id of ids) await this.deleteSpace(id);
+      return ids.length;
+    },
+    // Режим класса
+    listClassAuls: (groupId) => all('SELECT aul_id, done_at FROM class_aul WHERE group_id = ? ORDER BY done_at, aul_id', groupId),
+    markClassAul: (groupId, aulId, now) => run(
+      'INSERT INTO class_aul (group_id, aul_id, done_at) VALUES (?, ?, ?) ON CONFLICT (group_id, aul_id) DO NOTHING', groupId, aulId, now),
+    countClassStars: async (childId, aulId) => (await one(
+      'SELECT COUNT(*) AS n FROM class_stars WHERE child_id = ? AND aul_id = ?', childId, aulId)).n,
+    async addClassStar(groupId, childId, aulId, now) {
+      await run('INSERT INTO class_stars (id, group_id, child_id, aul_id, created_at) VALUES (?, ?, ?, ?, ?)', newId(), groupId, childId, aulId, now);
+    },
+
     // ---------- group tokens ----------
-    async createGroupToken(groupId, tokenHash, expiresAt, now) {
-      await run('INSERT INTO group_tokens (id, group_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
-        newId(), groupId, tokenHash, expiresAt, now);
+    async createGroupToken(groupId, tokenHash, expiresAt, now, place = null) {
+      await run('INSERT INTO group_tokens (id, group_id, token_hash, place, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        newId(), groupId, tokenHash, place, expiresAt, now);
     },
     getGroupToken: (tokenHash, now) => one(
       'SELECT group_id, expires_at FROM group_tokens WHERE token_hash = ? AND expires_at > ?', tokenHash, now),
+    deleteGroupToken: (tokenHash) => run('DELETE FROM group_tokens WHERE token_hash = ?', tokenHash),
 
     // ---------- rate limits ----------
     // Увеличивает счётчик окна и возвращает { count, reset_at }. Одно атомарное выражение.
@@ -172,6 +234,11 @@ export function createDb(d1) {
          RETURNING count, reset_at`, key, now + windowSec, now);
     },
     clearRate: (key) => run('DELETE FROM rate_limits WHERE key = ?', key),
+    // Сколько попыток уже в окне (без увеличения): чтобы заблокированному перебору не помог даже верный ключ.
+    async peekRate(key, now) {
+      const r = await one('SELECT count, reset_at FROM rate_limits WHERE key = ? AND reset_at > ?', key, now);
+      return r || { count: 0, reset_at: now };
+    },
 
     // ---------- обслуживание ----------
     async purgeExpired(now) {
