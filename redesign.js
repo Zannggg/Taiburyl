@@ -222,7 +222,7 @@ const SIDE_OF=(w,u,i)=>{const A=w.auls;let d=0;if(i!=null){if(A[i+1])d+=Math.sig
 
 function mapSizes(){
   const mob=isMobile();
-  return mob?{yurt:108,chH:100,minW:48,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:104,kScroll:520,curS:.6}:{yurt:126,chH:146,minW:56,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
+  return mob?{yurt:108,chH:100,minW:48,wL:.17,Wh:.5,yhK:.27,bonus:46,reserve:150,kScroll:520,curS:.6}:{yurt:126,chH:146,minW:56,wL:.085,Wh:.42,yhK:.32,bonus:54,reserve:0,kScroll:ROADCFG().scrollPx,curS:.7};
 }
 function mountsSVG(){
   return `<svg class="m3-mts" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
@@ -359,7 +359,7 @@ function renderMap(keepCam){
      <div class="m3-nodes" id="m3nodes">${nodes}</div>
      <div class="m3-chars" id="m3chars">${chars}</div>
      <button type="button" class="pathchip" id="pathChip" aria-label="${esc(tr('path.all'))}" title="${esc(tr('path.all'))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
-     ${mob?`<div class="m3-foot">${footLinks()}</div>`:''}
+     ${mob?`<div class="m3-foot"><div class="mf-row">${spaceLinks()}</div><div class="mf-row">${footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses')}</div></div>`:''}
    </div></div></div>
    <button type="button" class="startfix" id="startFix">${PLAY} ${esc(tr(allDone?'map.replay':'map.start'))}</button>
   </div>`;

@@ -299,12 +299,14 @@ button{-webkit-tap-highlight-color:transparent}
 .pathchip svg{width:22px;height:22px}
 .pbtn.go{background:#fff;color:var(--red);border-color:#fff;font-weight:900;display:inline-flex;align-items:center;gap:6px}
 .play{width:.85em;height:.85em}
-.m3-foot{left:0;right:0;bottom:0;z-index:30;text-align:center;font-size:.8rem}
-.m3-foot a{display:inline-block;padding:13px 8px;color:#6B4C14;font-weight:800;text-decoration:underline}
+/* подвал карты на телефоне: две строки по 44 px (входы «Мұғалімдерге…» и «Құпиялылық…»); кнопка «Бастау» стоит над ними: bottom = --bn + 92px, резерв карты 150 px (redesign.js, mapSizes) */
+.m3-foot{left:0;right:0;bottom:0;z-index:30;text-align:center;font-size:min(.8rem,3.3vw)}
+.m3-foot .mf-row{display:flex;justify-content:center;align-items:center;height:44px;white-space:nowrap}
+.m3-foot a{display:inline-flex;align-items:center;min-height:44px;padding:0 7px;color:#6B4C14;font-weight:800;text-decoration:underline}
 @media (max-width:759px){
   .m3-stage{margin:0}
   .pathchip{display:grid}
-  .startfix{position:fixed;left:50%;bottom:calc(var(--bn) + 46px);transform:translateX(-50%);z-index:25;min-width:190px;min-height:48px;padding:0 30px;background:var(--red);color:#fff;font:900 1.08rem var(--body);border:2px solid var(--red-d);border-radius:14px;box-shadow:0 4px 0 var(--red-d),0 8px 18px rgba(60,30,10,.28);cursor:pointer}
+  .startfix{position:fixed;left:50%;bottom:calc(var(--bn) + 94px);transform:translateX(-50%);z-index:25;min-width:190px;min-height:48px;padding:0 30px;background:var(--red);color:#fff;font:900 1.08rem var(--body);border:2px solid var(--red-d);border-radius:14px;box-shadow:0 4px 0 var(--red-d),0 8px 18px rgba(60,30,10,.28);cursor:pointer}
   .startfix::after{content:"";position:absolute;inset:3px;border:2px dashed rgba(255,240,210,.8);border-radius:10px;pointer-events:none}
   .startfix:active{transform:translateX(-50%) translateY(3px);box-shadow:0 1px 0 var(--red-d)}
   .shell[data-view="path"] .startfix{display:none}
@@ -321,7 +323,7 @@ button{-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){.m3-cloud,.ring,.bonus.open .bdisc,.itai,.ikob,.ibub,.bn-opt.wrong{animation:none!important}}
 
 /* ---- облачко «Алдымен N-ауылдан өтейік!» ---- */
-.gatebub{position:fixed;left:50%;bottom:calc(var(--bn,0px) + 96px);transform:translate(-50%,16px);z-index:200;display:flex;align-items:flex-end;gap:8px;max-width:calc(100vw - 24px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.gatebub{position:fixed;left:50%;bottom:calc(var(--bn,0px) + 142px);transform:translate(-50%,16px);z-index:200;display:flex;align-items:flex-end;gap:8px;max-width:calc(100vw - 24px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .gatebub.on{opacity:1;transform:translate(-50%,0)}
 .gatebub picture{flex:none;width:64px}.gatebub img{display:block;width:100%;height:auto}
 .gatebub .stitch{background:var(--cream-2);border:2px solid var(--felt-d);border-radius:14px;padding:11px 15px;font:800 1rem/1.3 var(--body);color:var(--felt-d);box-shadow:0 6px 18px rgba(0,0,0,.28);outline:1.5px dashed var(--stitch);outline-offset:-6px}
