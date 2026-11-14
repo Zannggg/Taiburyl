@@ -59,7 +59,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   assert.equal(await p1.evaluate(() => getComputedStyle(document.querySelector('.pz-hello h1')).fontFamily.includes('Yeseva')), false, 'без сказочного шрифта');
   assert.equal(await p1.locator('.pz-page img, .pz-page .chr').count(), 0, 'без маскотов');
   await noHScroll(p1, 'главный экран 360');
-  assert.deepEqual(await p1.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'play', 'adults']);
+  assert.deepEqual(await p1.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'play', 'adults']);
   await p1.click('[data-tile=puzzles]'); await p1.waitForSelector('.pt-home');
   assert.equal(await p1.getAttribute('#bnav [data-v=puzzles]', 'aria-current'), 'true');
   ok('главный экран: 4 плитки, 4 цифры, карточка теста для новичка; «Есептер» открывает темы');
@@ -204,7 +204,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   /* ---------- 10. компьютер 1920×1080 ---------- */
   const [c2, p2] = await mk(1920, 1080, { 'tb-intro': '1', 'tb-tut': '1', 'tb-track': 'puzzles', 'tb-lang': 'ru' });
   await p2.waitForSelector('.pz-dash'); await noHScroll(p2, 'главный экран 1920');
-  assert.deepEqual(await p2.$$eval('#nav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'play']);
+  assert.deepEqual(await p2.$$eval('#nav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'play']);
   assert.ok(await p2.evaluate(() => { const n = document.getElementById('snav').getBoundingClientRect(); return n.top === 0 && n.width > 1500 && n.height <= 64; }), 'на компьютере меню — верхняя панель');
   await p2.click('#nav [data-v=puzzles]'); await p2.waitForSelector('.pt-home'); await p2.waitForFunction(() => /\d+\/\d+/.test((document.querySelector('.pt-lvb small') || {}).textContent || ''));
   assert.equal(await p2.textContent('.pt-home h1'), 'Тренажёр задач');

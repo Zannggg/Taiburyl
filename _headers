@@ -16,6 +16,8 @@
   Cache-Control: no-cache
 /trainer.js
   Cache-Control: no-cache
+/openings.js
+  Cache-Control: no-cache
 /space.js
   Cache-Control: no-cache
 /puzzles/*

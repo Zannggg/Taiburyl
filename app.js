@@ -4483,6 +4483,7 @@ function brAdd(list){
   list.forEach(r=>{
     if(!r||r.status!=='solved'||typeof r.aul_id!=='string'||typeof r.task_id!=='string')return;
     if(r.aul_id.slice(0,3)==='pz.'){if(window.TBTrainer)TBTrainer.addRecord(r);return;} /* тренажёр задач: pz.<тема>-<уровень> / <id задачи> */
+    if(r.aul_id.slice(0,3)==='op.'){if(window.TBOpenings)TBOpenings.addRecord(r);return;} /* дебюты: op.<дебют> / learned | <id задачи> */
     n++;
     const i=r.aul_id.indexOf('.'),kind=r.aul_id.slice(0,i),key=r.aul_id.slice(i+1),task=r.task_id;
     if(kind==='chess'){if(task==='lesson'){if(LESSONS.some(l=>l.id===key)&&!prog.done.includes(key))prog.done.push(key);}else if(au[task]===key)auDone.add(task);}
@@ -4518,7 +4519,7 @@ const TBAPP={
   render:()=>render(),
   softRender(){if(['home','map','tumar','parent','amap','tasks','legends','korkyt'].includes(view))render();},
   toast:m=>toast(m),
-  exportRecords:()=>brRecords(brSrcMem()).concat(window.TBTrainer?TBTrainer.records():[]),guestRecords:()=>brRecords(brSrcGuest()).concat(window.TBTrainer?TBTrainer.guestRecords():[]),
+  exportRecords:()=>brRecords(brSrcMem()).concat(window.TBTrainer?TBTrainer.records():[],window.TBOpenings?TBOpenings.records():[]),guestRecords:()=>brRecords(brSrcGuest()).concat(window.TBTrainer?TBTrainer.guestRecords():[],window.TBOpenings?TBOpenings.guestRecords():[]),
   track:()=>track(),setTrack:k=>setTrack(k),forceTrack(k){trackForced=k==='puzzles'||k==='tales'?k:null;},
   addRecords:brAdd,catalog:brCatalog,avatar:brAvatar,
   enterChild(ov){LS.ov=ov;RELOAD.forEach(f=>f());syncStreak();},
@@ -4533,6 +4534,7 @@ if(window.TBTrainer)window.TBTrainer.init({C,TB,RM,LS,RELOAD,PNAME,IC_BULB,t,lan
   fx:k=>TBR.fx(k),onSolve(){touchStreak();TBR.onSolve();},streak:()=>streakShown(),trackLocked:()=>!!trackForced,
   later(f,ms){const id=setTimeout(f,ms);timers.push(id);return id;},
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});}});
+if(window.TBOpenings)window.TBOpenings.init();
 if(window.TBAuth)window.TBAuth.init(TBAPP);
 if(window.TBSpace)window.TBSpace.init(TBAPP);
 TBR.init({LS,track:()=>track(),trackLocked:()=>!!trackForced,setTrack:k=>setTrack(k),step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,

@@ -30,7 +30,7 @@ kz:{
  'fb.waText':'Сәлем! Тайбурыл туралы пікірім:','fb.mailSubject':'Тайбурыл — пікір','fb.doneLink':'Ата-анаға: пікір қалдырыңыз',
  'trk.title':'Қалай бастаймыз?','trk.new':'Мен жаңадан бастаймын','trk.newSub':'Ертегілер арқылы фигуралардың жүрісін үйренеміз','trk.play':'Ойнай аламын','trk.playSub':'Есептер шешіп, шеберлігіңді шыңда',
  'set.track':'Бағыт','set.trackNew':'Ертегілер','set.trackPlay':'Есептер','nav.trainer':'Жаттығу',
- 'nav.home':'Басты','nav.puzzles':'Есептер','set.pieces':'Фигуралар','set.piecesClassic':'Классикалық','set.piecesTale':'Ертегі','set.pzTheme':'Безендіру','set.pzAuto':'Құрылғы бойынша','set.pzDark':'Қараңғы','set.pzLight':'Ашық',
+ 'nav.home':'Басты','nav.puzzles':'Есептер','nav.openings':'Дебюттер','set.pieces':'Фигуралар','set.piecesClassic':'Классикалық','set.piecesTale':'Ертегі','set.pzTheme':'Безендіру','set.pzAuto':'Құрылғы бойынша','set.pzDark':'Қараңғы','set.pzLight':'Ашық',
  'par.title':'Ата-ана кабинеті','par.lead':'Прогресті сақтау үшін ата-ана кабинетін ашыңыз. Бір кабинетте бірнеше бала.','par.open':'Кабинет ашу','par.login':'Кіру'
 },
 ru:{
@@ -62,6 +62,6 @@ ru:{
  'fb.waText':'Здравствуйте! Мой отзыв о Тайбурыле:','fb.mailSubject':'Тайбурыл — отзыв','fb.doneLink':'Родителям: оставьте отзыв',
  'trk.title':'С чего начнём?','trk.new':'Я только начинаю','trk.newSub':'Учим ходы фигур через сказки','trk.play':'Я уже играю','trk.playSub':'Решай задачи и играй сильнее',
  'set.track':'Режим','set.trackNew':'Сказки','set.trackPlay':'Задачи','nav.trainer':'Тренажёр',
- 'nav.home':'Главная','nav.puzzles':'Задачи','set.pieces':'Фигуры','set.piecesClassic':'Классические','set.piecesTale':'Сказочные','set.pzTheme':'Оформление','set.pzAuto':'Как на устройстве','set.pzDark':'Тёмное','set.pzLight':'Светлое',
+ 'nav.home':'Главная','nav.puzzles':'Задачи','nav.openings':'Дебюты','set.pieces':'Фигуры','set.piecesClassic':'Классические','set.piecesTale':'Сказочные','set.pzTheme':'Оформление','set.pzAuto':'Как на устройстве','set.pzDark':'Тёмное','set.pzLight':'Светлое',
  'par.title':'Кабинет родителя','par.lead':'Откройте кабинет родителя, чтобы сохранять прогресс. В одном кабинете можно вести несколько детей.','par.open':'Открыть кабинет','par.login':'Войти'
 }};

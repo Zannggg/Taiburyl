@@ -27,6 +27,7 @@ const ICO={
  trainer:I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>'),
  home:I('<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
  puzzles:I('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
+ openings:I('<path d="M4 5.5C7 4 10 4 12 6c2-2 5-2 8-.5V19c-3-1.5-6-1.5-8 .5-2-2-5-2-8-.5z"/><path d="M12 6v13.5"/>'),
  tales:I('<path d="M14 4l6 6-9 9H5v-6z"/><path d="M4 20l3-3"/>'),
  tumars:I('<path d="M12 3l9 16H3z"/><path d="M12 9l2 3-2 3-2-3z" fill="currentColor"/>'),
  aldar:I('<path d="M5 12a7 7 0 0 1 14 0"/><path d="M5 12h14v3a7 7 0 0 1-14 0z"/><path d="M12 5V3"/>'),
@@ -792,9 +793,9 @@ function shell(){
   sh.dataset.track=pz?'puzzles':'tales';
   applyPz();
   let sel=SEL[v]||(pz?'trainer':'path');
-  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen&&TBTrainer.screen()!=='home')sel='puzzles';
+  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'||sc==='test'?'trainer':sc==='openings'?'openings':'puzzles';}
   const lockPz=pz&&X.trackLocked();
-  const pzItems=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')]].concat(lockPz?[]:[['play',tr('nav.play')]]);
+  const pzItems=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')],['openings',tr('nav.openings')]].concat(lockPz?[]:[['play',tr('nav.play')]]);
   const items=pz?pzItems
     :[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
   $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
@@ -823,6 +824,7 @@ function navClick(e){
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
   if(k==='puzzles'&&window.TBTrainer){X.setMode('chess');TBTrainer.showThemes();return;}
   if(k==='trainer'&&window.TBTrainer){TBTrainer.home();return;}
+  if(k==='openings'&&window.TBOpenings){X.setMode('chess');TBOpenings.open();return;}
   if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path'&&k!=='trainer')X.setMode('chess');
   X.go(GO[k]);
 }

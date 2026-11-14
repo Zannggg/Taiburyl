@@ -46,7 +46,7 @@ kz:{
     rookEndgame:'Туралы эндшпильде тура белсенді тұруы керек: қарсыластың пешкаларына арт жағынан шабуыл жасайды, өз пешкасын арт жағынан қолдайды'},
   /* P4: главный экран трека (тексты на проверке у владельца) */
   d:{hello:n=>n?`Сәлем, ${n}!`:'Сәлем!',sub:'Бүгін не жаттығамыз?',level:'Деңгей',levelNone:'Тест өтілмеген',solvedAll:'Шешілді',acc:'Дәлдік',streak:'Қатарынан',days:n=>`${n} күн`,
-    tTest:'Талдау',tTestSub:'Деңгейіңді біл',tPz:'Есептер',tPzSub:(n,s,t)=>`${n} тақырып · ${s} / ${t}`,tOp:'Дебюттер',tOpSub:'12 дебют',tPlay:'Ойын',tPlaySub:'Компьютермен ойна',soon:'Жақында',
+    tTest:'Талдау',tTestSub:'Деңгейіңді біл',tPz:'Есептер',tPzSub:(n,s,t)=>`${n} тақырып · ${s} / ${t}`,tOp:'Дебюттер',tOpSub:o=>`${o.n} дебют · ${o.learned} үйренілді`,tPlay:'Ойын',tPlaySub:'Компьютермен ойна',soon:'Жақында',
     rec:'Ұсынылады',recWeak:p=>`Дәлдік ${p}%`,recNew:'Әлі шешілмеген',start:'Бастау',prog:'Тақырыптар бойынша',progRow:(s,p)=>`${s} шешілді · ${p}%`,progAll:'Барлық тақырыптар',
     progHint:'Дәлдік — қатесіз және көмексіз шешілген есептердің үлесі',newT:'Деңгейіңді біл',newText:'Қысқа тест сенің деңгейіңді анықтап, қай тақырыптан бастау керегін көрсетеді.',
     newMeta:'12 есеп · 10 минут',newBtn:'Тестті бастау',newOr:'немесе бірден есептерге көш'}
@@ -79,7 +79,7 @@ ru:{
     pawnEndgame:'В пешечном эндшпиле король сильная фигура: веди его к пешкам и проводи свою пешку до превращения',
     rookEndgame:'В ладейном эндшпиле ладья должна быть активной: на чужие пешки нападает сзади, свою пешку поддерживает сзади'},
   d:{hello:n=>n?`Привет, ${n}!`:'Привет!',sub:'Что тренируем сегодня?',level:'Уровень',levelNone:'Тест не пройден',solvedAll:'Решено',acc:'Точность',streak:'Подряд',days:n=>`${n} дн.`,
-    tTest:'Анализ',tTestSub:'Узнай свой уровень',tPz:'Задачи',tPzSub:(n,s,t)=>`${n} тем · ${s} / ${t}`,tOp:'Дебюты',tOpSub:'12 дебютов',tPlay:'Игра',tPlaySub:'Сыграй с компьютером',soon:'Скоро',
+    tTest:'Анализ',tTestSub:'Узнай свой уровень',tPz:'Задачи',tPzSub:(n,s,t)=>`${n} тем · ${s} / ${t}`,tOp:'Дебюты',tOpSub:o=>`${o.n} дебютов · ${o.learned} выучено`,tPlay:'Игра',tPlaySub:'Сыграй с компьютером',soon:'Скоро',
     rec:'Рекомендовано тебе',recWeak:p=>`Точность ${p}%`,recNew:'Ещё не решал',start:'Начать',prog:'По темам',progRow:(s,p)=>`решено ${s} · ${p}%`,progAll:'Все темы',
     progHint:'Точность — доля задач, решённых без ошибок и подсказок',newT:'Узнай свой уровень',newText:'Короткий тест определит твой уровень и подскажет, с каких тем начать.',
     newMeta:'12 задач · 10 минут',newBtn:'Начать тест',newOr:'или сразу перейди к задачам'}
@@ -89,7 +89,7 @@ let A=null;                         /* мост из app.js */
 let done={};                        /* решённые: ключ набора → { id: звёзды } */
 let index=null,indexErr=false,indexBusy=false;   /* puzzles/index.json: число задач в наборах */
 const sets={};                      /* загруженные наборы: ключ → [[id, fen, moves, rating], …] */
-let screen='home',S=null,extra=null; /* screen: home (дашборд) | themes (темы) | solve. extra — надстройка (домашние задания): { homeTop():html, wire(event), onResult(info), who():имя } */
+let screen='home',S=null,extra=null;const custom={}; /* screen: home (дашборд) | themes (темы) | solve. extra — надстройка (домашние задания): { homeTop():html, wire(event), onResult(info), who():имя } */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tx=()=>TX[A.lang()==='ru'?'ru':'kz'];
@@ -139,6 +139,7 @@ function render(){
   if(!A)return;
   if(screen==='solve'&&S)return renderSolve();
   if(screen==='themes')return renderThemes();
+  if(custom[screen])return custom[screen]();
   screen='home';renderHome();
 }
 /* статистика темы по всем трём уровням: решено, из них «чисто» (3 звезды = без ошибок и подсказок), всего задач */
@@ -171,7 +172,7 @@ function renderHome(){
     <div class="pz-stats">${stat(D.level,'—',D.levelNone,'pz-lvl')}${stat(D.solvedAll,String(tot.n),index?`/ ${tot.m}`:'')}${stat(D.acc,accAll==null?'—':accAll+'%','')}${stat(D.streak,D.days(streak),'',streak?'pz-fire':'')}</div>
     ${extra&&extra.homeTop?`<div class="pz-hw">${extra.homeTop()}</div>`:''}
     ${indexErr?`<div class="msg pt-err">${esc(T.loadErr)} <button type="button" class="btn btn-sm" id="ptRetry">${esc(T.retry)}</button></div>`:''}
-    <div class="pz-tiles">${tile('test','test',D.tTest,D.tTestSub,true)}${tile('puzzles','puzzles',D.tPz,D.tPzSub(THEMES.length,tot.n,tot.m||'…'))}${tile('openings','openings',D.tOp,D.tOpSub,true)}${locked?'':tile('play','play',D.tPlay,D.tPlaySub)}</div>
+    <div class="pz-tiles">${tile('test','test',D.tTest,D.tTestSub,true)}${tile('puzzles','puzzles',D.tPz,D.tPzSub(THEMES.length,tot.n,tot.m||'…'))}${tile('openings','openings',D.tOp,D.tOpSub(window.TBOpenings?TBOpenings.stats():{n:12,learned:0}))}${locked?'':tile('play','play',D.tPlay,D.tPlaySub)}</div>
     ${fresh?`<section class="pz-card pz-new"><div><h2>${esc(D.newT)}</h2><p>${esc(D.newText)}</p><small>${esc(D.newMeta)}</small></div>
        <div class="pz-newb"><button type="button" class="pz-btn" data-tile="test" aria-disabled="true">${esc(D.newBtn)} · ${esc(D.soon)}</button><button type="button" class="pz-lnk" data-tile="puzzles">${esc(D.newOr)} →</button></div></section>`
     :`<div class="pz-cols"><section class="pz-card pz-rec"><h2>${esc(D.rec)}</h2><div class="pz-recs">${recs.map(r=>`<div class="pz-ri"><b>${esc(T.th[r.s.th])}</b><span class="pz-rl">${esc(T.level(parseKey(r.key).level))}</span>
@@ -182,7 +183,7 @@ function renderHome(){
   root.querySelector('.pz-dash').onclick=e=>{
     if(e.target.closest('#ptRetry')){loadIndex();return;}
     const t=e.target.closest('[data-tile]');
-    if(t){if(t.getAttribute('aria-disabled')==='true')return;const k=t.dataset.tile;if(k==='puzzles')showThemes();else if(k==='play')A.go('play');return;}
+    if(t){if(t.getAttribute('aria-disabled')==='true')return;const k=t.dataset.tile;if(k==='puzzles')showThemes();else if(k==='play')A.go('play');else if(k==='openings'&&window.TBOpenings)TBOpenings.open();return;}
     const b=e.target.closest('[data-set]');if(b){openSet(b.dataset.set);return;}
     if(extra&&extra.wire)extra.wire(e);
   };
@@ -215,8 +216,10 @@ function renderThemes(){
 
 /* ================= решение задачи ================= */
 /* opt: { ids:[…] — только эти задачи набора (домашнее задание), back:fn, tag:строка } */
+/* opt.list — свой список задач (дебют, тест): тогда key — просто метка, opt.title — заголовок, opt.store — где хранить звёзды
+   ({get(id)→звёзды|0, set(id,звёзды)}), opt.test — режим теста (без подсказок, одна попытка, opt.onResult/opt.next), opt.nav — пункт меню */
 function openSet(key,opt){
-  const k=parseKey(key);if(!k)return;
+  const k=opt&&opt.list?{key,theme:opt.theme||'',level:opt.level||0}:parseKey(key);if(!k)return;
   A.sfCancel();
   const from=screen==='solve'?(S&&S.from)||'themes':screen;
   S={from,key:k.key,theme:k.theme,level:k.level,opt:opt||null,list:null,err:false,i:0,tok:0};
@@ -245,6 +248,7 @@ function renderSolve(){
     return;
   }
   if(s.list){if(s.g){fill();draw();}else start(s.i);return;}
+  if(s.opt&&s.opt.list){s.list=s.opt.list;start(s.opt.test?0:firstOpen(0));return;}
   fillWait();
   loadSet(s.key).then(list=>{
     if(S!==s)return;
@@ -261,7 +265,7 @@ function fillWait(){
   wireCommon();
   if($('ptRetry2'))$('ptRetry2').onclick=()=>{S.err=false;renderSolve();};
 }
-const backBtn=()=>`<div class="head"><button type="button" class="btn btn-sm" id="ptBack">← ${esc(S&&S.from==='home'?tx().toHome:tx().toThemes)}</button></div>`;
+const backBtn=()=>`<div class="head"><button type="button" class="btn btn-sm" id="ptBack">← ${esc(S&&S.opt&&S.opt.backText?S.opt.backText:S&&S.from==='home'?tx().toHome:tx().toThemes)}</button></div>`;
 function wireCommon(){if($('ptBack'))$('ptBack').onclick=toHome;}
 function toHome(){
   if(S&&S.g&&S.phase!=='done')report(false);
@@ -270,7 +274,7 @@ function toHome(){
   screen=S&&S.from==='home'?'home':'themes';S=null;
   if(back)back();else A.go('ptrain');
 }
-const isSolved=id=>!!(done[S.key]&&done[S.key][id]);
+const isSolved=id=>S.opt&&S.opt.store?S.opt.store.get(id)>0:!!(done[S.key]&&done[S.key][id]);
 function firstOpen(from){
   const n=S.list.length;
   for(let j=0;j<n;j++){const i=(from+j)%n;if(!isSolved(S.list[i][0]))return i;}
@@ -292,7 +296,7 @@ function start(i){
   s.i=i;s.tok++;
   s.g=new window.Chess(p[1]);s.moves=p[2].split(' ');
   s.me=s.g.turn()==='w'?'b':'w';s.flip=s.me==='b';
-  s.idx=0;s.sel=null;s.last=null;s.hint=0;s.hintsUsed=0;s.errors=0;s.reported=false;s.dim=null;s.show=null;s.back=null;
+  s.idx=0;s.sel=null;s.last=null;s.hint=0;s.hintsUsed=0;s.errors=0;s.reported=false;s.resulted=false;s.dim=null;s.show=null;s.back=null;
   s.phase='intro';s.msg='';s.why='';s.t0=Date.now();
   fill();draw();
   const tok=s.tok;
@@ -367,22 +371,26 @@ function fill(){
   const n=s.list.length,dn=s.list.filter(z=>isSolved(z[0])).length,mate=MATES.includes(s.theme);
   const all=s.phase==='done'&&allSolved();
   let btns='';
-  if(s.phase==='play'||s.phase==='intro'||s.phase==='opp'){
+  const test=s.opt&&s.opt.test;
+  if(test){
+    btns=s.phase==='wrong'||s.phase==='done'?`<button type="button" class="btn btn-red btn-sm" id="ptTNext">${esc(s.opt.nextText||T.next)} →</button>`:'';
+  }else if(s.phase==='play'||s.phase==='intro'||s.phase==='opp'){
     const lbl=s.hint===0?`${A.IC_BULB} ${esc(T.hint)}`:s.hint===1?esc(T.hint2):esc(T.hint3);
     btns=`<button type="button" class="btn btn-sm btn-gold" id="ptHint" data-step="${s.hint+1}"${s.phase!=='play'||s.hint>=3?' disabled':''}>${lbl}</button>
       <button type="button" class="btn btn-sm" id="ptNext">${esc(T.next)} →</button>`;
   }else if(s.phase==='wrong'){
     btns=`<button type="button" class="btn btn-red btn-sm" id="ptAgain">↺ ${esc(T.tryAgain)}</button>`;
   }else if(all){
-    btns=`${s.level<3&&!(s.opt&&s.opt.ids)?`<button type="button" class="btn btn-red btn-sm" id="ptLevel">${esc(T.nextLevel)} →</button>`:''}<button type="button" class="btn btn-sm" id="ptHome">${esc(T.toThemes)}</button>`;
+    btns=`${s.level<3&&!(s.opt&&(s.opt.ids||s.opt.list))?`<button type="button" class="btn btn-red btn-sm" id="ptLevel">${esc(T.nextLevel)} →</button>`:''}<button type="button" class="btn btn-sm" id="ptHome">${esc(T.toThemes)}</button>`;
   }else{
     btns=`<button type="button" class="btn btn-red btn-sm" id="ptNext">${esc(T.next)} →</button>`;
   }
-  p.innerHTML=`${backBtn()}<h1>${esc(T.th[s.theme])}</h1>
-   <div class="row pt-chips"><span class="chip">${esc(T.level(s.level))}</span><span class="chip" id="ptNo">${s.i+1}/${n}</span><span class="chip" id="ptCount">${esc(T.solved(dn,n))}</span>${s.opt&&s.opt.tag?`<span class="chip pt-hwchip">${esc(s.opt.tag)}</span>`:''}</div>
+  const own=s.opt&&s.opt.list;
+  p.innerHTML=`${test?'':backBtn()}${s.opt&&s.opt.top?s.opt.top(s):''}<h1>${esc(own?s.opt.title:T.th[s.theme])}</h1>
+   ${s.opt&&s.opt.chips?s.opt.chips(s):`<div class="row pt-chips">${own?'':`<span class="chip">${esc(T.level(s.level))}</span>`}<span class="chip" id="ptNo">${s.i+1}/${n}</span><span class="chip" id="ptCount">${esc(T.solved(dn,n))}</span>${s.opt&&s.opt.tag?`<span class="chip pt-hwchip">${esc(s.opt.tag)}</span>`:''}</div>`}
    <p class="lead pt-goal"><b id="ptSide">${esc(s.me==='w'?T.youW:T.youB)}</b>. ${esc(mate?T.th[s.theme]:T.goal)}</p>
    <div class="msg pt-msg${s.phase==='wrong'?' bad':s.phase==='done'?' good':''}" id="msg">${esc(s.msg)}</div>
-   ${s.why?`<p class="lead pt-why" id="ptWhy">${esc(s.why)}</p>`:''}
+   ${s.why&&!test?`<p class="lead pt-why" id="ptWhy">${esc(s.why)}</p>`:''}
    ${all?`<p class="lead pt-all" id="ptAll"><b>${esc(s.opt&&s.opt.doneText||T.setDone)}</b></p>`:''}
    <div class="row pt-btns">${btns}</div>
    ${s.hintsUsed?`<p class="note pt-hn" id="ptHints">${esc(T.hintsUsed(s.hintsUsed))}</p>`:''}
@@ -393,6 +401,8 @@ function fill(){
   if($('ptAgain'))$('ptAgain').onclick=again;
   if($('ptHome'))$('ptHome').onclick=toHome;
   if($('ptLevel'))$('ptLevel').onclick=()=>openSet(s.theme+'-'+(s.level+1));
+  if($('ptTNext'))$('ptTNext').onclick=()=>{if(s.opt.next)s.opt.next();};
+  if(s.opt&&s.opt.wire)s.opt.wire(p,s);
   if(extra&&extra.wireBar)extra.wireBar(p,s);
 }
 function hint(){
@@ -440,7 +450,8 @@ function move(from,to){
   }
   if(s.g.isCheckmate()){solved(true,mv);return;}   /* другой ход, но тоже мат — засчитываем */
   /* ошибка: объяснение по теме и ответ соперника (один ход Stockfish) */
-  s.errors++;s.phase='wrong';s.back=before;s.msg=T.wrong;s.why=T.why[s.theme]||'';
+  s.errors++;s.phase='wrong';s.back=before;s.msg=s.opt&&s.opt.wrongText?s.opt.wrongText(s):T.wrong;s.why=T.why[s.theme]||'';
+  if(s.opt&&s.opt.onResult&&!s.resulted){s.resulted=true;s.opt.onResult({id:s.list[s.i][0],solved:false,errors:s.errors,hints:s.hintsUsed,rating:s.list[s.i][3]});}
   fill();slide(mv);
   if(s.g.isGameOver())return;
   const tok=++s.tok,t0=Date.now();
@@ -458,7 +469,8 @@ function solved(alt,mv){
   const s=S,T=tx(),id=s.list[s.i][0];
   const stars=s.errors===0&&s.hintsUsed===0?3:(s.errors<=1&&s.hintsUsed<=1?2:1);
   const first=!isSolved(id);
-  const d=done[s.key]=done[s.key]||{};d[id]=Math.max(d[id]||0,stars);save();
+  if(s.opt&&s.opt.store)s.opt.store.set(id,stars);else{const d=done[s.key]=done[s.key]||{};d[id]=Math.max(d[id]||0,stars);save();}
+  if(s.opt&&s.opt.onResult&&!s.resulted){s.resulted=true;s.opt.onResult({id,solved:true,errors:s.errors,hints:s.hintsUsed,rating:s.list[s.i][3]});}
   s.phase='done';s.msg=alt?T.altMate:T.done;s.why='';
   A.fx('ok');if(first)A.onSolve();
   report(true);
@@ -471,7 +483,11 @@ function init(bridge){
   load();
 }
 window.TBTrainer={init,render,records,guestRecords,addRecord,open:openSet,home(){S=null;screen='home';A.go('ptrain');},
-  setExtra(x){extra=x||null;},refresh(){if(visible()){if(screen!=='solve')render();else fill();}},showThemes,screen:()=>screen,
+  setExtra(x){extra=x||null;},refresh(){if(visible()){if(screen!=='solve')render();else fill();}},showThemes,screen:()=>screen==='solve'&&S&&S.opt&&S.opt.nav?S.opt.nav:screen,
+  /* свои экраны трека (дебюты, тест) рисуются в #app, пока view = ptrain */
+  show(name,fn){S=null;screen=name;custom[name]=fn;A.go('ptrain');},
+  replaceTest(list,opt){A.sfCancel();S=null;screen='solve';openSet('test',Object.assign({},opt,{list}));},
+  bridge:()=>A,
   themes:()=>THEMES.slice(),sections:()=>SECTIONS.map(s=>[s[0],s[1].slice()]),themeName:th=>tx().th[th]||th,levelName:n=>tx().level(n),text:k=>tx()[k],
   loadSet,parseKey,solvedIn,solvedIds:key=>Object.assign({},done[key]||{}),goto(i){if(S&&S.list&&S.list[i])start(i);},
   debug:()=>S?{key:S.key,i:S.i,id:S.list&&S.list[S.i]&&S.list[S.i][0],phase:S.phase,idx:S.idx,moves:S.moves,me:S.me,flip:S.flip,fen:S.g&&S.g.fen(),hint:S.hint,errors:S.errors,hintsUsed:S.hintsUsed,n:S.list?S.list.length:0}:null};
