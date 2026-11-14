@@ -4510,7 +4510,7 @@ const TBAPP={
 };
 if(window.TBTrainer)window.TBTrainer.init({C,TB,RM,LS,RELOAD,PNAME,IC_BULB,t,lang:()=>L,view:()=>view,hints:()=>hints,
   boardSVG,pieceArt,enableDrag,setFlip,sq,dndRing,sfBest,sfCancel,toast:m=>toast(m),
-  fx:k=>TBR.fx(k),onSolve(){touchStreak();TBR.onSolve();},
+  fx:k=>TBR.fx(k),onSolve(){touchStreak();TBR.onSolve();},streak:()=>streakShown(),trackLocked:()=>!!trackForced,
   later(f,ms){const id=setTimeout(f,ms);timers.push(id);return id;},
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});}});
 if(window.TBAuth)window.TBAuth.init(TBAPP);

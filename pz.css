@@ -1,0 +1,208 @@
+/* Тайбурыл: трек «Ойнай аламын / Я уже играю» — взрослый стиль «шахматной академии» (P4).
+   Все правила только под html.trk-pz (redesign.js → applyPz): трек сказок этот файл не затрагивает.
+   Две темы: html[data-pz="light"] — светлая нейтральная, html[data-pz="dark"] — графитовая. Акцент — красный бренда. */
+
+html.trk-pz{
+  --pz-bg:#F4F3F0;--pz-card:#FFFFFF;--pz-head:#FFFFFF;--pz-line:#E2E0DB;--pz-line2:#D3D0C9;--pz-text:#1B1C1F;--pz-mute:#676A70;
+  --pz-acc:#B93A2B;--pz-acc-h:#A13224;--pz-acc-t:#B93A2B;--pz-acc-bg:rgba(185,58,43,.08);--pz-ok:#3C8A49;--pz-gold:#A87A1E;--pz-track:#ECEAE5;
+  --pz-orn:rgba(185,58,43,.55);--pz-shadow:0 10px 30px rgba(20,22,26,.14);
+  --pz-font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  /* шрифты сказочного трека подменяются системным гротеском во всём треке */
+  --body:var(--pz-font);--display:var(--pz-font);
+  color-scheme:light;
+}
+html.trk-pz[data-pz="dark"]{
+  --pz-bg:#15171B;--pz-card:#1E2126;--pz-head:#1A1C21;--pz-line:#2C3036;--pz-line2:#3A3F46;--pz-text:#ECEAE5;--pz-mute:#9A9EA6;
+  --pz-acc:#B93A2B;--pz-acc-h:#CC4535;--pz-acc-t:#E0604F;--pz-acc-bg:rgba(224,96,79,.12);--pz-ok:#5FA86A;--pz-gold:#D8B45A;--pz-track:#2A2E34;
+  --pz-orn:rgba(224,96,79,.5);--pz-shadow:0 12px 32px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+html.trk-pz,html.trk-pz body,html.trk-pz .shell{background:var(--pz-bg);color:var(--pz-text)}
+html.trk-pz body{font-family:var(--pz-font)}
+html.trk-pz .pz-page,html.trk-pz .pz-page *{font-variant-numeric:tabular-nums}
+
+/* ---------- полоска орнамента (қошқар мүйіз), только в шапке и на карточке отчёта ---------- */
+html.trk-pz .pz-orn,html.trk-pz .mtop::after,html.trk-pz .snav::after{
+  content:"";display:block;height:6px;background:var(--pz-orn);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 6'%3E%3Cpath d='M0 5h6c0-3 4-4 5-1.6.6 1.4-1.4 2-1.8.6M32 5h-6c0-3-4-4-5-1.6-.6 1.4 1.4 2 1.8.6M14 5h4' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/32px 6px repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 6'%3E%3Cpath d='M0 5h6c0-3 4-4 5-1.6.6 1.4-1.4 2-1.8.6M32 5h-6c0-3-4-4-5-1.6-.6 1.4 1.4 2 1.8.6M14 5h4' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/32px 6px repeat-x;
+}
+
+/* ---------- телефон: шапка и нижнее меню ---------- */
+html.trk-pz .mtop{background:var(--pz-head);color:var(--pz-text);border-bottom:1px solid var(--pz-line);height:56px}
+html.trk-pz .mtop::after{position:absolute;left:0;right:0;bottom:-7px;pointer-events:none}
+html.trk-pz .mbrand{color:var(--pz-text)}
+html.trk-pz .mbrand b{font:700 1.05rem var(--pz-font);letter-spacing:.01em}
+html.trk-pz .mbrand .ico{width:32px;height:32px;border:1px solid var(--pz-line2);background:#FBF3E0;border-radius:50%;box-shadow:none}
+html.trk-pz .mtop .streak{color:var(--pz-gold)}
+html.trk-pz .rnd{width:40px;height:40px;border-radius:6px;border:1px solid var(--pz-line2);background:transparent;color:var(--pz-text)}
+html.trk-pz .rnd:hover{background:var(--pz-acc-bg)}
+html.trk-pz .rnd svg{width:20px;height:20px}
+html.trk-pz .bnav{background:var(--pz-head);border-top:1px solid var(--pz-line)}
+html.trk-pz .bnav button{color:var(--pz-mute);font:600 .72rem var(--pz-font)}
+html.trk-pz .bnav button[aria-current="true"]{color:var(--pz-acc-t);background:none;box-shadow:inset 0 2px 0 var(--pz-acc)}
+html.trk-pz .who-chip{background:transparent;border:1px solid var(--pz-line2);color:var(--pz-text);border-radius:6px;font-weight:600}
+html.trk-pz .foot{color:var(--pz-mute);max-width:1200px;width:100%;margin-left:auto;margin-right:auto}
+html.trk-pz .foot a{color:var(--pz-mute)}
+
+/* ---------- компьютер: верхняя панель вместо боковой ---------- */
+@media (min-width:760px){
+  html.trk-pz .shell{flex-direction:column}
+  html.trk-pz .snav{flex-direction:row;align-items:center;position:sticky;top:0;z-index:30;height:60px;flex:none;width:auto;padding:0 24px;gap:28px;
+    background:var(--pz-head);background-image:none;color:var(--pz-text);border-bottom:1px solid var(--pz-line)}
+  html.trk-pz .snav::after{position:absolute;left:0;right:0;bottom:-7px;pointer-events:none}
+  html.trk-pz .snav .brand{color:var(--pz-text);padding:0;min-height:44px;gap:10px;flex:none}
+  html.trk-pz .snav .brand .ico{width:32px;height:32px;border:1px solid var(--pz-line2);background:#FBF3E0;padding:2px}
+  html.trk-pz .snav .brand b{font:700 1.15rem var(--pz-font);letter-spacing:.01em}
+  html.trk-pz .snav-orn{display:none}
+  html.trk-pz .snav .nav{flex-direction:row;gap:2px;height:100%;align-items:stretch}
+  html.trk-pz .snav .nav button{width:auto;min-height:0;height:100%;border-radius:0;padding:0 14px;gap:8px;color:var(--pz-mute);font:600 .95rem var(--pz-font)}
+  html.trk-pz .snav .nav button svg{width:18px;height:18px}
+  html.trk-pz .snav .nav button:hover{background:none;color:var(--pz-text)}
+  html.trk-pz .snav .nav button[aria-current="true"]{background:none;color:var(--pz-text);box-shadow:inset 0 -2px 0 var(--pz-acc)}
+  html.trk-pz .snav-foot{margin:0 0 0 auto;flex-direction:row;align-items:center;gap:10px}
+  html.trk-pz .snav .adult-btn{min-height:40px;border:1px solid var(--pz-line2);border-radius:6px;color:var(--pz-text);font:600 .9rem var(--pz-font);padding:0 12px}
+  html.trk-pz .snav .adult-btn::before{filter:none;opacity:.8;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888C93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4.5 21a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E");width:18px;height:18px}
+  html.trk-pz .snav .who-chip{width:auto;max-width:200px}
+  html.trk-pz .lgs{border:1px solid var(--pz-line2);border-radius:6px;align-self:center}
+  html.trk-pz .lgs button{color:var(--pz-mute);min-height:38px;min-width:42px;font:600 .88rem var(--pz-font)}
+  html.trk-pz .lgs button[aria-pressed="true"]{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
+  html.trk-pz .snav-btns{gap:6px}
+  html.trk-pz .stage{padding:28px 24px 16px}
+  html.trk-pz .sndp{top:70px;right:24px}
+}
+@media (min-width:760px) and (max-width:1099px){
+  html.trk-pz .snav{gap:14px;padding:0 16px}
+  html.trk-pz .snav .brand b{display:none}
+  html.trk-pz .snav .nav button{padding:0 10px}
+}
+
+/* ---------- страница ---------- */
+html.trk-pz .stage>.book,html.trk-pz .shell[data-view="page"] .book{background:transparent;border:0;box-shadow:none;border-radius:0;max-width:1200px}
+html.trk-pz[data-view="ptrain"] .stage>.book{max-width:1200px}
+html.trk-pz .shell[data-view] .book h1,html.trk-pz .book h2,html.trk-pz .book h3{color:var(--pz-text);font-family:var(--pz-font)}
+html.trk-pz .pz-page{display:flex;flex-direction:column;gap:24px;padding:0}
+
+/* кнопки трека */
+html.trk-pz .pz-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:4px;background:var(--pz-acc);color:#fff;font:600 .98rem var(--pz-font);cursor:pointer;white-space:nowrap}
+html.trk-pz .pz-btn:hover{background:var(--pz-acc-h)}
+html.trk-pz .pz-btn[aria-disabled="true"]{background:var(--pz-track);color:var(--pz-mute);cursor:default}
+html.trk-pz .pz-btn-s{min-height:38px;padding:0 16px;font-size:.9rem}
+html.trk-pz .pz-lnk{border:0;background:none;padding:10px 0;color:var(--pz-acc-t);font:600 .95rem var(--pz-font);cursor:pointer;text-align:left}
+html.trk-pz .pz-lnk:hover{text-decoration:underline;text-underline-offset:3px}
+html.trk-pz .pz-btn:focus-visible,html.trk-pz .pz-lnk:focus-visible,html.trk-pz .pz-tile:focus-visible,html.trk-pz .pz-pr button:focus-visible{outline:2px solid var(--pz-acc-t);outline-offset:2px}
+
+/* карточки */
+html.trk-pz .pz-card{background:var(--pz-card);border:1px solid var(--pz-line);border-radius:6px;padding:20px 22px}
+html.trk-pz .pz-card h2{margin:0 0 14px;font:700 .8rem var(--pz-font);letter-spacing:.08em;text-transform:uppercase;color:var(--pz-mute)}
+
+/* ---------- дашборд ---------- */
+html.trk-pz .pz-hello h1{margin:0;font:700 clamp(1.5rem,2.4vw,2rem)/1.2 var(--pz-font);letter-spacing:-.01em}
+html.trk-pz .pz-hello p{margin:4px 0 0;color:var(--pz-mute);font-size:1rem}
+
+html.trk-pz .pz-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--pz-line);border-radius:6px;background:var(--pz-card)}
+html.trk-pz .pz-stat{padding:16px 22px;display:flex;flex-direction:column;gap:2px;min-width:0}
+html.trk-pz .pz-stat+.pz-stat{border-left:1px solid var(--pz-line)}
+html.trk-pz .pz-sl{font:600 .76rem var(--pz-font);letter-spacing:.08em;text-transform:uppercase;color:var(--pz-mute)}
+html.trk-pz .pz-sv{font:700 2.4rem/1.1 var(--pz-font);letter-spacing:-.02em}
+html.trk-pz .pz-stat small{color:var(--pz-mute);font-size:.85rem}
+html.trk-pz .pz-lvl .pz-sv{color:var(--pz-mute)}
+html.trk-pz .pz-fire .pz-sv{color:var(--pz-gold)}
+
+html.trk-pz .pz-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+html.trk-pz .pz-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:148px;padding:20px 22px;border:1px solid var(--pz-line);border-radius:6px;
+  background:var(--pz-card);color:var(--pz-text);text-align:left;cursor:pointer;font-family:var(--pz-font);transition:border-color .15s,transform .15s}
+html.trk-pz .pz-tile svg{width:28px;height:28px;color:var(--pz-acc-t);margin-bottom:auto}
+html.trk-pz .pz-tile b{font:700 1.25rem var(--pz-font);margin-top:14px}
+html.trk-pz .pz-tile small{color:var(--pz-mute);font-size:.9rem}
+html.trk-pz .pz-tile:hover{border-color:var(--pz-acc-t)}
+html.trk-pz .pz-tile[aria-disabled="true"]{cursor:default}
+html.trk-pz .pz-tile[aria-disabled="true"]:hover{border-color:var(--pz-line)}
+html.trk-pz .pz-tile[aria-disabled="true"] svg{color:var(--pz-mute)}
+html.trk-pz .pz-soon{position:absolute;top:18px;right:18px;font:600 .72rem var(--pz-font);letter-spacing:.06em;text-transform:uppercase;color:var(--pz-mute);border:1px solid var(--pz-line2);border-radius:3px;padding:3px 7px}
+
+html.trk-pz .pz-cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+html.trk-pz .pz-recs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+html.trk-pz .pz-ri{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--pz-line);border-radius:4px;min-width:0}
+html.trk-pz .pz-ri b{font:700 1.02rem/1.25 var(--pz-font)}
+html.trk-pz .pz-rl{font-size:.88rem;color:var(--pz-mute)}
+html.trk-pz .pz-ri small{font:700 .9rem var(--pz-font);color:var(--pz-acc-t);margin-bottom:12px}
+html.trk-pz .pz-ri .pz-btn{margin-top:auto;align-self:flex-start}
+
+html.trk-pz .pz-prog ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+html.trk-pz .pz-pr button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "b b";gap:6px 12px;padding:10px 0;border:0;border-bottom:1px solid var(--pz-line);background:none;color:var(--pz-text);cursor:pointer;text-align:left;font-family:var(--pz-font)}
+html.trk-pz .pz-pr:last-child button{border-bottom:0}
+html.trk-pz .pz-prn{grid-area:n;font-weight:600;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.trk-pz .pz-prv{grid-area:v;color:var(--pz-mute);font-size:.88rem;white-space:nowrap}
+html.trk-pz .pz-bar{grid-area:b;height:6px;border-radius:3px;background:var(--pz-track);overflow:hidden}
+html.trk-pz .pz-bar i{display:block;height:100%;background:var(--pz-acc-t);border-radius:3px}
+html.trk-pz .pz-note{margin:12px 0 0;color:var(--pz-mute);font-size:.82rem}
+
+html.trk-pz .pz-new{display:flex;align-items:center;justify-content:space-between;gap:24px;border-left:3px solid var(--pz-acc)}
+html.trk-pz .pz-new h2{font:700 1.35rem var(--pz-font);text-transform:none;letter-spacing:0;color:var(--pz-text);margin:0 0 6px}
+html.trk-pz .pz-new p{margin:0 0 6px;color:var(--pz-text);max-width:60ch}
+html.trk-pz .pz-new small{color:var(--pz-mute);font-weight:600}
+html.trk-pz .pz-newb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex:none}
+
+/* домашнее задание (space.js → .pt-hw) на дашборде */
+html.trk-pz .pz-hw{display:flex;flex-direction:column;gap:12px}
+html.trk-pz .pz-hw .pt-hw{background:var(--pz-card);border:1px solid var(--pz-line);border-left:3px solid var(--pz-acc);border-radius:6px;box-shadow:none;padding:16px 20px;color:var(--pz-text)}
+html.trk-pz .pz-hw .pt-hw .chip{background:var(--pz-acc-bg);color:var(--pz-acc-t);border-radius:3px;letter-spacing:.04em}
+html.trk-pz .pz-hw .btn-red{background:var(--pz-acc);color:#fff;border:0;box-shadow:none;border-radius:4px;font-weight:600}
+
+/* ---------- экран тем (trainer.js → .pt-home) ---------- */
+html.trk-pz .pt-home{padding:0;gap:28px}
+html.trk-pz .pt-home h1{font:700 clamp(1.5rem,2.4vw,2rem) var(--pz-font)}
+html.trk-pz .pt-sec h2{font:700 .8rem var(--pz-font);letter-spacing:.08em;text-transform:uppercase;color:var(--pz-mute)}
+html.trk-pz .pt-grid{gap:12px}
+html.trk-pz .pt-card{background:var(--pz-card);border:1px solid var(--pz-line);border-radius:6px;box-shadow:none;padding:16px}
+html.trk-pz .pt-ch b{font:600 1.02rem var(--pz-font)}
+html.trk-pz .pt-ch small,html.trk-pz .pt-lvb small{color:var(--pz-mute);font-weight:500}
+html.trk-pz .pt-lvb{border:1px solid var(--pz-line2);border-radius:4px;background:transparent;color:var(--pz-text);font:600 .86rem var(--pz-font);min-height:48px}
+html.trk-pz .pt-lvb:hover{background:var(--pz-acc-bg);border-color:var(--pz-acc-t)}
+html.trk-pz .pt-lvb.full{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-acc-t)}
+
+/* ---------- общие элементы внутри трека ---------- */
+html.trk-pz .btn{border:1px solid var(--pz-line2);border-radius:4px;background:var(--pz-card);color:var(--pz-text);box-shadow:none;font:600 .95rem var(--pz-font)}
+html.trk-pz .btn:active{transform:none;box-shadow:none}
+html.trk-pz .btn-red,html.trk-pz .btn-gold{background:var(--pz-acc);border-color:var(--pz-acc);color:#fff;box-shadow:none}
+html.trk-pz .msg{color:var(--pz-text);font-weight:600}
+
+/* настройки */
+html.trk-pz .sndp.card{background:var(--pz-card);color:var(--pz-text);border:1px solid var(--pz-line);border-radius:6px;box-shadow:var(--pz-shadow);padding:4px}
+html.trk-pz .sndp .stitch{border:0;padding:14px 16px}
+html.trk-pz .sndp h2,html.trk-pz .sndp h3{color:var(--pz-text);font:700 1.05rem var(--pz-font)}
+html.trk-pz .sndp .lgb{border:1px solid var(--pz-line2);border-radius:4px}
+html.trk-pz .sndp .lgb button{background:transparent;color:var(--pz-text);font:600 .85rem var(--pz-font);min-height:40px;padding:0 10px}
+html.trk-pz .sndp .lgb button+button{border-left:1px solid var(--pz-line2)}
+html.trk-pz .sndp .lgb button[aria-pressed="true"]{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
+html.trk-pz .sndp .pbtn{border-radius:4px}
+html.trk-pz .sndp .lnk,html.trk-pz .sndp a{color:var(--pz-text)}
+html.trk-pz .sl input[type=range]{accent-color:var(--pz-acc)}
+html.trk-pz .sl-pzth{flex-wrap:wrap}
+
+/* ---------- телефон ---------- */
+@media (max-width:759px){
+  html.trk-pz .stage{padding:0 0 78px}
+  html.trk-pz .stage>.book{width:100%;margin:0;padding:20px 16px 0}
+  html.trk-pz .pz-page{gap:16px}
+  html.trk-pz .pz-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.trk-pz .pz-stat{padding:12px 16px}
+  html.trk-pz .pz-stat:nth-child(3){border-left:0}
+  html.trk-pz .pz-stat:nth-child(n+3){border-top:1px solid var(--pz-line)}
+  html.trk-pz .pz-sv{font-size:1.9rem}
+  html.trk-pz .pz-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  html.trk-pz .pz-tile{min-height:120px;padding:14px}
+  html.trk-pz .pz-tile b{font-size:1.08rem;margin-top:10px}
+  html.trk-pz .pz-tile small{font-size:.82rem}
+  html.trk-pz .pz-soon{top:12px;right:12px;font-size:.66rem;padding:2px 5px}
+  html.trk-pz .pz-cols{grid-template-columns:minmax(0,1fr)}
+  html.trk-pz .pz-card{min-width:0}
+  html.trk-pz .pz-card{padding:16px}
+  html.trk-pz .pz-recs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px;gap:10px}
+  html.trk-pz .pz-ri{flex:0 0 72%;scroll-snap-align:start}
+  html.trk-pz .pz-new{flex-direction:column;align-items:stretch;gap:14px}
+  html.trk-pz .pz-newb .pz-btn{width:100%}
+  html.trk-pz .pt-home{padding:0}
+}
+@media (prefers-reduced-motion:reduce){html.trk-pz .pz-tile{transition:none}}

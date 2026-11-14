@@ -25,6 +25,8 @@ const ICO={
  play:I('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17"/>'),
  tasks:I('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>'),
  trainer:I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>'),
+ home:I('<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+ puzzles:I('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
  tales:I('<path d="M14 4l6 6-9 9H5v-6z"/><path d="M4 20l3-3"/>'),
  tumars:I('<path d="M12 3l9 16H3z"/><path d="M12 9l2 3-2 3-2-3z" fill="currentColor"/>'),
  aldar:I('<path d="M5 12a7 7 0 0 1 14 0"/><path d="M5 12h14v3a7 7 0 0 1-14 0z"/><path d="M12 5V3"/>'),
@@ -691,6 +693,7 @@ function sndPanelHTML(){
   return `<div class="stitch"><div class="sp-h"><h2>${esc(tr('set.title'))}</h2></div>
    <div class="sl lg"><span class="lgl">${esc(tr('snd.lang'))}</span><div class="lgb lgb-big" role="group" aria-label="${esc(tr('snd.lang'))}"><button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div></div>
    ${X.trackLocked()?'':`<div class="sl lg sl-trk"><span class="lgl">${esc(tr('set.track'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.track'))}"><button type="button" data-trk="tales" aria-pressed="${X.track()==='tales'}">${esc(tr('set.trackNew'))}</button><button type="button" data-trk="puzzles" aria-pressed="${X.track()==='puzzles'}">${esc(tr('set.trackPlay'))}</button></div></div>`}
+   ${X.track()==='puzzles'?`<div class="sl lg sl-pzth"><span class="lgl">${esc(tr('set.pzTheme'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.pzTheme'))}">${['auto','dark','light'].map(k=>`<button type="button" data-pzth="${k}" aria-pressed="${pzTheme()===k}">${esc(tr('set.pz'+k[0].toUpperCase()+k.slice(1)))}</button>`).join('')}</div></div>`:''}
    <div class="sp-h sp-sub"><h3>${esc(tr('snd.title'))}</h3><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
    ${sl('m',tr('snd.music'))}${sl('v',tr('snd.voice'),`<small class="sp-soon">${esc(tr('snd.voiceSoon'))}</small>`)}${sl('f',tr('snd.fx'))}
    <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button>
@@ -710,6 +713,7 @@ function ensurePanel(){
       const sp=e.target.closest('[data-space]');if(sp){e.preventDefault();closeSndPanel();if(window.TBSpace)TBSpace.open(sp.dataset.space);return;}
       if(e.target.closest('#spOnOff')){toggleSound();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const lg=e.target.closest('[data-lg]');if(lg){X.setLang(lg.dataset.lg);return;}
+      const pt=e.target.closest('[data-pzth]');if(pt){lset('tb-pzth',pt.dataset.pzth);applyPz();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const tk=e.target.closest('[data-trk]');if(tk){if(tk.dataset.trk!==X.track()){closeSndPanel();X.setTrack(tk.dataset.trk);}return;}
       if(e.target.closest('#spIntro')){closeSndPanel();introReplay=true;X.go('intro');}
     });
@@ -768,27 +772,42 @@ function feedbackLink(i){
   return `<button type="button" class="lnk fb-done" data-fb>${esc(tr('fb.doneLink'))}</button>`;
 }
 
+/* ================= трек «играющих»: взрослый стиль (pz.css) и тема оформления =================
+   html.trk-pz включается только в треке задач (кроме экрана знакомства); data-pz = dark | light.
+   Выбор хранится в tb-pzth: auto (как на устройстве, по умолчанию) | dark | light. */
+const pzTheme=()=>{const v=lget('tb-pzth');return v==='dark'||v==='light'?v:'auto';};
+const sysDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+function applyPz(v){
+  const h=document.documentElement,on=X.track()==='puzzles'&&(v||X.view())!=='intro';
+  h.classList.toggle('trk-pz',on);
+  if(on){const t=pzTheme();h.dataset.pz=t==='auto'?(sysDark()?'dark':'light'):t;}else delete h.dataset.pz;
+}
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(X)applyPz();});
+
 /* ================= оболочка: меню, шапка телефона ================= */
 const SEL={map:'path',lesson:'path',path:'path',play:'play',tasks:'tasks',trials:'tasks',aldar:'tasks',tales:'tales',korkyt:'tales',ktale:'tales',legends:'tales',legend:'tales',
   tumar:'tumars',ptrain:'trainer',amap:'aldar',alesson:'aldar',adult:'adults',group:'adults',parent:'adults',teacher:'adults'};
 const GO={trainer:'ptrain',path:'map',play:'play',tasks:'tasks',tales:'tales',tumars:'tumar',aldar:'amap'};
 /* вызывается ДО отрисовки раздела: оболочка (меню, правая колонка) должна уже иметь итоговый вид, иначе карта измерит чужую ширину */
-function prepare(v){const sh=$('shell');if(!sh)return;sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
+function prepare(v){const sh=$('shell');if(!sh)return;applyPz(v);sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
 function shell(){
   const sh=$('shell');if(!sh)return;
   const v=X.view();
   sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';
   const pz=X.track()==='puzzles';
   sh.dataset.track=pz?'puzzles':'tales';
-  const sel=SEL[v]||(pz?'trainer':'path');
+  applyPz();
+  let sel=SEL[v]||(pz?'trainer':'path');
+  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen&&TBTrainer.screen()!=='home')sel='puzzles';
   const lockPz=pz&&X.trackLocked();
-  const items=pz?(lockPz?[['trainer',tr('nav.trainer')]]:[['trainer',tr('nav.trainer')],['play',tr('nav.play')]])
+  const pzItems=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')]].concat(lockPz?[]:[['play',tr('nav.play')]]);
+  const items=pz?pzItems
     :[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
   $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
   const b4=adults?['adults',tr('nav.adults')]:['tumars',tr('nav.tumars')];
-  const bi=pz?(lockPz?[['trainer',tr('nav.trainer')]]:[['trainer',tr('nav.trainer')],['play',tr('nav.play')]]).concat(adults?[b4]:[])
+  const bi=pz?pzItems.concat(adults?[b4]:[])
     :[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
   $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('bnav').setAttribute('aria-label',tr('aria.menuBottom'));
@@ -808,6 +827,8 @@ function shell(){
 function navClick(e){
   const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;unlock();
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
+  if(k==='puzzles'&&window.TBTrainer){X.setMode('chess');TBTrainer.showThemes();return;}
+  if(k==='trainer'&&window.TBTrainer){TBTrainer.home();return;}
   if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path'&&k!=='trainer')X.setMode('chess');
   X.go(GO[k]);
 }

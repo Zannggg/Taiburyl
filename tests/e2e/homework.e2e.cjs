@@ -20,7 +20,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     const p = await ctx.newPage(); const reqs = [];
     p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message)); p.on('request', (r) => reqs.push(r.url()));
     p.on('console', (m) => { if (m.type() === 'error' && !/cloudflareinsights|ERR_TUNNEL|Failed to load resource/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
-    await p.goto(BASE + '/'); await p.waitForSelector('.mapview, .pt-home');
+    await p.goto(BASE + '/'); await p.waitForSelector('.mapview, .pz-dash');
     return [ctx, p, reqs];
   };
   const gate = async (p) => { await p.waitForSelector('#fbov #fbAns'); const m = (await p.textContent('.fb-sum')).match(/(\d+) × (\d+)/); await p.fill('#fbAns', String(+m[1] * +m[2])); await p.press('#fbAns', 'Enter'); };
@@ -69,9 +69,9 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Алихан"))');
   await d.waitForSelector('.pt-hw');
   assert.equal(await d.locator('.mapview').count(), 0);
-  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'adults'], 'в меню только тренажёр (и вход для взрослых)');
+  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'adults'], 'в меню только тренажёр без игры (и вход для взрослых)');
   await settings(d, true); assert.equal(await d.locator('#sndp [data-trk]').count(), 0, 'трек в настройках не меняется'); await d.click('#sndBtnM');
-  await d.evaluate(() => { location.hash = ''; }); await d.goto(BASE + '/#tasks'); await d.waitForSelector('.pt-home');
+  await d.evaluate(() => { location.hash = ''; }); await d.goto(BASE + '/#tasks'); await d.waitForSelector('.pz-dash');
   assert.equal(await d.locator('.mapview').count(), 0, 'прямая ссылка на задачник ведёт в тренажёр');
   await d.waitForSelector('.pt-hw');
   assert.match(await d.textContent('.pt-hw'), /Тапсырма.*Айыр \(қос шабуыл\), 1-деңгей.*Шешілді: 0\/5/s);

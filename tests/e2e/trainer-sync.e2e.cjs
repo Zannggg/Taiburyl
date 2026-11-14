@@ -28,7 +28,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/cloudflareinsights|ERR_TUNNEL|Failed to load resource/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
-    await p.goto(BASE + '/'); await p.waitForSelector('.pt-home');
+    await p.goto(BASE + '/'); await p.waitForSelector('.pz-dash');
     await p.click('#sndBtnM'); await p.click('#sndp [data-space=join]'); await p.fill('input[name=code]', made.space.join_code); await p.press('input[name=code]', 'Enter');
     await p.waitForSelector('.ax-tile');
     return [ctx, p];
@@ -41,9 +41,9 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   const guest = JSON.stringify({ 'pin-1': { zzzzz: 3 } });
   const [c1, d1] = await device({ 'tb-pt': guest });
   await d1.click('.ax-tile:has(b:text-is("Алихан"))');
-  const ov = await Promise.race([d1.waitForSelector('.ov.sp-ov', { timeout: 4000 }).then(() => true, () => false), d1.waitForSelector('.pt-home', { timeout: 4000 }).then(() => false, () => false)]);
+  const ov = await Promise.race([d1.waitForSelector('.ov.sp-ov', { timeout: 4000 }).then(() => true, () => false), d1.waitForSelector('.pz-dash', { timeout: 4000 }).then(() => false, () => false)]);
   if (ov) await d1.click('.sp-ov [data-x=no]');
-  await d1.waitForSelector('.pt-home');
+  await d1.waitForSelector('.pz-dash'); await d1.click('#bnav [data-v=puzzles]'); await d1.waitForSelector('.pt-home');
   await d1.waitForFunction(() => /^0\/\d+/.test((document.querySelector('.pt-lvb[data-set="pin-1"] small') || {}).textContent || ''));
   ok('ребёнок группы открывает тренажёр с чистым прогрессом (гостевой не подмешан)');
   await d1.click('.pt-lvb[data-set="mateIn1-1"]'); await phase(d1, 'play');
@@ -65,12 +65,12 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
 
   /* ---- устройство 2: тот же ребёнок видит свой прогресс, другой ребёнок — нет ---- */
   const [c2, d2] = await device();
-  await d2.click('.ax-tile:has(b:text-is("Алихан"))'); await d2.waitForSelector('.pt-home');
+  await d2.click('.ax-tile:has(b:text-is("Алихан"))'); await d2.waitForSelector('.pz-dash'); await d2.click('#bnav [data-v=puzzles]'); await d2.waitForSelector('.pt-home');
   await d2.waitForFunction(() => /^1\/\d+/.test((document.querySelector('.pt-lvb[data-set="mateIn1-1"] small') || {}).textContent || ''), null, { timeout: 15000 });
   await d2.click('.pt-lvb[data-set="mateIn1-1"]'); await phase(d2, 'play');
   assert.notEqual((await dbg(d2)).id, z.id, 'открывается следующая нерешённая задача');
   ok('второе устройство: прогресс ребёнка подтянулся с сервера, открыта следующая задача');
-  await d2.click('#whoChip'); await d2.waitForSelector('.ax-tile'); await d2.click('.ax-tile:has(b:text-is("Дана"))'); await d2.waitForSelector('.pt-home');
+  await d2.click('#whoChip'); await d2.waitForSelector('.ax-tile'); await d2.click('.ax-tile:has(b:text-is("Дана"))'); await d2.waitForSelector('.pz-dash'); await d2.click('#bnav [data-v=puzzles]'); await d2.waitForSelector('.pt-home');
   await d2.waitForFunction(() => /^0\/\d+/.test((document.querySelector('.pt-lvb[data-set="mateIn1-1"] small') || {}).textContent || ''));
   ok('у другого ребёнка группы свой прогресс (0)');
   await c2.close();

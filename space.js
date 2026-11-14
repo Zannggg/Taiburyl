@@ -692,7 +692,8 @@ const HW_EXTRA={
     const h=(S.dev.homework||[]).find(x=>x.id===b.dataset.hwgo);if(!h)return;
     window.TBTrainer.open(h.theme+'-'+h.level,{ids:h.puzzle_ids,tag:tx().hwTitle,doneText:tx().hwKidDone});
   },
-  onResult(r){queueAttempt(r);}
+  onResult(r){queueAttempt(r);},
+  who(){return S.child?S.child.nickname:'';}
 };
 window.addEventListener('online',()=>{if(S.ctx){S.ctx.retry=0;flush(S.ctx);}flushAttempts();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.ctx)flush(S.ctx);});
