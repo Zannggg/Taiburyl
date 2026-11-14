@@ -229,7 +229,7 @@ function renderSolve(){
   root.innerHTML=`<div class="spread pt-solve"><div class="scene" id="scene">${A.boardSVG()}</div>
    <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
   const svg=$('scene').querySelector('svg');
-  svg.removeAttribute('data-crop');svg.setAttribute('viewBox','376 14 424 424');   /* на любом экране только доска, во всю высоту */
+  if(!svg.classList.contains('pzb')){svg.removeAttribute('data-crop');svg.setAttribute('viewBox','376 14 424 424');}   /* на любом экране только доска, во всю высоту */
   const hit=(c,r)=>click({target:svg.querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)});
   A.enableDrag(svg,{
     pick:(c,r)=>{

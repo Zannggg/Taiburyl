@@ -1216,8 +1216,12 @@ function cellPiece(inner,key,x,y,cell,shadow,attrs){
   const sh=shadow?`<ellipse cx="${cx}" cy="${by-1}" rx="${Math.min(cell*.36,b.w*s/2)}" ry="${cell*.07}" fill="${shadow==='d'?'#2A1E1A':'#FFF6DC'}" opacity="${shadow==='d'?.18:.75}"/>`:'';
   return `<g class="pcg"${attrs||''}><svg x="${x}" y="${y}" width="${cell}" height="${cell}" viewBox="0 0 ${cell} ${cell}" overflow="hidden" style="overflow:hidden">${sh}<g transform="translate(${cx},${cy}) scale(${s}) translate(${-(b.x+b.w/2)},${-(b.y+b.h/2)})">${inner}</g></svg></g>`;
 }
+/* классические фигуры (cburnett, vendor/cburnett-pieces.js) — только в треке «играющих» и если не выбраны сказочные (tb-pcs) */
+const pieceSet=()=>{try{return localStorage.getItem('tb-pcs')==='tale'?'tale':'classic';}catch(e){return 'classic';}};
+const classicOn=()=>track()==='puzzles'&&pieceSet()==='classic'&&!!window.TB_CLASSIC_PIECES;
 function pieceArt(p,cell){
   const w=p.w; let inner;
+  if(classicOn())return `<g class="pcg pcc" data-c="${p.c}" data-r="${p.r}"><svg x="${TB.x+p.c*cell}" y="${TB.y+p.r*cell}" width="${cell}" height="${cell}" viewBox="0 0 45 45">${window.TB_CLASSIC_PIECES[(w?'w':'b')+p.t]}</svg></g>`;
   if(p.t==='K') inner=person(w?KHAN_W:KHAN_B);
   else if(p.t==='Q') inner=person(as(w?WHITE:BLACK,{kind:'khansha'}));
   else if(p.t==='R') inner=tower(!w);
@@ -1299,6 +1303,13 @@ const BPAD=20;
 /* рамка влезает в окно 16…434 (по вертикали) и 16…784, поэтому слева и снизу под подписи 20 и 16, сверху и справа — узкий край */
 function coordsHTML(flip){
   const c=TB.s/8;let s='';
+  if(track()==='puzzles'){   /* трек «играющих»: подписи внутри крайних клеток; cd — на тёмной клетке (светлая подпись), cl — на светлой */
+    for(let i=0;i<8;i++){
+      s+=`<text x="${TB.x+i*c+c-3}" y="${TB.y+TB.s-4}" text-anchor="end" class="${(7+i)%2?'cd':'cl'}">${'abcdefgh'[flip?7-i:i]}</text>`;
+      s+=`<text x="${TB.x+3}" y="${TB.y+i*c+12}" class="${i%2?'cd':'cl'}">${flip?i+1:8-i}</text>`;
+    }
+    return s;
+  }
   for(let i=0;i<8;i++){
     s+=`<text x="${TB.x+i*c+c/2}" y="${TB.y+TB.s+12.5}" text-anchor="middle">${'abcdefgh'[flip?7-i:i]}</text>`;
     s+=`<text x="${TB.x-BPAD/2}" y="${TB.y+i*c+c/2+6}" text-anchor="middle">${flip?i+1:8-i}</text>`;
@@ -1326,6 +1337,7 @@ function flashSq(list){
 const flashIn=txt=>{const m=String(txt||'').match(SQ_RE);if(m)flashSq([...new Set(m)]);};
 app.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.sqref');if(b)flashSq([b.dataset.sq]);});
 function boardSVG(extra){
+  if(track()==='puzzles')return boardSVGpz(extra);
   const c=TB.s/8;let s=land('day')+cloud(130,64,.6);
   s+=G(150,432,1.25,person(KOB));
   s+=`<rect x="${TB.x-BPAD}" y="${TB.y-12}" width="${TB.s+BPAD+4}" height="${TB.s+28}" rx="8" fill="${C.wood}" ${SW(3)}/>`;
@@ -1333,6 +1345,14 @@ function boardSVG(extra){
   for(let r=0;r<8;r++)for(let cc=0;cc<8;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${TB.x+cc*c}" y="${TB.y+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
   s+=`<g id="hl" pointer-events="none"></g><g id="pcs" pointer-events="none"></g><g id="fx2" pointer-events="none"></g>`+(extra||'');
   return svg(s,t().trTitle,'376 14 424 424');
+}
+/* доска трека «играющих»: только клетки и подписи, без сказочной рамки и фона; viewBox — ровно доска */
+function boardSVGpz(extra){
+  const c=TB.s/8;let s='';
+  for(let r=0;r<8;r++)for(let cc=0;cc<8;cc++) s+=`<rect class="gc" data-c="${cc}" data-r="${r}" x="${TB.x+cc*c}" y="${TB.y+r*c}" width="${c}" height="${c}" fill="${(r+cc)%2?'#B8783E':'#F1DDAF'}"/>`;
+  s+=`<g id="crd" class="pz-crd" data-f="0" pointer-events="none" font-size="11" font-weight="700">${coordsHTML(false)}</g>`;
+  s+=`<g id="hl" pointer-events="none"></g><g id="pcs" pointer-events="none"></g><g id="fx2" pointer-events="none"></g>`+(extra||'');
+  return `<svg class="fade pzb" viewBox="${TB.x} ${TB.y} ${TB.s} ${TB.s}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t().trTitle||''}">${s}</svg>`;
 }
 function teamBar(){
   const T_=t();
