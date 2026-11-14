@@ -45,6 +45,8 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   assert.ok(await p1.evaluate(() => !/[KQRBN][a-h]?[1-8]?x?[a-h][1-8]/.test(document.querySelector('.op-idea').textContent)), 'в идее нет нотации');
   assert.equal(await p1.locator('#hl .op-arrow').count(), 1, 'стрелка следующего хода');
   assert.equal(await p1.locator('#pcs .pcc').count(), 32);
+  const small = await p1.evaluate(() => [...document.querySelectorAll('#pcs .pcc svg > g')].filter((g) => { const b = g.getBBox(); return b.width < 15 || b.height < 15; }).length);
+  assert.equal(small, 0, 'все 32 классические фигуры нарисованы (у каждой есть размер)');
   await p1.click('[data-nav="1"]'); await p1.click('[data-nav="1"]');
   assert.equal((await dbg(p1)).k, 2); assert.equal(await p1.textContent('.op-m.on'), 'e5');
   ok('«Қарау»: идея словами, линия ходов, стрелка, шаги вперёд');
