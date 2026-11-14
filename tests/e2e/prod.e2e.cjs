@@ -1,5 +1,6 @@
-/* Production-хосты: регистрация закрыта полностью. Страница не делает ни одного запроса к /api/*, ?auth=1 ничего не открывает,
-   нет «Ересектерге», карточки кабинета и ссылок на вход; в нижнем меню телефона Жол, Ойын, Ертегілер, Тұмарлар; в подвале есть ссылки на политику и лицензии.
+/* Production-хосты (P3): регистрация взрослых открыта (email + пароль и Google), но гость при загрузке не делает ни одного запроса к /api;
+   кнопка «Ересектерге» ведёт к родительской проверке, потом ко входу с кнопкой «Google арқылы кіру»; старый «Топқа кіру» скрыт
+   (дети входят только через «Кодпен кіру»); в подвале есть ссылки на политику и лицензии.
    Запуск: sh deploy.sh && (cd deploy && python3 -m http.server 8765) &   PORT=8765 node tests/e2e/prod.e2e.cjs
    Хосты taiburyl.com и www.taiburyl.com направляются на 127.0.0.1 через host-resolver-rules. */
 const { chromium } = require('playwright');
@@ -8,8 +9,7 @@ const PORT = process.env.PORT || '8765';
 /* taiburyl-app.pages.dev браузер принудительно открывает по https (домен .dev), поэтому его проверяем по списку PROD_HOSTS в auth.js */
 const HOSTS = ['taiburyl.com', 'www.taiburyl.com'];
 const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../auth.js'), 'utf8');
-for (const h of ['taiburyl.com', 'www.taiburyl.com', 'taiburyl-app.pages.dev']) assert.ok(src.includes("'" + h + "'"), 'PROD_HOSTS без ' + h);
-assert.ok(/const authParam=false;/.test(src) && /if\(ON_PROD\|\|!REGISTRATION_ENABLED\)return;/.test(src) && /REGISTRATION_OVERRIDE=false;/.test(src), 'регистрация по email не выключена по умолчанию');
+assert.ok(/const REGISTRATION_OVERRIDE=true;/.test(src) && /if\(!REGISTRATION_ENABLED\)return;/.test(src), 'регистрация взрослых должна быть включена на всех хостах');
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
 (async () => {
@@ -17,36 +17,32 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   const errors = [];
   for (const host of HOSTS) for (const [name, w, h] of [['1440', 1440, 900], ['390', 390, 844]]) {
     const phone = w < 760;
-    for (const q of ['', '?auth=1']) {
-      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone });
-      /* «старый вход» в хранилище: даже он не должен вызывать /api */
-      await ctx.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-acct', '1'); localStorage.setItem('tb-active', JSON.stringify({ id: 'x', nickname: 'x', avatar: 'tulpar', src: 'parent' })); });
-      const p = await ctx.newPage();
-      const reqs = []; p.on('request', (r) => reqs.push(r.url()));
-      p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
-      await p.goto(`http://${host}:${PORT}/${q}`); await p.waitForSelector('.mapview'); await p.waitForTimeout(500);
-      const tag = `${host}${q} ${name}px`;
-      assert.deepEqual(reqs.filter((u) => /\/api\//.test(u)), [], `${tag}: запросы к /api`);
-      const vis = await p.evaluate(() => {
-        const re = /ересектерге|для взрослых|ата-ана кабинет|кабинет родител|топқа кіру|вход для группы|регистр|тіркел(?!усіз)/i;
-        return [...document.querySelectorAll('body *')].filter((e) => e.offsetParent !== null && !e.children.length && re.test(e.textContent || '')).map((e) => e.textContent.trim());
-      });
-      assert.deepEqual(vis, [], `${tag}: видны ${vis}`);
-      assert.equal(await p.locator('#adultBtn:visible, #cardPar, #axHomeGroup').count(), 0, `${tag}: кнопки взрослых`);
-      if (phone) assert.deepEqual(await p.locator('#bnav button').allTextContents().then((a) => a.map((s) => s.trim())), ['Жол', 'Ойын', 'Ертегілер', 'Тұмарлар'], `${tag}: нижнее меню`);
-      else assert.ok(await p.locator('.rcol #cardTum').isVisible(), `${tag}: карточка «Тұмарлар»`);
-      /* принудительный вход в кабинет не открывается */
-      await p.evaluate(() => { location.hash = 'adult'; }); await p.goto(`http://${host}:${PORT}/${q}#adult`); await p.waitForTimeout(400);
-      assert.equal(await p.evaluate(() => document.documentElement.dataset.view), 'map', `${tag}: #adult открыл не карту`);
-      assert.deepEqual(reqs.filter((u) => /\/api\//.test(u)), [], `${tag}: запросы к /api после #adult`);
-      ok(`${tag}: регистрации нет, запросов к /api нет`);
-      /* подвал со ссылками виден (карта; на телефоне — внизу карты, на компьютере — под картой) */
-      if (phone) await p.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; });
-      const links = await p.locator('a[href^="privacy.html"]:visible, a[href^="licenses.html"]:visible').count();
-      assert.ok(links >= 2, `${tag}: ссылки подвала видны (${links})`);
-      ok(`${tag}: ссылки «Құпиялылық» и «Лицензиялар» видны`);
-      await ctx.close();
-    }
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone });
+    await ctx.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); });
+    const p = await ctx.newPage();
+    const reqs = []; p.on('request', (r) => reqs.push(r.url()));
+    p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
+    await p.goto(`http://${host}:${PORT}/`); await p.waitForSelector('.mapview'); await p.waitForTimeout(500);
+    const tag = `${host} ${name}px`;
+    assert.deepEqual(reqs.filter((u) => /\/api\//.test(u)), [], `${tag}: гость делает запросы к /api`);
+    assert.equal(await p.locator('#axHomeGroup').count(), 0, `${tag}: старый «Топқа кіру» должен быть скрыт`);
+    if (phone) assert.deepEqual(await p.locator('#bnav button').allTextContents().then((a) => a.map((x) => x.trim())), ['Жол', 'Ойын', 'Ертегілер', 'Ересектерге'], `${tag}: нижнее меню`);
+    else assert.ok(await p.locator('#adultBtn').isVisible(), `${tag}: кнопка «Ересектерге»`);
+    ok(`${tag}: гость без запросов к /api, вход для взрослых виден, «Топқа кіру» скрыт`);
+    await p.click(phone ? '#bnav [data-v=adults]' : '#adultBtn');
+    const t = await p.locator('.ax-sum').textContent(); const [, a, b] = t.match(/(\d+) × (\d+)/);
+    await p.fill('#axAns', String(a * b)); await p.click('[data-form=gate] button[type=submit]');
+    await p.waitForSelector('[data-form=login]');
+    assert.ok(await p.locator('[data-act=google]').isVisible(), `${tag}: кнопка Google`);
+    assert.match(await p.textContent('.ax-google'), /Google арқылы кіру.*Google-ден тек email мен атыңызды аламыз/s);
+    const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(o <= 1, `${tag}: горизонтальная прокрутка ${o}`);
+    ok(`${tag}: после родительской проверки — вход по email и «Google арқылы кіру»`);
+    await p.click('[data-act=exit]'); await p.waitForSelector('.mapview');
+    if (phone) await p.evaluate(() => { const bx = document.getElementById('mapbox'); bx.scrollTop = bx.scrollHeight; });
+    const links = await p.locator('a[href^="privacy.html"]:visible, a[href^="licenses.html"]:visible').count();
+    assert.ok(links >= 2, `${tag}: ссылки подвала видны (${links})`);
+    ok(`${tag}: ссылки «Құпиялылық» и «Лицензиялар» видны`);
+    await ctx.close();
   }
   assert.deepEqual(errors, [], errors.join('\n'));
   await browser.close();

@@ -590,3 +590,10 @@ html.classmode[data-view="ptrain"] .pt-solve .scene>svg{width:min(100%,calc(100v
   .sp-hwhd>span:first-child{display:none}
   .sp-hwr>span.sp-hwns{grid-column:1/-1;text-align:left}
 }
+
+/* ================= вход через Google, привязка группы (auth.js) ================= */
+.ax-google{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.ax-or{display:flex;align-items:center;gap:10px;margin:2px 0;color:#6E5C4F;font-weight:800}
+.ax-or::before,.ax-or::after{content:"";flex:1;border-top:1.5px dashed var(--stitch,#C9B48E)}
+.ax-gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;min-height:52px}
+.ax-link{margin-top:8px}

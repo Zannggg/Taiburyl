@@ -69,7 +69,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Алихан"))');
   await d.waitForSelector('.pt-hw');
   assert.equal(await d.locator('.mapview').count(), 0);
-  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer'], 'в меню только тренажёр');
+  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'adults'], 'в меню только тренажёр (и вход для взрослых)');
   await settings(d, true); assert.equal(await d.locator('#sndp [data-trk]').count(), 0, 'трек в настройках не меняется'); await d.click('#sndBtnM');
   await d.evaluate(() => { location.hash = ''; }); await d.goto(BASE + '/#tasks'); await d.waitForSelector('.pt-home');
   assert.equal(await d.locator('.mapview').count(), 0, 'прямая ссылка на задачник ведёт в тренажёр');

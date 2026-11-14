@@ -175,12 +175,13 @@ async function doLegend(p) { /* проходит первую легенду: с
   const k = await ctxK.newPage();
   k.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
   await k.goto(BASE + '/'); await k.click('#iStart'); await k.click('#tutSkip'); await k.waitForSelector('.mapview');
-  await k.click('#sndBtnM'); await k.click('#axHomeGroup');
-  await k.fill('#axGc', 'zzzzzz'); await k.click('[data-form=gcode] button[type=submit]');
-  assert.match(await k.locator('.ax-err').textContent(), /код/i); ok('неверный код группы: мягкое сообщение');
-  await k.fill('#axGc', join.toLowerCase()); await k.click('[data-form=gcode] button[type=submit]');
-  await k.waitForSelector('[data-act=gchild]');
-  await k.click('[data-act=gchild]');
+  /* дети входят через «Кодпен кіру» (space.js); старый «Топқа кіру» скрыт */
+  await k.click('#sndBtnM'); await k.click('#sndp [data-space=join]');
+  await k.fill('input[name=code]', 'ZZZZZZ'); await k.press('input[name=code]', 'Enter');
+  await k.waitForSelector('.sp-msg.err'); assert.match(await k.locator('.sp-msg.err').textContent(), /код/i); ok('неверный код группы: мягкое сообщение');
+  await k.fill('input[name=code]', join.toLowerCase()); await k.press('input[name=code]', 'Enter');
+  await k.waitForSelector('.ax-tile');
+  await k.click('.ax-tile');
   await k.waitForSelector('.mapview'); ok('вход группы по коду, выбран ник');
   await doLegend(k);
   await k.waitForTimeout(1200);
@@ -190,12 +191,13 @@ async function doLegend(p) { /* проходит первую легенду: с
   await t.waitForSelector('details.ax-kidd');
   await t.click('details.ax-kidd summary');
   await t.waitForSelector('.prows .crow'); ok('учитель видит сводку прогресса ребёнка группы');
-  /* токен лежит в sessionStorage, не в localStorage */
-  const where = await k.evaluate(() => [!!sessionStorage.getItem('tb-grp'), !!localStorage.getItem('tb-grp')]);
-  assert.deepEqual(where, [true, false]); ok('токен группы только в sessionStorage');
-  await k.evaluate(() => { const g = JSON.parse(sessionStorage.getItem('tb-grp')); g.exp = Date.now() + 1500; sessionStorage.setItem('tb-grp', JSON.stringify(g)); });
-  await k.reload(); await k.waitForTimeout(2600);
-  await k.waitForSelector('#axGc'); ok('сеанс группы истёк: снова ввод кода');
+  /* группа учителя с аккаунтом: токен устройства живёт 4 часа */
+  const dev = await k.evaluate(() => JSON.parse(localStorage.getItem('tb-dev')));
+  assert.ok(dev && dev.exp - Date.now() <= 4 * 3600 * 1000 + 60000, 'токен группы учителя — не дольше 4 часов'); ok('токен группы учителя с аккаунтом — 4 часа');
+  await k.evaluate(() => { const g = JSON.parse(localStorage.getItem('tb-dev')); g.exp = Date.now() + 1500; localStorage.setItem('tb-dev', JSON.stringify(g)); });
+  await k.waitForTimeout(1700); await k.reload(); await k.waitForSelector('.mapview');
+  assert.equal(await k.evaluate(() => localStorage.getItem('tb-dev')), null);
+  ok('сеанс группы истёк: код нужно ввести снова');
 
   /* 9. удаление аккаунта родителя */
   await p.click('[data-act=exit]'); await unlock(p);

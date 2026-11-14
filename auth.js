@@ -5,10 +5,9 @@
 'use strict';
 
 /* ================= флаг запуска =================
-   Регистрация по email ВЫКЛЮЧЕНА на всех адресах (production, Preview, localhost): везде работает только система кабинетов по ключу (space.js).
-   Код и бэкенд регистрации оставлены на будущее. Включить вручную: REGISTRATION_OVERRIDE=true. На production-хостах (ON_PROD) она всё равно закрыта,
-   пока оттуда не убрать PROD_HOSTS. Старые e2e (tests/e2e/auth.e2e.cjs) включают флаг сами, подменяя эту строку на лету. */
-const REGISTRATION_OVERRIDE=false;
+   Регистрация взрослых (email + пароль, вход через Google) ВКЛЮЧЕНА на всех адресах, включая production (P3, ветка feature/club-puzzles).
+   Кабинеты по ключу (space.js) работают как раньше; группу по ключу можно привязать к аккаунту учителя. Выключить: REGISTRATION_OVERRIDE=false. */
+const REGISTRATION_OVERRIDE=true;
 const PROD_HOSTS=['taiburyl.com','www.taiburyl.com','taiburyl-app.pages.dev'];
 const CONSENT_VERSION='2026-10-v2';
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha']; /* как AVATARS в functions/_lib/validate.js */
@@ -20,7 +19,11 @@ const authParam=false;
 
 /* ================= тексты (kz / ru). Ошибки сервера: AT.*.err[код] ================= */
 const AT={
-ru:{
+ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти через Google',accOr:'или',accGoogleNote:'От Google получаем только email и имя',
+  accGoogleFail:'Не удалось войти через Google. Попробуйте ещё раз',accMyGroups:'Мои группы',accLink:'Привязать группу по ключу',
+  accLinkLead:'Введите ключ группы. Группа появится в аккаунте, ключ продолжит работать',accLinkGo:'Привязать',
+  accLinkDone:'Группа привязана к аккаунту',accLinkTaken:'Эта группа уже привязана к другому аккаунту',keyLabel:'Ключ',
+
   adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',whoNone:'Кто играет?',whoGuest:'Гость',
   homeGroup:'Вход для группы',homeGroupD:'Для занятий в центре',
   /* входная проверка */
@@ -90,7 +93,7 @@ ru:{
     INVALID_NICKNAME:'Ник должен быть от 1 до 20 символов.',INVALID_AVATAR:'Выберите картинку из списка.',
     INVALID_GROUP_NAME:'Название группы должно быть от 1 до 40 символов.',
     BAD_REQUEST:'Не удалось обработать данные. Обновите страницу и попробуйте ещё раз.',
-    UNAUTHORIZED:'Нужно войти в аккаунт.',BAD_CREDENTIALS:'Неверная почта или пароль.',WRONG_PASSWORD:'Неверный текущий пароль.',
+    KEY_INVALID:'Такой ключ не найден. Проверьте и введите снова',GROUP_TAKEN:'Эта группа уже привязана к другому аккаунту',UNAUTHORIZED:'Нужно войти в аккаунт.',BAD_CREDENTIALS:'Неверная почта или пароль.',WRONG_PASSWORD:'Неверный текущий пароль.',
     TEACHER_ONLY:'Это доступно только учителю.',BAD_ORIGIN:'Запрос отклонён. Откройте сайт по обычному адресу и повторите.',
     NOT_FOUND:'Не найдено. Возможно, это уже удалено. Обновите страницу.',EMAIL_TAKEN:'Эта почта уже зарегистрирована. Попробуйте войти.',
     CHILD_LIMIT:x=>`Можно добавить не больше ${x.max||MAX_CHILDREN} детей.`,GROUP_LIMIT:x=>`Можно создать не больше ${x.max||MAX_GROUPS} групп.`,
@@ -102,7 +105,11 @@ ru:{
     LOCAL_CHECK:'Заполните все поля.'
   }
 },
-kz:{
+kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы кіру',accOr:'немесе',accGoogleNote:'Google-ден тек email мен атыңызды аламыз',
+  accGoogleFail:'Google арқылы кіру сәтсіз аяқталды. Қайталап көріңіз',accMyGroups:'Менің топтарым',accLink:'Топты кілтпен аккаунтқа қосу',
+  accLinkLead:'Топ кілтін енгізіңіз. Топ аккаунтыңызда пайда болады, кілт бұрынғыдай жұмыс істей береді',accLinkGo:'Аккаунтқа қосу',
+  accLinkDone:'Топ аккаунтқа қосылды',accLinkTaken:'Бұл топ басқа аккаунтқа қосылған',keyLabel:'Кілт',
+
   adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
   homeGroup:'Топқа кіру',homeGroupD:'Орталықтағы сабақ үшін',
   gateT:'Ересектерге арналған бөлім',gateKid:'Мұнда үлкендер өз ісімен айналысады. Ойынға оралайық?',gateLead:'Жалғастыру үшін мысалды шешіңіз:',
@@ -163,7 +170,7 @@ kz:{
     INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
     INVALID_GROUP_NAME:'Топ атауы 1 мен 40 таңба аралығында болуы керек.',
     BAD_REQUEST:'Деректерді өңдеу мүмкін болмады. Бетті жаңартып, қайта байқап көріңіз.',
-    UNAUTHORIZED:'Аккаунтқа кіру керек.',BAD_CREDENTIALS:'Пошта немесе құпия сөз дұрыс емес.',WRONG_PASSWORD:'Қазіргі құпия сөз дұрыс емес.',
+    KEY_INVALID:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',GROUP_TAKEN:'Бұл топ басқа аккаунтқа қосылған',UNAUTHORIZED:'Аккаунтқа кіру керек.',BAD_CREDENTIALS:'Пошта немесе құпия сөз дұрыс емес.',WRONG_PASSWORD:'Қазіргі құпия сөз дұрыс емес.',
     TEACHER_ONLY:'Бұл тек мұғалімге қолжетімді.',BAD_ORIGIN:'Сұраныс қабылданбады. Сайтты әдеттегі мекенжайымен ашып, қайталаңыз.',
     NOT_FOUND:'Табылмады. Мүмкін, ол бұрын өшірілген. Бетті жаңартыңыз.',EMAIL_TAKEN:'Бұл пошта тіркелген. Кіріп көріңіз.',
     CHILD_LIMIT:x=>`${x.max||MAX_CHILDREN} баладан артық қосуға болмайды.`,GROUP_LIMIT:x=>`${x.max||MAX_GROUPS} топтан артық жасауға болмайды.`,
@@ -378,6 +385,7 @@ function chrome(){
   }
 }
 function mountHome(el){
+  return;   /* вход ребёнка по коду — только «Кодпен кіру» (space.js); старый «Топқа кіру» скрыт */
   if(!el||!entryVisible())return;
   const T=tx();
   el.innerHTML=`<div class="ax-homelink"><button type="button" class="btn btn-sm" id="axHomeGroup">${esc(T.homeGroup)}</button><span class="note">${esc(T.homeGroupD)}</span></div>`;
@@ -477,7 +485,7 @@ function render(root){
   if(v==='group')return renderGroupKid(root);
   if(!S.unlocked)return renderGate(root);
   if(!S.userKnown){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;
-    loadUser().then(()=>{if(app.view()==='adult'){S.screen=S.user?'cab':'login';rerender();}});return;}
+    loadUser().then(()=>{if(app.view()==='adult'){S.screen=S.user?'cab':(S.screen==='register'?'register':'login');rerender();}});return;}
   const sc=S.screen;
   if(S.user&&!S.cabReady){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;return;}
   if(!S.user&&!['login','register'].includes(sc))S.screen='login';
@@ -543,6 +551,7 @@ function renderLogin(root){
       ${passField('password',T.password,'axPass')}
       <button type="submit" class="btn btn-red ax-big">${esc(T.loginGo)}</button>
     </form>
+    ${googleBox(false)}
     <p class="note">${esc(T.guestNote)}</p>
     <div class="row"><span class="note">${esc(T.noAcc)}</span><button type="button" class="btn" data-act="toReg">${esc(T.toReg)}</button></div></div>`;
 }
@@ -562,9 +571,18 @@ function renderRegister(root){
       <label class="ax-chk"><input type="checkbox" name="adult" ${S.form.adult?'checked':''}><span>${esc(T.adultChk)}</span></label>
       <label class="ax-chk"><input type="checkbox" name="consent" ${S.form.consent?'checked':''}><span>${esc(T.privChk)} <a href="privacy.html#${lk}" target="_blank" rel="noopener">${esc(T.privLink)}</a></span></label>
       <button type="submit" class="btn btn-red ax-big">${esc(T.regGo)}</button>
+      ${googleBox(true)}
     </form>
     <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
 }
+/* «Google арқылы кіру»: при регистрации нужны роль, язык и обе галочки (их сервер запомнит до возврата с Google) */
+function googleBox(reg){
+  const T=tx();
+  return `<div class="ax-google"><p class="ax-or"><span>${esc(T.accOr)}</span></p>
+    <button type="button" class="btn ax-big ax-gbtn" data-act="google" data-reg="${reg?1:0}">${GOOGLE_G}<span>${esc(T.accGoogle)}</span></button>
+    <p class="note">${esc(T.accGoogleNote)}</p></div>`;
+}
+const GOOGLE_G='<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.8c-.5-1.5-.8-3.1-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.7 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>';
 function topBar(back){
   const T=tx();
   return `<div class="ax-top"><button type="button" class="btn btn-sm" data-act="${back||'exit'}">← ${esc(back?T.back:T.toGame)}</button></div>`;
@@ -618,7 +636,7 @@ function redeemBox(){
 function accountBox(){
   const T=tx();
   return `<div class="box"><h2 style="font-size:1.4rem">${esc(T.accountT)}</h2><div class="row">
-    <button type="button" class="btn" data-act="toPass">${esc(T.chPass)}</button><button type="button" class="btn" data-act="logout">${esc(T.logout)}</button>
+    ${S.user&&S.user.has_password===false?'':`<button type="button" class="btn" data-act="toPass">${esc(T.chPass)}</button>`}<button type="button" class="btn" data-act="logout">${esc(T.logout)}</button>
     <button type="button" class="btn btn-sm ax-danger" data-act="toDelete">${esc(T.delAcc)}</button></div></div>`;
 }
 function renderCab(root){
@@ -631,8 +649,12 @@ function renderCab(root){
       ${S.children.length?`<div class="ax-kids">${S.children.map(childCard).join('')}</div>`:`<p class="lead">${esc(T.noKids)}</p>${guestN?`<p class="note">${esc(T.guestHas(guestN))}</p>`:''}`}
       ${S.children.length>=MAX_CHILDREN?`<p class="note">${esc(T.kidLimit)}</p>`:S.adding?addKidForm():`<button type="button" class="btn" data-act="addKid">+ ${esc(T.addKid)}</button>`}</div>`;
   }else{
-    body=`<div class="box"><h2 style="font-size:1.4rem">${esc(T.groups)}</h2><p class="note">${esc(T.groupsLead)}</p>
-      ${!S.groups.length&&S.groupsLoaded?`<p class="lead">${esc(T.noGroups)}</p>`:`<div class="ax-kids">${S.groups.map(g=>`<div class="ax-kid"><div class="ax-kidm"><b>${esc(g.name)}</b><small>${esc(T.kidsN(g.children_count))}</small></div><div class="ax-kida"><button type="button" class="btn btn-red" data-act="openGroup" data-id="${esc(g.id)}">${esc(T.open)}</button></div></div>`).join('')}</div>`}
+    body=`<div class="box ax-mygroups"><h2 style="font-size:1.4rem">${esc(T.accMyGroups)}</h2><p class="note">${esc(T.groupsLead)}</p>
+      ${!S.groups.length&&S.groupsLoaded?`<p class="lead">${esc(T.noGroups)}</p>`:`<div class="ax-kids">${S.groups.map(g=>`<div class="ax-kid" data-gid="${esc(g.id)}"><div class="ax-kidm"><b>${esc(g.name)}</b><small>${esc(T.kidsN(g.children_count))}</small></div><div class="ax-kida"><button type="button" class="btn btn-red" data-act="${g.by_key?'openKeyGroup':'openGroup'}" data-id="${esc(g.id)}">${esc(T.open)}</button></div></div>`).join('')}</div>`}
+      ${S.linking?`<form class="box ax-form ax-link" data-form="linkKey" novalidate><p class="note">${esc(T.accLinkLead)}</p>${msgHTML('link')}
+        <label class="ax-f"><span>${esc(T.keyLabel)}</span><input name="lkey" placeholder="TAY-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${val('lkey')}"></label>
+        <div class="row"><button type="submit" class="btn btn-red">${esc(T.accLinkGo)}</button><button type="button" class="btn btn-sm" data-act="cancelLink">${esc(T.cancel)}</button></div></form>`
+        :`${msgHTML('link')}<button type="button" class="btn" data-act="toLink">${esc(T.accLink)}</button>`}
       ${S.groups.length>=MAX_GROUPS?'':`<form class="ax-inline" data-form="addGroup" novalidate><input name="gname" maxlength="40" autocomplete="off" placeholder="${esc(T.groupName)}" aria-label="${esc(T.groupName)}" value="${val('gname')}"><button type="submit" class="btn btn-red">${esc(T.addGroup)}</button></form>`}
       ${msgHTML('groups')}</div>`;
   }
@@ -701,7 +723,7 @@ function renderDelete(root){
   const T=tx(),teacher=S.user.role==='teacher';
   root.innerHTML=`<div class="sheet paper ax">${topBar('toCab')}<h1>${esc(T.delAccT)}</h1>
     <form class="box ax-form ax-warn" data-form="delete" novalidate><p class="lead"><b>${esc(teacher?T.delAccWarnT:T.delAccWarnP)}</b></p><p class="note">${esc(T.delAccKeep)}</p>${msgHTML('form')}
-      ${passField('dpw',T.delAccPass,'axDel')}
+      ${S.user.has_password===false?'':passField('dpw',T.delAccPass,'axDel')}
       <div class="row"><button type="submit" class="btn btn-red ax-danger-b">${esc(T.delAccGo)}</button><button type="button" class="btn btn-gold" data-act="toCab">${esc(T.delAccNo)}</button></div></form></div>`;
 }
 
@@ -751,6 +773,12 @@ function localCheck(f,fields){return fields.every(n=>String(f[n]==null?'':f[n]).
 
 const FORMS={
   gate(){submitGate();},
+  async linkKey(){
+    const key=String(S.form.lkey||'').trim();
+    if(!key){setMsg(tx().err.KEY_INVALID,true,'link');return;}
+    await api('POST','/api/space/link',{key});
+    S.linking=false;S.form={};await loadGroups();setMsg(tx().accLinkDone,false,'link');
+  },
   async login(){
     const f=S.form;
     if(!localCheck(f,['email','password'])){setMsg(tx().err.LOCAL_CHECK,true);return;}
@@ -818,8 +846,9 @@ const FORMS={
   },
   async delete(){
     const f=S.form;
-    if(!String(f.dpw||'')){setMsg(tx().err.LOCAL_CHECK,true);return;}
-    await api('DELETE','/api/auth/account',{password:String(f.dpw)});
+    const noPass=S.user&&S.user.has_password===false;   /* вход только через Google: пароля нет, подтверждение — сама кнопка */
+    if(!noPass&&!String(f.dpw||'')){setMsg(tx().err.LOCAL_CHECK,true);return;}
+    await api('DELETE','/api/auth/account',noPass?{confirm:true}:{password:String(f.dpw)});
     deactivate();clearLocalData();
     S.user=null;S.children=[];S.groups=[];S.access=null;S.cabReady=false;app.setAccess(null);S.form={};S.screen='login';setMsg(tx().accDeleted,false,'form');chrome();
   },
@@ -922,6 +951,18 @@ const ACTS={
     });
   },
   openGroup(btn){openGroup(btn.dataset.id);},
+  openKeyGroup(btn){if(window.TBSpace&&TBSpace.openAccountGroup)TBSpace.openAccountGroup(btn.dataset.id);},
+  toLink(){S.linking=true;S.form={};setMsg('');rerender();},
+  cancelLink(){S.linking=false;S.form={};setMsg('');rerender();},
+  google(btn){
+    const reg=btn.dataset.reg==='1',f=S.form,q=new URLSearchParams();
+    if(reg){
+      const fm=btn.closest('form');if(fm)fm.querySelectorAll('input[type=checkbox]').forEach(i=>{f[i.name]=i.checked;});
+      if(!f.adult||!f.consent){S.scope='form';setMsg(tx().chkNeed,true,'form');rerender();return;}
+      q.set('role',f.role||'parent');q.set('lang',f.lang||'kk');q.set('consent',CONSENT_VERSION);q.set('adult','1');
+    }else q.set('lang',app.lang()==='ru'?'ru':'kk');
+    location.href='/api/auth/google/start?'+q.toString();
+  },
   async copyCode(btn){const ok=await copyText(btn.dataset.code);if(ok){const o=btn.textContent;btn.textContent=tx().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}else{const c=$('.ax-joincode');if(c){const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);}}},
   newCode(){
     const T=tx();
@@ -956,7 +997,7 @@ function onSubmit(e){
   e.preventDefault();
   const fn=FORMS[fm.dataset.form];if(!fn)return;
   const btn=fm.querySelector('button[type=submit]');
-  S.scope=({addKid:'add',addKidGroup:'add',editKid:'kid',redeem:'acc',addGroup:'groups',renameGroup:'rename'})[fm.dataset.form]||'form';
+  S.scope=({addKid:'add',addKidGroup:'add',editKid:'kid',redeem:'acc',addGroup:'groups',renameGroup:'rename',linkKey:'link'})[fm.dataset.form]||'form';
   /* поля читаем напрямую: подсказки браузера и автозаполнение не всегда шлют input */
   fm.querySelectorAll('input[name]').forEach(i=>{if(i.type==='checkbox')S.form[i.name]=i.checked;else if(i.type!=='radio')S.form[i.name]=i.classList.contains('ax-code-in')?i.value.toUpperCase():i.value;});
   setMsg('');
@@ -966,7 +1007,7 @@ function onSubmit(e){
 
 /* ================= публичный интерфейс ================= */
 function init(bridge){
-  if(ON_PROD||!REGISTRATION_ENABLED)return;   /* регистрация по email выключена: работает только система ключей (space.js) */
+  if(!REGISTRATION_ENABLED)return;
   app=bridge;
   rootEl=document.getElementById('app');
   rootEl.addEventListener('click',onClick);
@@ -986,7 +1027,19 @@ function init(bridge){
     const a=jget(LOCAL,'tb-active',null);
     if(a&&a.id&&typeof a.nickname==='string')activate(a,'parent');
   }
+  /* возврат с Google: #adult (вошли), #google-consent (нужны галочки при регистрации), #google-fail */
+  const h=location.hash;
+  if(h==='#adult'||h==='#google-consent'||h==='#google-fail'){
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+    S.unlocked=true;S.form={};
+    if(h==='#adult'){LOCAL.set('tb-acct','1');S.screen='cab';}
+    else if(h==='#google-consent'){S.screen='register';setMsg(tx().chkNeed,true,'form');}
+    else{S.screen='login';setMsg(tx().accGoogleFail,true,'form');}
+    setTimeout(()=>app.go('adult'),0);
+  }
   if(LOCAL.get('tb-acct')==='1'||S.child)loadUser(); /* гость не дёргает /api при загрузке страницы */
 }
-window.TBAuth={init,render,chrome,mountHome,entryVisible,onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
+/* вход в аккаунт из «Мұғалімдерге» (родительская проверка там уже пройдена) */
+function openAccount(){S.unlocked=true;S.form={};setMsg('');S.screen=S.user?'cab':'login';app.go('adult');}
+window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
 })();

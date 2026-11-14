@@ -60,7 +60,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   const sum = totals.reduce((a, b) => a + b, 0); assert.ok(sum >= 2500 && sum <= 3500, 'всего задач около 3000: ' + sum);
   await noHScroll(p1, 'темы 360');
   assert.ok((await p1.$$eval('.pt-lvb', (a) => Math.min(...a.map((e) => e.getBoundingClientRect().height)))) >= 44, 'кнопки уровней не ниже 44 px');
-  assert.deepEqual(await p1.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'play']);
+  assert.deepEqual(await p1.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'play', 'adults']);
   ok(`разделы и 42 набора, всего задач ${sum}; меню трека: тренажёр и игра`);
 
   /* ---------- 3. мат в 1 ход: первый ход делает соперник, ребёнок решает ---------- */

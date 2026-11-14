@@ -130,6 +130,7 @@ async function api(method,path,body,opt){
   const o=opt||{},headers={},init={method,credentials:'same-origin',headers};
   if(body!==undefined){headers['content-type']='application/json';init.body=JSON.stringify(body);}
   if(o.key)headers['x-space-key']=o.key;
+  if(o.sid)headers['x-space-id']=o.sid;
   if(o.token)headers.authorization='Bearer '+o.token;
   const ac=typeof AbortController==='function'?new AbortController():null,to=ac?setTimeout(()=>ac.abort(),15000):0;
   if(ac)init.signal=ac.signal;
@@ -156,6 +157,8 @@ const avatarName=id=>tx().avatars[id]||id;
 const S={screen:'choose',kind:'teacher',form:{},msg:null,busy:false,cab:null,fresh:null,edit:null,renaming:false,adding:false,
   dev:null,ctx:null,child:null,class:null};
 const getKey=()=>LOCAL.get(KEY_K)||'';
+/* доступ к кабинету: ключ группы или (группа привязана к аккаунту учителя) сессия + id группы */
+const cred=()=>S.sid?{sid:S.sid}:{key:getKey()};
 const meta=()=>jget(LOCAL,META_K,null);
 const kindOfType=t=>t==='family'?'parent':'teacher';
 const isFamily=()=>S.cab&&S.cab.space&&S.cab.space.type==='family';
@@ -193,6 +196,7 @@ function chooseHTML(){
    <div class="sp-choices">
     <button type="button" class="btn btn-red sp-big" data-act="${fam?'toCreateF':'toCreateG'}">${esc(fam?T.createFamily:T.createGroup)}</button>
     <button type="button" class="btn sp-big" data-act="toKey">${esc(T.byKey)}</button>
+    ${!fam&&window.TBAuth&&TBAuth.enabled?`<button type="button" class="btn sp-big" data-act="toAccount">${esc(TBAuth.text('accEntry'))}</button>`:''}
    </div>`;
 }
 function createHTML(){
@@ -242,12 +246,13 @@ function bykeyHTML(){
 /* ---------- кабинет (учитель / семья) ---------- */
 async function loadCab(){
   const key=getKey();
-  if(!key){go('choose');return;}
+  if(!key&&!S.sid){go('choose');return;}
   try{
-    const r=await api('GET','/api/space',undefined,{key});
-    S.cab=r;LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
+    const r=await api('GET','/api/space',undefined,cred());
+    S.cab=r;if(!S.sid)LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
     rerender();
   }catch(e){
+    if(S.sid&&(e.code==='NOT_FOUND'||e.code==='UNAUTHORIZED')){toAccount();return;}
     if(e.code==='KEY_INVALID'){LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;setMsg(errText(e),true);S.screen='bykey';rerender();return;}
     S.cabErr=errText(e);S.cab={space:{type:(meta()||{}).type||'group',name:(meta()||{}).name||'',join_code:'—'},children:[],class_auls:[],max_children:0,offline:true};
     rerender();
@@ -349,7 +354,7 @@ async function hwCreate(){
     const used=new Set();(S.cab.homework||[]).forEach(h=>{if(h.theme===theme&&h.level===level)h.puzzle_ids.forEach(x=>used.add(x));});
     const fresh=list.filter(p=>!used.has(p[0])),pool=fresh.length>=count?fresh:fresh.concat(list.filter(p=>used.has(p[0])));
     const ids=pool.slice(0,count).map(p=>p[0]);
-    await api('POST','/api/space/homework',{theme,level,puzzle_ids:ids,due_at:due},{key:getKey()});
+    await api('POST','/api/space/homework',{theme,level,puzzle_ids:ids,due_at:due},cred());
     S.hwForm=false;S.form={};await reloadCab();
   });
 }
@@ -379,7 +384,8 @@ function whoHTML(){
 function onClick(e){
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act;
-  if(a==='back'){const to=el.dataset.to;if(to==='map')app.go('map');else go(to||'choose');return;}
+  if(a==='back'){const to=el.dataset.to;if(to==='map'){if(S.sid)toAccount();else app.go('map');}else go(to||'choose');return;}
+  if(a==='toAccount'){if(window.TBAuth&&TBAuth.openAccount)TBAuth.openAccount();return;}
   if(a==='toCreateG'||a==='toCreateF'){go('create');return;}
   if(a==='toKey'){go('bykey');return;}
   if(a==='copyKey'){copyText(S.fresh.key).then(()=>flash(el,tx().copied));return;}
@@ -390,6 +396,7 @@ function onClick(e){
   if(a==='rename'){S.renaming=true;S.form.rname=S.cab.space.name;rerender();return;}
   if(a==='cancelRename'){S.renaming=false;S.form={};rerender();return;}
   if(a==='newCode'){confirmDialog(tx().newCode,tx().newCodeAsk,tx().newCode,newCode);return;}
+  if(a==='logout'&&S.sid){toAccount();return;}
   if(a==='logout'){confirmDialog(tx().logout,tx().logoutAsk,tx().logout,logout);return;}
   /* пример для взрослого — только перед удалением всей группы или семьи */
   if(a==='delSpace'){askAdult(()=>confirmDialog(isFamily()?tx().delFamily:tx().delGroup,isFamily()?tx().delAskF:tx().delAskG,tx().del,delSpace,true));return;}
@@ -399,11 +406,11 @@ function onClick(e){
   if(a==='av'){const n=el.dataset.name;S.form[n]=el.dataset.av;const f=el.closest('form');if(f){f.querySelectorAll('.ax-avb').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
   if(a==='track'){const k=el.dataset.track;
     if(S.screen==='create'){S.form.track=k;el.parentNode.querySelectorAll('[data-track]').forEach(b=>b.setAttribute('aria-checked',b===el));return;}
-    if(S.cab&&S.cab.space.track!==k)run(async()=>{await api('PUT','/api/space',{track:k},{key:getKey()});await reloadCab();});return;}
+    if(S.cab&&S.cab.space.track!==k)run(async()=>{await api('PUT','/api/space',{track:k},cred());await reloadCab();});return;}
   if(a==='hwNew'){S.hwForm=true;S.form={};S.msg=null;rerender();return;}
   if(a==='hwCancel'){S.hwForm=false;S.form={};S.msg=null;rerender();return;}
   if(a==='hwLv'||a==='hwCnt'){S.form[a==='hwLv'?'hwLevel':'hwCount']=+el.dataset.v;el.parentNode.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-checked',b===el));return;}
-  if(a==='hwDel'){const id=el.dataset.id;confirmDialog(tx().hwDel,tx().hwDelAsk,tx().del,()=>run(async()=>{await api('DELETE','/api/space/homework/'+encodeURIComponent(id),undefined,{key:getKey()});await reloadCab();}),true);return;}
+  if(a==='hwDel'){const id=el.dataset.id;confirmDialog(tx().hwDel,tx().hwDelAsk,tx().del,()=>run(async()=>{await api('DELETE','/api/space/homework/'+encodeURIComponent(id),undefined,cred());await reloadCab();}),true);return;}
   if(a==='classStart'){S.screen='classpick';S.msg=null;app.go('space');return;}
   if(a==='classGo'){beginClass(+el.dataset.i);return;}
   if(a==='pick'){pickChild(el.dataset.id);return;}
@@ -442,17 +449,17 @@ function onSubmit(e){
   }else if(n==='rename'){
     const name=String(S.form.rname||'').trim();
     if(!name){setMsg(T.err.INVALID_GROUP_NAME,true);rerender();return;}
-    run(async()=>{const r=await api('PUT','/api/space',{name},{key:getKey()});S.cab.space.name=r.space.name;LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));S.renaming=false;S.form={};S.msg=null;rerender();});
+    run(async()=>{const r=await api('PUT','/api/space',{name},cred());S.cab.space.name=r.space.name;LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));S.renaming=false;S.form={};S.msg=null;rerender();});
   }else if(n==='addKid'){
     const nick=String(S.form.nick||'').trim();
     if(!nick){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
-    run(async()=>{await api('POST','/api/space/children',{nickname:nick,avatar:S.form.avatar||'tulpar'},{key:getKey()});S.form={};S.msg=null;await reloadCab();});
+    run(async()=>{await api('POST','/api/space/children',{nickname:nick,avatar:S.form.avatar||'tulpar'},cred());S.form={};S.msg=null;await reloadCab();});
   }else if(n==='editKid'){
     const nick=String(S.form.enick!=null?S.form.enick:'').trim();
     const c=S.cab.children.find(x=>x.id===f.dataset.id);
     const nn=S.form.enick!=null?nick:c.nickname;
     if(!nn){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
-    run(async()=>{await api('PUT','/api/space/children/'+encodeURIComponent(f.dataset.id),{nickname:nn,avatar:S.form.eavatar||c.avatar},{key:getKey()});S.edit=null;S.form={};S.msg=null;await reloadCab();});
+    run(async()=>{await api('PUT','/api/space/children/'+encodeURIComponent(f.dataset.id),{nickname:nn,avatar:S.form.eavatar||c.avatar},cred());S.edit=null;S.form={};S.msg=null;await reloadCab();});
   }else if(n==='hw'){
     hwCreate();
   }else if(n==='join'){
@@ -469,21 +476,21 @@ async function run(fn){
   try{await fn();}catch(e){setMsg(errText(e),true);}
   finally{S.busy=false;rerender();}
 }
-async function reloadCab(){const r=await api('GET','/api/space',undefined,{key:getKey()});S.cab=r;S.cabErr='';}
+async function reloadCab(){const r=await api('GET','/api/space',undefined,cred());S.cab=r;S.cabErr='';}
 
 /* ---------- кабинет: действия ---------- */
 function finishKeySave(){S.fresh=null;S.screen='cab';S.cab=null;S.form={};S.kind=kindOfType((meta()||{}).type);rerender();}
 async function newCode(){
-  try{const r=await api('POST','/api/space/code',{},{key:getKey()});S.cab.space.join_code=r.join_code;setMsg('',false);}catch(e){setMsg(errText(e),true);}
+  try{const r=await api('POST','/api/space/code',{},cred());S.cab.space.join_code=r.join_code;setMsg('',false);}catch(e){setMsg(errText(e),true);}
   rerender();
 }
-function logout(){LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;S.fresh=null;app.go('map');}
+function logout(){if(S.sid){toAccount();return;}LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;S.fresh=null;app.go('map');}
 async function delSpace(){
-  try{await api('DELETE','/api/space',undefined,{key:getKey()});LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;app.go('map');}
+  try{await api('DELETE','/api/space',undefined,cred());S.cab=null;if(S.sid){toAccount();return;}LOCAL.del(KEY_K);LOCAL.del(META_K);app.go('map');}
   catch(e){setMsg(errText(e),true);rerender();}
 }
 async function delKid(id){
-  try{await api('DELETE','/api/space/children/'+encodeURIComponent(id),undefined,{key:getKey()});await reloadCab();}catch(e){setMsg(errText(e),true);}
+  try{await api('DELETE','/api/space/children/'+encodeURIComponent(id),undefined,cred());await reloadCab();}catch(e){setMsg(errText(e),true);}
   rerender();
 }
 function printCard(){
@@ -722,7 +729,7 @@ function offerTransfer(child,srvItems){
 /* кнопка «ребёнок» в шапке/меню: аватар и прозвище, нажатие → «Кім ойнайды?» («Басқа бала») */
 const oldAuthOn=()=>!!(window.TBAuth&&window.TBAuth.enabled);   /* старая регистрация по email включена вручную: кнопкой «кто играет» управляет она */
 function chrome(){
-  if(!app||oldAuthOn())return;
+  if(!app||(oldAuthOn()&&!S.dev))return;
   const wc=$('#whoChip');if(!wc)return;
   const show=!!(S.dev&&S.child)&&app.view()!=='space'&&!document.documentElement.classList.contains('classmode');
   wc.hidden=!show;
@@ -858,7 +865,7 @@ async function onStarClick(e){
   if(e.target.closest('[data-s=skip]')){CM.starsHidden=true;bar.hidden=true;return;}
   const k=e.target.closest('.cls-kid');if(!k)return;
   try{
-    await api('POST','/api/space/class/star',{child_id:k.dataset.id,aul_id:CM.pz?'pz.'+CM.pz:'chess.'+CM.lid},{key:getKey()});
+    await api('POST','/api/space/class/star',{child_id:k.dataset.id,aul_id:CM.pz?'pz.'+CM.pz:'chess.'+CM.lid},cred());
     const c=S.cab.children.find(x=>x.id===k.dataset.id);if(c)c.stars=(c.stars|0)+1;
     k.classList.add('given');const st=k.querySelector('i');if(st)st.hidden=false;
     CM.starsHidden=true;setTimeout(()=>{if(bar)bar.hidden=true;},900);
@@ -868,7 +875,7 @@ async function finishClass(){
   if(!CM||CM.done)return;
   CM.done=true;
   const bar=document.getElementById('clsstars');if(bar)bar.hidden=true;
-  if(!CM.pz){try{const r=await api('POST','/api/space/class/done',{aul_id:'chess.'+CM.lid},{key:getKey()});if(S.cab)S.cab.class_auls=r.class_auls;}
+  if(!CM.pz){try{const r=await api('POST','/api/space/class/done',{aul_id:'chess.'+CM.lid},cred());if(S.cab)S.cab.class_auls=r.class_auls;}
   catch(e){app.toast(errText(e));}}
   showDone();
 }
@@ -909,7 +916,7 @@ function open(kind){
   if(kind==='join'){S.screen=S.dev?'who':'join';S.msg=null;S.form={};app.go('space');if(S.dev)refreshDevice();return;}
   const ask=window.TBR&&TBR.askAdult;
   const go2=()=>{
-    S.kind=kind;S.cab=null;S.cabErr='';S.msg=null;S.form={};
+    S.kind=kind;S.sid=null;S.cab=null;S.cabErr='';S.msg=null;S.form={};
     const m=meta();
     S.screen=getKey()&&m&&kindOfType(m.type)===kind?'cab':'choose';
     app.go('space');
@@ -924,7 +931,7 @@ function init(bridge){
   root.addEventListener('click',e=>{if(app.view()!=='space')return;if(S.screen==='classpick'&&onClickClass(e))return;onClick(e);});
   root.addEventListener('input',e=>{if(app.view()==='space')onInput(e);});
   root.addEventListener('submit',e=>{if(app.view()==='space')onSubmit(e);});
-  const wc=$('#whoChip');if(wc&&!oldAuthOn())wc.onclick=whoChipClick;
+  const wc=$('#whoChip');if(wc){const prev=oldAuthOn()?wc.onclick:null;wc.onclick=e=>{if(S.dev||!prev)whoChipClick();else prev(e);};}
   booting=true;
   if(loadDevice()){
     applyClassOpen();
@@ -933,5 +940,8 @@ function init(bridge){
   }
   booting=false;
 }
-window.TBSpace={init,render,chrome,open,wantsWho,version:1};
+function toAccount(){S.sid=null;S.cab=null;S.msg=null;if(window.TBAuth&&TBAuth.openAccount)TBAuth.openAccount();else app.go('map');}
+/* кабинет группы, привязанной к аккаунту учителя (вход по сессии, без ключа) */
+function openAccountGroup(id){S.sid=String(id);S.kind='teacher';S.cab=null;S.cabErr='';S.msg=null;S.form={};S.hwForm=false;S.screen='cab';app.go('space');}
+window.TBSpace={init,render,chrome,open,openAccountGroup,wantsWho,version:1};
 })();
