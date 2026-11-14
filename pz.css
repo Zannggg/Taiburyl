@@ -329,3 +329,26 @@ html.trk-pz .btn-danger{background:var(--pz-acc);border-color:var(--pz-acc);colo
 html.trk-pz .sp-kidtx span{color:var(--pz-mute)}
 html.trk-pz .sp-kidtx .sp-ts{color:var(--pz-text)}
 html.trk-pz .sp-kidtx .sp-tsw{color:var(--pz-acc-t)}
+
+/* ---------- игра и разбор (app.js renderPlay): без «вписывания в экран» сказок, доска крупно ---------- */
+html.trk-pz body.fit{height:auto;min-height:100dvh;overflow:visible}
+html.trk-pz body.fit .book>.spread{flex:none;grid-template-rows:none}
+html.trk-pz body.fit .scene{overflow:visible;display:block;min-height:0}
+html.trk-pz body.fit .scene>svg.pzb{position:static;max-height:none;aspect-ratio:1/1;width:min(100%,calc(100dvh - 150px))}
+html.trk-pz body.fit .page{overflow:visible}
+html.trk-pz .toggle i{background:var(--pz-track)}
+html.trk-pz .toggle[aria-pressed="true"] i{background:var(--pz-acc)}
+html.trk-pz .spread .page .kicker,html.trk-pz .spread .page .eyebrow{letter-spacing:.04em;text-transform:none;color:var(--pz-mute)}
+html.trk-pz .scene>svg.pzb.pzb-wide{aspect-ratio:428/384}
+html.trk-pz body.fit .scene>svg.pzb.pzb-wide{aspect-ratio:428/384;width:min(100%,calc((100dvh - 150px)*1.115))}
+html.trk-pz .spread .page .meta{font:500 .9rem/1.4 var(--pz-font);letter-spacing:0;text-transform:none;color:var(--pz-mute)}
+html.trk-pz .spread .page .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--pz-line2)!important;border-radius:4px;overflow:hidden;gap:0;background:none}
+html.trk-pz .spread .page .tabs button{border:0;border-radius:0;background:transparent;color:var(--pz-mute);font:600 .9rem var(--pz-font);min-height:40px;box-shadow:none}
+html.trk-pz .spread .page .tabs button+button{border-left:1px solid var(--pz-line2)}
+html.trk-pz .spread .page .tabs button[aria-current="true"]{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
+/* боты без сказочных персонажей: только название, описание, счёт */
+html.trk-pz .botcard>svg{display:none}
+html.trk-pz .botcard{background:var(--pz-card);border:1px solid var(--pz-line);border-radius:6px;box-shadow:none;color:var(--pz-text)}
+html.trk-pz .botcard[aria-pressed="true"]{border-color:var(--pz-acc-t);background:var(--pz-acc-bg)}
+html.trk-pz .botcard small,html.trk-pz .botcard em{color:var(--pz-mute)}
+html.trk-pz .opts .btn[aria-pressed="true"]{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-acc-t)}

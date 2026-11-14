@@ -4377,7 +4377,8 @@ function revUpdate(){
 }
 function rvVB(wide){
   const sv=$('scene')&&$('scene').querySelector('svg');if(!sv)return;
-  sv.dataset.crop=wide?'352 14 448 424':'376 14 424 424';applyCrop();
+  if(sv.classList.contains('pzb')){delete sv.dataset.crop;sv.setAttribute('viewBox',wide?`${TB.x-44} ${TB.y} ${TB.s+44} ${TB.s}`:`${TB.x} ${TB.y} ${TB.s} ${TB.s}`);sv.classList.toggle('pzb-wide',!!wide);}   /* доска трека: ровно клетки (+ шкала оценки слева) */
+  else{sv.dataset.crop=wide?'352 14 448 424':'376 14 424 424';applyCrop();}
   if(!wide&&$('evb'))$('evb').innerHTML='';
 }
 function revDraw(){

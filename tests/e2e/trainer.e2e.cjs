@@ -223,6 +223,14 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   await solve(p2); assert.equal(await p2.textContent('#msg'), 'Задача решена!');
   await p2.click('#ptNext'); await phase(p2, 'play'); assert.equal((await dbg(p2)).i, 1);
   ok('1920×1080: темы и задача помещаются, русские тексты, «следующая задача»');
+  /* игра в треке: доска без рамки, классические фигуры крупно, боты без персонажей */
+  await p2.click('#nav [data-v=play]'); await p2.waitForFunction(() => document.querySelectorAll('#pcs .pcc').length === 32, null, { timeout: 30000 });
+  assert.equal(await p2.getAttribute('#scene svg', 'viewBox'), '396 34 384 384');
+  assert.ok(await p2.evaluate(() => document.querySelector('#scene svg').getBoundingClientRect().width) >= 700, 'доска крупная');
+  await p2.click('[data-pm=bot]'); await p2.waitForSelector('.botcard');
+  assert.equal(await p2.evaluate(() => [...document.querySelectorAll('.botcard>svg')].filter((s) => s.getBoundingClientRect().width > 0).length), 0, 'боты без сказочных персонажей');
+  await noHScroll(p2, 'игра 1920');
+  ok('игра в треке: доска без рамки во всю высоту, классические фигуры, боты без персонажей');
   await c2.close();
 
   /* ---------- 11. трек «сказки» не задет ---------- */
