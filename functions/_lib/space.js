@@ -10,7 +10,7 @@ export const SPACE_TYPES = ['group', 'family'];
 export const TRACKS = ['tales', 'puzzles'];   // начинающие (карта и сказки) / играющие (тренажёр задач)
 // Темы тренажёра (теги Lichess) — те же, что в scripts/build_puzzles.js и trainer.js
 export const PUZZLE_THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck',
-  'hangingPiece', 'defensiveMove', 'pawnEndgame', 'rookEndgame', 'opening'];
+  'hangingPiece', 'defensiveMove', 'pawnEndgame', 'rookEndgame'];   /* тема «Дебют» убрана (P4): дебюты — отдельный раздел */
 export const HW_COUNTS = [5, 10, 15];
 export const MAX_ACTIVE_HOMEWORK = 5;
 export const MAX_HOMEWORK_DAYS = 90;

@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 rm -rf deploy
 mkdir deploy
 cp index.html _headers app.js auth.js space.js trainer.js styles.css privacy.html licenses.html redesign.js redesign.css pz.css redesign-config.js redesign-texts.js deploy/
-cp -R fonts audio assets puzzles deploy/
+cp -R fonts audio assets puzzles openings deploy/
 rm -rf deploy/assets/src
 if [ -d vendor ] && [ -n "$(ls vendor | head -1)" ]; then cp -R vendor deploy/; fi
 find deploy -name .DS_Store -delete

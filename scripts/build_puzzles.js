@@ -15,7 +15,9 @@ import zlib from 'node:zlib';
 import readline from 'node:readline';
 
 export const THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck',
-  'hangingPiece', 'defensiveMove', 'pawnEndgame', 'rookEndgame', 'opening'];
+  'hangingPiece', 'defensiveMove', 'pawnEndgame', 'rookEndgame'];
+// Тема «opening» (тактика в дебюте) убрана в P4: дебютам учит отдельный раздел (scripts/build_openings.js). Наборы opening-1…3
+// удалены из puzzles/ без пересборки остальных, чтобы id задач в наборах (и прогресс детей) не поменялись.
 const NO_MATE = new Set(['fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck', 'hangingPiece', 'defensiveMove']);
 const PER_SET = 72;          // 14 тем × 3 уровня × 72 = 3024
 const KEEP = 600;            // запас кандидатов на набор (для снятия повторов между наборами)

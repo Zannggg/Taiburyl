@@ -66,15 +66,15 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---------- 2. разделы, темы, уровни ---------- */
   await p1.waitForFunction(() => /\d+\/\d+/.test((document.querySelector('.pt-lvb small') || {}).textContent || ''));
-  assert.deepEqual(await p1.$$eval('.pt-sec', (a) => a.map((e) => e.dataset.sec)), ['mates', 'tactics', 'defense', 'endgame', 'opening']);
-  assert.equal(await p1.locator('.pt-card').count(), 14); assert.equal(await p1.locator('.pt-lvb').count(), 42);
-  assert.deepEqual(await p1.$$eval('.pt-sec h2', (a) => a.map((e) => e.textContent)), ['Маттар', 'Тактика', 'Қорғаныс', 'Эндшпиль', 'Дебют']);
+  assert.deepEqual(await p1.$$eval('.pt-sec', (a) => a.map((e) => e.dataset.sec)), ['mates', 'tactics', 'defense', 'endgame']);
+  assert.equal(await p1.locator('.pt-card').count(), 13); assert.equal(await p1.locator('.pt-lvb').count(), 39);
+  assert.deepEqual(await p1.$$eval('.pt-sec h2', (a) => a.map((e) => e.textContent)), ['Маттар', 'Тактика', 'Қорғаныс', 'Эндшпиль']);
   const totals = await p1.$$eval('.pt-lvb small', (a) => a.map((e) => +e.textContent.split('/')[1]));
-  assert.ok(totals.length === 42 && totals.every((x) => x >= 20), 'в каждом наборе есть задачи: ' + totals.join(','));
+  assert.ok(totals.length === 39 && totals.every((x) => x >= 20), 'в каждом наборе есть задачи: ' + totals.join(','));
   const sum = totals.reduce((a, b) => a + b, 0); assert.ok(sum >= 2500 && sum <= 3500, 'всего задач около 3000: ' + sum);
   await noHScroll(p1, 'темы 360');
   assert.ok((await p1.$$eval('.pt-lvb', (a) => Math.min(...a.map((e) => e.getBoundingClientRect().height)))) >= 44, 'кнопки уровней не ниже 44 px');
-  ok(`разделы и 42 набора, всего задач ${sum}`);
+  ok(`разделы и 39 наборов (без «Дебюта»), всего задач ${sum}`);
 
   /* ---------- 3. мат в 1 ход: первый ход делает соперник, ребёнок решает ---------- */
   await p1.click('.pt-lvb[data-set="mateIn1-1"]'); await p1.waitForSelector('.pt-solve #scene svg');
