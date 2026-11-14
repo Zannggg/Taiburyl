@@ -2,7 +2,7 @@ import { ApiError, json, readJson, route } from '../../_lib/http.js';
 import { guardFailures, limit, maybePurge, recordFailure } from '../../_lib/auth.js';
 import { newToken, sha256Hex } from '../../_lib/crypto.js';
 import { normalizeCode } from '../../_lib/codes.js';
-import { publicSpaceChild } from '../../_lib/space.js';
+import { childHomework, publicSpaceChild } from '../../_lib/space.js';
 
 export const GROUP_TOKEN_TTL = 4 * 3600;              // группа учителя с аккаунтом (прежний вход в центре)
 export const DEVICE_TOKEN_TTL = 90 * 86400;           // группа/семья по ключу: устройство запоминает код до выхода
@@ -33,6 +33,7 @@ export const onRequest = route({
       ? (await ctx.db.listSpaceChildren(group.id)).map((c) => ({ id: c.id, nickname: c.nickname, avatar: c.avatar }))
       : await ctx.db.listChildrenOfGroup(group.id);
     const class_auls = (await ctx.db.listClassAuls(group.id)).map((r) => r.aul_id);
-    return json({ group: { name: group.name, type: group.type }, children, class_auls, token, expires_in: ttl });
+    const homework = await childHomework(ctx, group);
+    return json({ group: { name: group.name, type: group.type, track: group.track || 'tales' }, children, class_auls, homework, token, expires_in: ttl });
   },
 });

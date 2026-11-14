@@ -34,6 +34,12 @@ kz:{
   kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',
   kidsLimitG:'Топта 40 баладан артық болмайды',kidsLimitF:'Отбасында 10 баладан артық болмайды',noKids:'Әзірге бала жоқ. Біріншісін қосыңыз.',
   rename1:'Атын өзгерту',auls:n=>`Ауыл: ${n}/12`,stars:n=>`Жұлдыз: ${n}`,last:d=>`Соңғы кіру: ${d}`,never:'Әлі кірмеген',
+  trackQ:'Топ кімдерге арналған?',trackTales:'Бастаушылар (ертегілер)',trackPuzzles:'Ойыншылар (есептер)',trackHint:'Кейін кабинетте өзгертуге болады',
+  hwTitle:'Тапсырма',hwNew:'Тапсырма беру',hwTheme:'Тақырып',hwLevel:'Деңгей',hwCount:'Есеп саны',hwDue:'Мерзімі',hwGive:'Беру',hwDueTo:d=>`${d} дейін`,
+  hwCard:(th,n)=>`${th}, ${n}-деңгей`,hwContinue:'Жалғастыру',hwKidDone:'Тапсырма орындалды!',hwLate:'Мерзімі өтті',hwNone:'Әзірге тапсырма жоқ',
+  hwActive:'Ағымдағы тапсырмалар',hwPast:'Өткен тапсырмалар',hwDel:'Тапсырманы өшіру',hwDelAsk:'Тапсырма мен оның нәтижелері өшіріледі',
+  hwColSolved:'Шешілді',hwColErrors:'Қате',hwColHints:'Көмек',hwNotStarted:'Әлі бастаған жоқ',hwWeak:'Әлсіз тақырыптар',hwAcc:p=>`Дәлдік: ${p}%`,hwWeakNone:'Дерек әзірге аз',
+  cmPickTheme:'Қай тақырыптан бастаймыз?',
   classAuls:'Сынып режимінде өтілген ауылдар',classNone:'Әзірге жоқ',classBtn:'Сынып режимі',
   delGroup:'Топты өшіру',delFamily:'Отбасын өшіру',
   delAskG:'Топ, балалар және олардың прогресі біржола жойылады.',delAskF:'Отбасы, балалар және олардың прогресі біржола жойылады.',
@@ -52,7 +58,7 @@ kz:{
     KEY_INVALID:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',GROUP_CODE_INVALID:'Мұндай код табылмады. Тексеріп, қайта енгізіңіз',
     GROUP_TOKEN_INVALID:'Код бойынша кіру аяқталды. Кодты қайта енгізіңіз.',CREATE_LIMIT:'Бүгін тым көп құрылды. Ертең қайталаңыз.',
     RATE_LIMITED:x=>`Әрекет тым көп. Шамамен ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. күтіп, қайталаңыз.`,
-    PROGRESS_LIMIT:'Сақталған прогресс шегіне жетті.',INTERNAL:'Серверде ақау болды. Сәл кейін қайталап көріңіз.',NETWORK:'Интернетпен байланыс жоқ. Қосылымды тексеріп, қайталаңыз.'
+    HW_LIMIT:'Бір мезгілде 5 тапсырмадан артық беруге болмайды',PROGRESS_LIMIT:'Сақталған прогресс шегіне жетті.',INTERNAL:'Серверде ақау болды. Сәл кейін қайталап көріңіз.',NETWORK:'Интернетпен байланыс жоқ. Қосылымды тексеріп, қайталаңыз.'
   },
   avatars:{tulpar:'Тұлпар',samuryk:'Самұрық',burkit:'Бүркіт',at:'Ат',tura:'Тура',uazir:'Уәзір',pil:'Піл',patsha:'Патша'}
 },
@@ -78,6 +84,12 @@ ru:{
   kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',
   kidsLimitG:'В группе не больше 40 детей',kidsLimitF:'В семье не больше 10 детей',noKids:'Пока нет детей. Добавьте первого.',
   rename1:'Переименовать',auls:n=>`Аулов: ${n}/12`,stars:n=>`Звёзд: ${n}`,last:d=>`Последний вход: ${d}`,never:'Ещё не заходил(а)',
+  trackQ:'Для кого группа?',trackTales:'Начинающие (сказки)',trackPuzzles:'Играющие (задачи)',trackHint:'Позже можно изменить в кабинете',
+  hwTitle:'Задание',hwNew:'Задать задание',hwTheme:'Тема',hwLevel:'Уровень',hwCount:'Количество задач',hwDue:'Срок',hwGive:'Задать',hwDueTo:d=>`до ${d}`,
+  hwCard:(th,n)=>`${th}, уровень ${n}`,hwContinue:'Продолжить',hwKidDone:'Задание выполнено!',hwLate:'Срок прошёл',hwNone:'Заданий пока нет',
+  hwActive:'Текущие задания',hwPast:'Прошлые задания',hwDel:'Удалить задание',hwDelAsk:'Задание и его результаты будут удалены',
+  hwColSolved:'Решено',hwColErrors:'Ошибки',hwColHints:'Подсказки',hwNotStarted:'Ещё не начато',hwWeak:'Слабые темы',hwAcc:p=>`Точность: ${p}%`,hwWeakNone:'Данных пока мало',
+  cmPickTheme:'С какой темы начнём?',
   classAuls:'Аулы, пройденные в режиме класса',classNone:'Пока нет',classBtn:'Режим класса',
   delGroup:'Удалить группу',delFamily:'Удалить семью',
   delAskG:'Группа, дети и их прогресс будут удалены насовсем.',delAskF:'Семья, дети и их прогресс будут удалены насовсем.',
@@ -96,7 +108,7 @@ ru:{
     KEY_INVALID:'Такой ключ не найден. Проверьте и введите снова',GROUP_CODE_INVALID:'Такой код не найден. Проверьте и введите снова',
     GROUP_TOKEN_INVALID:'Вход по коду закончился. Введите код ещё раз.',CREATE_LIMIT:'Сегодня создано слишком много. Попробуйте завтра.',
     RATE_LIMITED:x=>`Слишком много попыток. Подождите около ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. и повторите.`,
-    PROGRESS_LIMIT:'Достигнут предел сохранённого прогресса.',INTERNAL:'Сбой на сервере. Попробуйте чуть позже.',NETWORK:'Нет связи с интернетом. Проверьте подключение и повторите.'
+    HW_LIMIT:'Одновременно можно задать не больше 5 заданий',PROGRESS_LIMIT:'Достигнут предел сохранённого прогресса.',INTERNAL:'Сбой на сервере. Попробуйте чуть позже.',NETWORK:'Нет связи с интернетом. Проверьте подключение и повторите.'
   },
   avatars:{tulpar:'Тұлпар',samuryk:'Самұрық',burkit:'Беркут',at:'Конь',tura:'Ладья',uazir:'Ферзь',pil:'Слон',patsha:'Король'}
 }};
@@ -190,6 +202,7 @@ function createHTML(){
     ${msgHTML()}
     <label class="sp-f"><span>${esc(fam?T.nameFamily:T.nameGroup)}</span><input name="name" maxlength="40" data-autofocus value="${esc(S.form.name||'')}"></label>
     <p class="note">${esc(fam?T.nameHintF:T.nameHintG)}</p>
+    ${fam?'':trackPicker(S.form.track||'tales')+`<p class="note">${esc(T.trackHint)}</p>`}
     <button type="submit" class="btn btn-red sp-big" ${S.busy?'disabled':''}>${esc(T.create)}</button>
    </form>`;
 }
@@ -210,6 +223,11 @@ function keysaveHTML(){
    </div>
    <label class="sp-check"><input type="checkbox" id="spSaved" ${S.form.saved?'checked':''}><span>${esc(T.saved)}</span></label>
    <button type="button" class="btn btn-red sp-big" data-act="keyNext" ${S.form.saved?'':'disabled'}>${esc(T.next)}</button>`;
+}
+function trackPicker(sel){
+  const T=tx();
+  return `<div class="sp-f"><span>${esc(T.trackQ)}</span><div class="sp-trk" role="radiogroup" aria-label="${esc(T.trackQ)}">${[['tales',T.trackTales],['puzzles',T.trackPuzzles]].map(([k,l])=>
+    `<button type="button" role="radio" class="btn" aria-checked="${sel===k}" data-act="track" data-track="${k}">${esc(l)}</button>`).join('')}</div></div>`;
 }
 function bykeyHTML(){
   const T=tx();
@@ -271,7 +289,9 @@ function cabHTML(){
     <div class="row"><button type="button" class="btn" data-act="copyCode">${esc(T.copy)}</button>
     ${fam?'':`<button type="button" class="btn" data-act="copyParents">${esc(T.copyParents)}</button>`}
     <button type="button" class="btn btn-sm" data-act="newCode">${esc(T.newCode)}</button></div></div>
-   ${fam?'':`<div class="box"><h3>${esc(T.classAuls)}</h3><div class="row sp-chips">${classList||`<span class="note">${esc(T.classNone)}</span>`}</div>
+   ${fam?'':`<div class="box sp-trackbox">${trackPicker(space.track||'tales')}</div>`}
+   ${fam?'':space.track==='puzzles'?hwHTML()+`<div class="box"><button type="button" class="btn btn-red sp-big" data-act="classStart">${esc(T.classBtn)}</button></div>`
+     :`<div class="box"><h3>${esc(T.classAuls)}</h3><div class="row sp-chips">${classList||`<span class="note">${esc(T.classNone)}</span>`}</div>
      <button type="button" class="btn btn-red sp-big" data-act="classStart">${esc(T.classBtn)}</button></div>`}
    <h2 class="sp-h2">${esc(T.kids)}</h2>
    ${children.length?`<ul class="sp-kids">${children.map(c=>kidRow(c,fam)).join('')}</ul>`:`<p class="note">${esc(T.noKids)}</p>`}
@@ -282,6 +302,56 @@ function cabHTML(){
      ${avatarPicker(S.form.avatar||'tulpar','avatar')}
      <button type="submit" class="btn btn-red" ${S.busy?'disabled':''}>${esc(T.add)}</button></form>`}
    <div class="sp-danger"><button type="button" class="btn btn-sm" data-act="delSpace">${esc(fam?T.delFamily:T.delGroup)}</button></div>`;
+}
+
+/* ---------- домашние задания (группа «играющих») ---------- */
+const TR=()=>window.TBTrainer;
+const hwName=h=>tx().hwCard(TR()?TR().themeName(h.theme):h.theme,h.level);
+const nowSec=()=>Math.floor(Date.now()/1000);
+const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function hwHTML(){
+  const T=tx(),hw=S.cab.homework||[],kids=S.cab.children,now=nowSec();
+  const act=hw.filter(h=>h.due_at>=now),past=hw.filter(h=>h.due_at<now).slice(0,5);
+  const item=h=>{
+    const st={};(h.stats||[]).forEach(r=>{st[r.child_id]=r;});
+    return `<li class="sp-hw" data-hw="${esc(h.id)}"><div class="sp-hwh"><b>${esc(hwName(h))}</b><span class="chip">${esc(T.hwDueTo(fmtDate(h.due_at)))}</span>
+      <button type="button" class="btn btn-sm" data-act="hwDel" data-id="${esc(h.id)}">${esc(T.hwDel)}</button></div>
+      ${kids.length?`<div class="sp-hwt" role="table"><div class="sp-hwr sp-hwhd" role="row"><span role="columnheader"></span><span role="columnheader">${esc(T.hwColSolved)}</span><span role="columnheader">${esc(T.hwColErrors)}</span><span role="columnheader">${esc(T.hwColHints)}</span></div>
+      ${kids.map(k=>{const r=st[k.id];return `<div class="sp-hwr" role="row" data-kid="${esc(k.id)}"><span role="cell">${avatarHTML(k.avatar,'ax-av-s')}${esc(k.nickname)}</span>${r
+        ?`<span role="cell" class="sp-hws">${r.solved}/${h.puzzle_ids.length}</span><span role="cell" class="sp-hwe">${r.errors}</span><span role="cell" class="sp-hwn">${r.hints}</span>`
+        :`<span role="cell" class="sp-hwns">${esc(T.hwNotStarted)}</span>`}</div>`;}).join('')}</div>`:''}</li>`;
+  };
+  const th=(S.cab.themes||[]).filter(r=>r.n>=3).map(r=>({...r,p:Math.round(r.clean*100/r.n)})).sort((a,b)=>a.p-b.p||b.n-a.n).slice(0,3);
+  const f=S.form,open=S.hwForm;
+  let form='';
+  if(open&&TR()){
+    const sel=f.hwTheme||'fork',lv=f.hwLevel||1,cnt=f.hwCount||10,due=f.hwDue||isoDay(new Date(Date.now()+7*86400000));
+    form=`<form class="box sp-form sp-hwform" data-form="hw" autocomplete="off" novalidate>${msgHTML()}
+      <label class="sp-f"><span>${esc(T.hwTheme)}</span><select name="hwTheme">${TR().sections().map(([s,ths])=>`<optgroup label="${esc(TR().text('sec')[s])}">${ths.map(x=>`<option value="${x}"${x===sel?' selected':''}>${esc(TR().themeName(x))}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <div class="sp-f"><span>${esc(T.hwLevel)}</span><div class="sp-trk">${[1,2,3].map(n=>`<button type="button" class="btn" role="radio" aria-checked="${n===lv}" data-act="hwLv" data-v="${n}">${esc(TR().levelName(n))}</button>`).join('')}</div></div>
+      <div class="sp-f"><span>${esc(T.hwCount)}</span><div class="sp-trk">${[5,10,15].map(n=>`<button type="button" class="btn" role="radio" aria-checked="${n===cnt}" data-act="hwCnt" data-v="${n}">${n}</button>`).join('')}</div></div>
+      <label class="sp-f"><span>${esc(T.hwDue)}</span><input type="date" name="hwDue" value="${esc(due)}" min="${isoDay(new Date())}"></label>
+      <div class="row"><button type="submit" class="btn btn-red" ${S.busy?'disabled':''}>${esc(T.hwGive)}</button><button type="button" class="btn" data-act="hwCancel">${esc(T.cancel)}</button></div></form>`;
+  }
+  return `<div class="box sp-hwbox"><div class="sp-hwtop"><h3>${esc(T.hwTitle)}</h3>${open?'':`<button type="button" class="btn btn-red" data-act="hwNew">${esc(T.hwNew)}</button>`}</div>${form}
+    ${act.length?`<h4>${esc(T.hwActive)}</h4><ul class="sp-hws-l">${act.map(item).join('')}</ul>`:open?'':`<p class="note">${esc(T.hwNone)}</p>`}
+    ${past.length?`<h4>${esc(T.hwPast)}</h4><ul class="sp-hws-l">${past.map(item).join('')}</ul>`:''}
+    <h4>${esc(T.hwWeak)}</h4>${th.length?`<ul class="sp-weak">${th.map(r=>`<li data-theme="${esc(r.theme)}"><b>${esc(TR()?TR().themeName(r.theme):r.theme)}</b> <span>${esc(T.hwAcc(r.p))}</span></li>`).join('')}</ul>`:`<p class="note">${esc(T.hwWeakNone)}</p>`}</div>`;
+}
+/* задачи для задания: из набора темы и уровня, сначала те, что ещё не задавались этой группе */
+async function hwCreate(){
+  const T=tx(),f=S.form,theme=f.hwTheme||'fork',level=f.hwLevel||1,count=f.hwCount||10;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f.hwDue||isoDay(new Date(Date.now()+7*86400000)));
+  if(!m){setMsg(T.err.BAD_REQUEST,true);rerender();return;}
+  const due=Math.floor(new Date(+m[1],+m[2]-1,+m[3],23,59,59).getTime()/1000);
+  run(async()=>{
+    const list=await TR().loadSet(theme+'-'+level);
+    const used=new Set();(S.cab.homework||[]).forEach(h=>{if(h.theme===theme&&h.level===level)h.puzzle_ids.forEach(x=>used.add(x));});
+    const fresh=list.filter(p=>!used.has(p[0])),pool=fresh.length>=count?fresh:fresh.concat(list.filter(p=>used.has(p[0])));
+    const ids=pool.slice(0,count).map(p=>p[0]);
+    await api('POST','/api/space/homework',{theme,level,puzzle_ids:ids,due_at:due},{key:getKey()});
+    S.hwForm=false;S.form={};await reloadCab();
+  });
 }
 
 /* ---------- вход устройства по коду ---------- */
@@ -327,6 +397,13 @@ function onClick(e){
   if(a==='cancelEdit'){S.edit=null;S.form={};rerender();return;}
   if(a==='delKid'){const c=S.cab.children.find(x=>x.id===el.dataset.id);if(c)confirmDialog(tx().del,tx().delKidAsk(c.nickname),tx().del,()=>delKid(c.id),true);return;}
   if(a==='av'){const n=el.dataset.name;S.form[n]=el.dataset.av;const f=el.closest('form');if(f){f.querySelectorAll('.ax-avb').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
+  if(a==='track'){const k=el.dataset.track;
+    if(S.screen==='create'){S.form.track=k;el.parentNode.querySelectorAll('[data-track]').forEach(b=>b.setAttribute('aria-checked',b===el));return;}
+    if(S.cab&&S.cab.space.track!==k)run(async()=>{await api('PUT','/api/space',{track:k},{key:getKey()});await reloadCab();});return;}
+  if(a==='hwNew'){S.hwForm=true;S.form={};S.msg=null;rerender();return;}
+  if(a==='hwCancel'){S.hwForm=false;S.form={};S.msg=null;rerender();return;}
+  if(a==='hwLv'||a==='hwCnt'){S.form[a==='hwLv'?'hwLevel':'hwCount']=+el.dataset.v;el.parentNode.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-checked',b===el));return;}
+  if(a==='hwDel'){const id=el.dataset.id;confirmDialog(tx().hwDel,tx().hwDelAsk,tx().del,()=>run(async()=>{await api('DELETE','/api/space/homework/'+encodeURIComponent(id),undefined,{key:getKey()});await reloadCab();}),true);return;}
   if(a==='classStart'){S.screen='classpick';S.msg=null;app.go('space');return;}
   if(a==='classGo'){beginClass(+el.dataset.i);return;}
   if(a==='pick'){pickChild(el.dataset.id);return;}
@@ -337,6 +414,7 @@ function flash(el,text){const old=el.textContent;el.textContent=text;setTimeout(
 function onInput(e){
   const t=e.target;
   if(t.id==='spSaved'){S.form.saved=t.checked;const b=$('[data-act=keyNext]');if(b)b.disabled=!t.checked;return;}
+  if(t.name==='hwTheme'||t.name==='hwDue'){S.form[t.name]=t.value;return;}
   if(t.closest('form')&&t.name){const f=t.closest('form').dataset.form;const map={nick:f==='editKid'?'enick':'nick',name:f==='rename'?'rname':'name',key:'key',code:'code'};S.form[map[t.name]||t.name]=t.value;}
 }
 function onSubmit(e){
@@ -349,7 +427,7 @@ function onSubmit(e){
     if(!name){setMsg(T.err.INVALID_GROUP_NAME,true);rerender();return;}
     run(async()=>{
       const type=S.kind==='parent'?'family':'group';
-      const r=await api('POST','/api/space',{type,name});
+      const r=await api('POST','/api/space',type==='group'?{type,name,track:S.form.track||'tales'}:{type,name});
       LOCAL.set(KEY_K,r.key);LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
       S.fresh={key:r.key,join_code:r.space.join_code,type:r.space.type,name:r.space.name};S.cab=null;S.form={};S.screen='keysave';S.msg=null;rerender();
     });
@@ -375,6 +453,8 @@ function onSubmit(e){
     const nn=S.form.enick!=null?nick:c.nickname;
     if(!nn){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
     run(async()=>{await api('PUT','/api/space/children/'+encodeURIComponent(f.dataset.id),{nickname:nn,avatar:S.form.eavatar||c.avatar},{key:getKey()});S.edit=null;S.form={};S.msg=null;await reloadCab();});
+  }else if(n==='hw'){
+    hwCreate();
   }else if(n==='join'){
     const code=normCode(S.form.code);
     if(code.length!==6){setMsg(T.joinBad,true);rerender();return;}
@@ -438,9 +518,19 @@ const devValid=d=>d&&typeof d.token==='string'&&d.exp>Date.now()&&Array.isArray(
 function loadDevice(){const d=jget(LOCAL,DEV_K,null);if(devValid(d)){S.dev=d;return true;}if(d)LOCAL.del(DEV_K);S.dev=null;return false;}
 function persistDevice(){if(S.dev)LOCAL.set(DEV_K,JSON.stringify(S.dev));else LOCAL.del(DEV_K);}
 const classIds=()=>((S.dev&&S.dev.classAuls)||[]).map(x=>String(x).replace(/^chess\./,''));
-function applyClassOpen(){if(app&&app.setClassOpen)app.setClassOpen(S.dev?classIds():[]);}
+function applyClassOpen(){if(app&&app.setClassOpen)app.setClassOpen(S.dev?classIds():[]);applyTrack();}
+/* группа «играющих»: на устройстве только тренажёр и задания; в остальных группах и семьях трек выбирает устройство */
+function applyTrack(){
+  if(!app||!app.forceTrack)return;
+  const t=S.dev&&S.dev.track==='puzzles'?'puzzles':null,was=app.track();
+  app.forceTrack(t);
+  if(window.TBTrainer)TBTrainer.setExtra(t?HW_EXTRA:null);
+  if(booting)return;   /* при запуске страница ещё не отрисована: app.js сам выберет вид по треку */
+  if(was!==app.track()&&app.view()!=='space'){if(app.view()==='ptrain'&&app.track()==='tales')app.go('map');else app.render();}
+  else if(window.TBTrainer)TBTrainer.refresh();
+}
 function saveDevice(r){
-  S.dev={token:r.token,exp:Date.now()+(r.expires_in||86400*30)*1000,name:r.group.name,type:r.group.type,children:r.children||[],classAuls:r.class_auls||[]};
+  S.dev={token:r.token,exp:Date.now()+(r.expires_in||86400*30)*1000,name:r.group.name,type:r.group.type,track:r.group.track||'tales',children:r.children||[],classAuls:r.class_auls||[],homework:r.homework||[]};
   persistDevice();applyClassOpen();
   SESS.del(DEV_CH);S.form={};S.msg=null;S.screen='who';
   app.go('space');
@@ -451,7 +541,7 @@ async function refreshDevice(){
     const r=await api('GET','/api/group/me',undefined,{token:d.token});
     if(S.dev!==d)return;
     const before=JSON.stringify([d.children,d.classAuls,d.name,d.type]);
-    d.children=r.children||[];d.classAuls=r.class_auls||[];d.name=r.group.name;d.type=r.group.type;
+    d.children=r.children||[];d.classAuls=r.class_auls||[];d.name=r.group.name;d.type=r.group.type;d.track=r.group.track||'tales';d.homework=r.homework||[];
     persistDevice();applyClassOpen();
     if(before!==JSON.stringify([d.children,d.classAuls,d.name,d.type])&&app.view()==='space'&&S.screen==='who')rerender();
   }catch(e){if(e.code==='GROUP_TOKEN_INVALID')endDevice(true);}
@@ -542,6 +632,7 @@ function activate(child){
   app.enterChild(ov);
   app.addRecords(Object.values(ctx.recs));
   applyClassOpen();
+  setTimeout(flushAttempts,0);
   return refreshFromServer(ctx);
 }
 function deactivate(keepView){
@@ -552,7 +643,51 @@ function deactivate(keepView){
   S.ctx=null;S.child=null;
   if(!keepView)SESS.del(DEV_CH);
 }
-window.addEventListener('online',()=>{if(S.ctx){S.ctx.retry=0;flush(S.ctx);}});
+/* попытки задач тренажёра (решено, ошибки, подсказки) для кабинета учителя: очередь tb-att:<id>, без сети ждут следующей отправки */
+let attBusy=false;
+function queueAttempt(r){
+  if(!S.ctx||!S.dev)return;
+  const k='tb-att:'+S.ctx.child.id,q=jget(LOCAL,k,[]);
+  q.push({puzzle_id:r.id,theme:r.theme,level:r.level,solved:!!r.solved,errors:Math.min(99,r.errors|0),hints:Math.min(99,r.hints|0)});
+  LOCAL.set(k,JSON.stringify(q.slice(-500)));
+  flushAttempts();
+}
+async function flushAttempts(){
+  if(attBusy||!S.ctx||!S.dev)return;
+  const id=S.ctx.child.id,k='tb-att:'+id;
+  attBusy=true;
+  try{
+    for(;;){
+      const q=jget(LOCAL,k,[]);if(!q.length)break;
+      const part=q.slice(0,50);
+      try{await api('POST','/api/group/attempt',{child_id:id,items:part},{token:S.dev.token});}
+      catch(e){if(isNet(e))break;if(e.code==='GROUP_TOKEN_INVALID')break;}   /* неверные записи (BAD_REQUEST, NOT_FOUND, лимит) не повторяем */
+      const rest=jget(LOCAL,k,[]).slice(part.length);
+      if(rest.length)LOCAL.set(k,JSON.stringify(rest));else LOCAL.del(k);
+    }
+  }finally{attBusy=false;}
+}
+/* надстройка тренажёра для ребёнка группы «играющих»: задания сверху, итог каждой задачи — на сервер */
+const HW_EXTRA={
+  homeTop(){
+    const d=S.dev,T=tx(),tr=window.TBTrainer;if(!d||!tr||!S.child)return '';
+    const now=nowSec(),list=(d.homework||[]).filter(h=>Array.isArray(h.puzzle_ids)&&h.puzzle_ids.length);
+    if(!list.length)return '';
+    return list.map(h=>{
+      const key=h.theme+'-'+h.level,sv=tr.solvedIds(key),n=h.puzzle_ids.filter(x=>sv[x]).length,m=h.puzzle_ids.length,full=n>=m,late=!full&&h.due_at<now;
+      return `<section class="pt-hw${full?' done':''}" data-hwid="${esc(h.id)}"><div class="pt-hwh"><b>${esc(T.hwTitle)}</b><span class="chip">${esc(late?T.hwLate:T.hwDueTo(fmtDate(h.due_at)))}</span></div>
+        <p class="pt-hwname">${esc(hwName(h))}</p><div class="row"><span class="pt-hwn">${esc(tr.text('solved')(n,m))}</span>
+        ${full?`<b class="pt-hwok">${esc(T.hwKidDone)}</b>`:`<button type="button" class="btn btn-red" data-hwgo="${esc(h.id)}">${esc(T.hwContinue)}</button>`}</div></section>`;
+    }).join('');
+  },
+  wire(e){
+    const b=e.target.closest('[data-hwgo]');if(!b||!S.dev)return;
+    const h=(S.dev.homework||[]).find(x=>x.id===b.dataset.hwgo);if(!h)return;
+    window.TBTrainer.open(h.theme+'-'+h.level,{ids:h.puzzle_ids,tag:tx().hwTitle,doneText:tx().hwKidDone});
+  },
+  onResult(r){queueAttempt(r);}
+};
+window.addEventListener('online',()=>{if(S.ctx){S.ctx.retry=0;flush(S.ctx);}flushAttempts();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.ctx)flush(S.ctx);});
 
 async function pickChild(id){
@@ -561,6 +696,7 @@ async function pickChild(id){
   if(S.child&&S.child.id===id){app.go('map');return;}
   const items=await activate(k);
   api('POST','/api/group/pick',{child_id:id},{token:d.token}).catch(()=>{});
+  refreshDevice();
   app.go('map');
   offerTransfer(k,items);
 }
@@ -600,6 +736,7 @@ function whoChipClick(){if(S.dev){S.screen='who';S.msg=null;app.go('space');refr
 /* ================= режим класса (сценарий A: проектор, ТВ, интерактивная доска) ================= */
 let CM=null;
 function classPickHTML(){
+  if(S.cab&&S.cab.space.track==='puzzles'&&window.TBTrainer)return classPickPz();
   const T=tx(),ls=app.lessons?app.lessons():[];
   const doneIds=((S.cab&&S.cab.class_auls)||[]).map(x=>x.replace(/^chess\./,''));
   if(!S.cab){loadCab();return `<p class="lead">${esc(T.loading)}</p>`;}
@@ -609,7 +746,14 @@ function classPickHTML(){
    <div class="sp-auls" role="radiogroup">${ls.map((l,i)=>`<button type="button" role="radio" aria-checked="${i===sel}" class="sp-aul ${i===sel?'on':''} ${doneIds.includes(l.id)?'ok':''}" data-act="cmSel" data-i="${i}"><i>${doneIds.includes(l.id)?'✓':i+1}</i><span>${esc(aulName(i))}</span></button>`).join('')}</div>
    <button type="button" class="btn btn-red sp-big" data-act="classGo" data-i="${sel}">${esc(T.cmStart)}</button>`;
 }
+function classPickPz(){
+  const T=tx(),tr=window.TBTrainer;
+  return `<div class="sp-top">${backBtn('cab')}</div><h1>${esc(T.cmPickTheme)}</h1>
+   ${tr.sections().map(([s,ths])=>`<h2 class="sp-h2">${esc(tr.text('sec')[s])}</h2><div class="sp-pzth">${ths.map(th=>`<div class="sp-pzrow"><b>${esc(tr.themeName(th))}</b><div class="sp-trk">${[1,2,3].map(n=>
+     `<button type="button" class="btn" data-act="classPz" data-set="${th}-${n}">${esc(tr.levelName(n))}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}`;
+}
 function onClickClass(e){
+  const pz=e.target.closest('[data-act=classPz]');if(pz){beginPzClass(pz.dataset.set);return true;}
   const el=e.target.closest('[data-act=cmSel]');if(!el)return false;
   S.form.cmSel=+el.dataset.i;rerender();return true;
 }
@@ -634,6 +778,17 @@ function beginClass(i){
   app.leaveChild();app.enterChild({get:()=>null,set:()=>{}});   /* чистое временное состояние: гостевой и детский прогресс не меняются */
   app.setClassOpen([CM.lid]);
   app.openLesson(i);
+  syncFsBtn();
+}
+/* режим класса для группы «играющих»: задача на большом экране, звёздочка ребёнку за решённую у доски задачу */
+function beginPzClass(key){
+  if(CM)return;
+  CM={resume:S.child?{...S.child}:null,pz:key,lid:null,done:false,starsHidden:false};
+  if(S.ctx)deactivate(true);
+  document.documentElement.classList.add('classmode');
+  mountClassBars();goFull();document.addEventListener('fullscreenchange',syncFsBtn);
+  app.leaveChild();app.enterChild({get:()=>null,set:()=>{}});
+  window.TBTrainer.open(key);
   syncFsBtn();
 }
 function mountClassBars(){
@@ -667,12 +822,14 @@ function classKey(e){
 const clickEl=sel=>{const e=document.querySelector(sel);if(e&&!e.disabled){e.click();return true;}return false;};   /* кнопки страницы в режиме класса скрыты CSS, но нажимаются: листает панель внизу */
 /* «Артқа» и «Келесі» листают те же шаги, что и обычный аул: ертегі → түсіндірме → есептер */
 function classBack(){
+  if(CM&&CM.pz){const d=window.TBTrainer.debug();if(d&&d.i>0)window.TBTrainer.goto(d.i-1);return;}
   if(clickEl('#sPrev'))return;
   if(clickEl('#cPrev'))return;
   const cur=document.querySelector('.steps button[aria-current=step]');
   if(cur){const i=+cur.dataset.go;if(i>0)clickEl(`.steps button[data-go="${i-1}"]`);}
 }
 function classNext(){
+  if(CM&&CM.pz){clickEl('#ptNext');return;}
   if(clickEl('#sNext'))return;
   if(document.getElementById('storyDone')){finishClass();return;}
   if(clickEl('#cNext'))return;
@@ -686,7 +843,9 @@ function onClassComplete(){finishClass();}
 function checkSolved(){
   if(!CM||CM.done||!S.cab||S.cab.space.type!=='group')return;
   const bar=document.getElementById('clsstars');if(!bar)return;
-  const solved=!!document.querySelector('#lpage .feel,#lpage #qDone');
+  const pzd=CM.pz&&window.TBTrainer.debug();
+  const solved=CM.pz?!!(pzd&&pzd.phase==='done'):!!document.querySelector('#lpage .feel,#lpage #qDone');
+  if(CM.pz&&pzd&&CM.pzI!==pzd.i){CM.pzI=pzd.i;CM.starsHidden=false;}
   if(!solved){if(!bar.hidden){bar.hidden=true;}CM.starsHidden=false;return;}
   if(CM.starsHidden||!bar.hidden)return;
   const T=tx(),kids=S.cab.children;
@@ -699,7 +858,7 @@ async function onStarClick(e){
   if(e.target.closest('[data-s=skip]')){CM.starsHidden=true;bar.hidden=true;return;}
   const k=e.target.closest('.cls-kid');if(!k)return;
   try{
-    await api('POST','/api/space/class/star',{child_id:k.dataset.id,aul_id:'chess.'+CM.lid},{key:getKey()});
+    await api('POST','/api/space/class/star',{child_id:k.dataset.id,aul_id:CM.pz?'pz.'+CM.pz:'chess.'+CM.lid},{key:getKey()});
     const c=S.cab.children.find(x=>x.id===k.dataset.id);if(c)c.stars=(c.stars|0)+1;
     k.classList.add('given');const st=k.querySelector('i');if(st)st.hidden=false;
     CM.starsHidden=true;setTimeout(()=>{if(bar)bar.hidden=true;},900);
@@ -709,8 +868,8 @@ async function finishClass(){
   if(!CM||CM.done)return;
   CM.done=true;
   const bar=document.getElementById('clsstars');if(bar)bar.hidden=true;
-  try{const r=await api('POST','/api/space/class/done',{aul_id:'chess.'+CM.lid},{key:getKey()});if(S.cab)S.cab.class_auls=r.class_auls;}
-  catch(e){app.toast(errText(e));}
+  if(!CM.pz){try{const r=await api('POST','/api/space/class/done',{aul_id:'chess.'+CM.lid},{key:getKey()});if(S.cab)S.cab.class_auls=r.class_auls;}
+  catch(e){app.toast(errText(e));}}
   showDone();
 }
 function showDone(){
@@ -719,7 +878,8 @@ function showDone(){
   const nextI=ls.findIndex((l,i)=>i>CM.i&&!doneIds.includes(l.id));
   const next=nextI>=0?nextI:ls.findIndex(l=>!doneIds.includes(l.id));
   const o=document.createElement('div');o.id='clsdone';o.className='cls-done';
-  o.innerHTML=`<div class="cls-donec" role="dialog" aria-modal="true" aria-labelledby="clsdh"><h2 id="clsdh">${esc(T.cmCheers)}</h2><p>${esc(T.cmProg(doneIds.filter(id=>ls.some(l=>l.id===id)).length))}</p>
+  o.innerHTML=CM.pz?`<div class="cls-donec" role="dialog" aria-modal="true" aria-labelledby="clsdh"><h2 id="clsdh">${esc(T.cmCheers)}</h2><div class="row"><button type="button" class="btn btn-red cls-btn" data-c="cab">${esc(T.cmToCab)}</button></div></div>`
+  :`<div class="cls-donec" role="dialog" aria-modal="true" aria-labelledby="clsdh"><h2 id="clsdh">${esc(T.cmCheers)}</h2><p>${esc(T.cmProg(doneIds.filter(id=>ls.some(l=>l.id===id)).length))}</p>
    <div class="row">${next>=0?`<button type="button" class="btn btn-red cls-btn" data-c="again" data-i="${next}">${esc(T.cmAgain)}</button>`:''}<button type="button" class="btn cls-btn" data-c="cab">${esc(T.cmToCab)}</button></div></div>`;
   document.body.appendChild(o);
   o.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='again')beginClass(+b.dataset.i);else exitClass();});
@@ -756,6 +916,7 @@ function open(kind){
   };
   if(ask)ask(go2);else go2();
 }
+let booting=false;
 function wantsWho(){const d=jget(LOCAL,DEV_K,null);return devValid(d)&&!SESS.get(DEV_CH);}
 function init(bridge){
   app=bridge;
@@ -764,11 +925,13 @@ function init(bridge){
   root.addEventListener('input',e=>{if(app.view()==='space')onInput(e);});
   root.addEventListener('submit',e=>{if(app.view()==='space')onSubmit(e);});
   const wc=$('#whoChip');if(wc&&!oldAuthOn())wc.onclick=whoChipClick;
+  booting=true;
   if(loadDevice()){
     applyClassOpen();
     const ch=SESS.get(DEV_CH),k=ch&&S.dev.children.find(x=>x.id===ch);
-    if(k)activate(k);else{S.screen='who';refreshDevice();}
+    if(k){activate(k);refreshDevice();}else{S.screen='who';refreshDevice();}   /* трек, дети и задания группы могли измениться */
   }
+  booting=false;
 }
 window.TBSpace={init,render,chrome,open,wantsWho,version:1};
 })();

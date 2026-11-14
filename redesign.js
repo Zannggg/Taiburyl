@@ -781,13 +781,14 @@ function shell(){
   const pz=X.track()==='puzzles';
   sh.dataset.track=pz?'puzzles':'tales';
   const sel=SEL[v]||(pz?'trainer':'path');
-  const items=pz?[['trainer',tr('nav.trainer')],['play',tr('nav.play')]]
+  const lockPz=pz&&X.trackLocked();
+  const items=pz?(lockPz?[['trainer',tr('nav.trainer')]]:[['trainer',tr('nav.trainer')],['play',tr('nav.play')]])
     :[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
   $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
   const b4=adults?['adults',tr('nav.adults')]:['tumars',tr('nav.tumars')];
-  const bi=pz?[['trainer',tr('nav.trainer')],['play',tr('nav.play')]].concat(adults?[b4]:[])
+  const bi=pz?(lockPz?[['trainer',tr('nav.trainer')]]:[['trainer',tr('nav.trainer')],['play',tr('nav.play')]]).concat(adults?[b4]:[])
     :[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
   $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('bnav').setAttribute('aria-label',tr('aria.menuBottom'));

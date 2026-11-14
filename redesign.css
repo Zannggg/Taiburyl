@@ -548,3 +548,45 @@ body.fit .pt-solve .scene>svg{aspect-ratio:1/1}
   .pt-solve .page>.head{order:8}
   .trk-t{font-size:1.3rem}
 }
+
+/* ================= группа «играющих»: трек, задания, итоги (space.js) ================= */
+.sp-trk{display:flex;flex-wrap:wrap;gap:8px}
+.sp-trk .btn{min-height:48px}
+.sp-trk .btn[aria-checked="true"]{background:var(--gold);border-color:var(--ink)}
+.sp-hwbox h4{margin:10px 0 4px;font:800 1rem var(--body)}
+.sp-hwtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sp-hwtop h3{margin:0}
+.sp-hwform select,.sp-hwform input[type=date]{min-height:48px;border:2px solid var(--felt-d);border-radius:12px;padding:0 10px;font:800 1rem var(--body);background:#fff;width:100%}
+.sp-hws-l,.sp-weak{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.sp-hw{border:2px solid var(--felt-d);border-radius:14px;padding:10px;background:#FFF8E6;display:flex;flex-direction:column;gap:8px;min-width:0}
+.sp-hwh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp-hwh b{flex:1 1 160px}
+.sp-hwh .btn{min-height:44px}
+.sp-hwt{display:flex;flex-direction:column;gap:2px;overflow-x:auto}
+.sp-hwr{display:grid;grid-template-columns:minmax(0,1fr) 64px 52px 64px;align-items:center;gap:6px;min-height:40px;border-top:1px dashed var(--stitch,#C9B48E);font-weight:700}
+.sp-hwr>span:first-child{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-hwr>span:not(:first-child){text-align:center}
+.sp-hwhd{border-top:0;font-size:.8rem;color:#6E5C4F;min-height:28px}
+.sp-hwns{grid-column:2 / span 3;color:#6E5C4F;font-size:.88rem}
+.sp-weak li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--stitch,#C9B48E)}
+.sp-pzth{display:flex;flex-direction:column;gap:8px}
+.sp-pzrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--stitch,#C9B48E);padding-bottom:8px}
+.ax-av-s svg{width:28px;height:28px}
+/* задание у ребёнка в тренажёре */
+.pt-hw{border:3px solid var(--red);border-radius:18px;background:#FFF1DE;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.pt-hw.done{border-color:var(--teal)}
+.pt-hwh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pt-hwh b{font:400 1.4rem var(--display);color:var(--red)}
+.pt-hwname{margin:0;font-weight:800;font-size:1.1rem}
+.pt-hw .row{align-items:center;gap:10px}
+.pt-hw .btn{min-height:48px}
+.pt-hwok{color:#1F6E3A}
+html.classmode[data-view="ptrain"] .pt-solve .scene>svg{width:min(100%,calc(100vh - 150px))}
+.sp-hwbox ul.sp-hws-l,.sp-hwbox ul.sp-weak{padding-left:0}
+@media (max-width:759px){
+  /* телефон: прозвище на всю ширину, под ним три числа */
+  .sp-hwr{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px;padding:4px 0;font-size:.92rem}
+  .sp-hwr>span:first-child{grid-column:1/-1}
+  .sp-hwhd>span:first-child{display:none}
+  .sp-hwr>span.sp-hwns{grid-column:1/-1;text-align:left}
+}

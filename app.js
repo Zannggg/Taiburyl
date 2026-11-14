@@ -665,7 +665,7 @@ function render(){
   if(view==='lesson'&&isGated(cur)){view='map';setTimeout(()=>TBR.sayGate(null),350);}
   if(view==='home')view='map';
   /* трек «Ойнай аламын»: карта, сказки и тұмары скрыты, остаются тренажёр и игра */
-  if(track()==='puzzles'&&!PT_VIEWS.includes(view)&&!document.documentElement.classList.contains('classmode'))view='ptrain';
+  if(track()==='puzzles'&&!(trackForced?PT_VIEWS_GROUP:PT_VIEWS).includes(view)&&!document.documentElement.classList.contains('classmode'))view='ptrain';
   if(view==='korkyt'){view='tales';TBR.setTab(0);}
   if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
   if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group','space','ptrain'].includes(view))setMode('chess');
@@ -1943,6 +1943,7 @@ let trackPref='tales',trackForced=null;
 try{if(localStorage.getItem('tb-track')==='puzzles')trackPref='puzzles';}catch(e){}
 const track=()=>trackForced||trackPref;
 const PT_VIEWS=['ptrain','play','intro','space','adult','group','parent','teacher'];
+const PT_VIEWS_GROUP=PT_VIEWS.filter(v=>v!=='play'); /* ребёнок группы «играющих»: только тренажёр и задания */
 function setTrack(k){trackPref=k==='puzzles'?'puzzles':'tales';try{localStorage.setItem('tb-track',trackPref);}catch(e){}
   clearTimers();view=track()==='puzzles'?'ptrain':'map';if(window.TBTrainer&&view==='ptrain'){TBTrainer.home();return;}render();window.scrollTo({top:0});}
 if(!location.hash)view=TBR.isNewVisitor()?'intro':track()==='puzzles'?'ptrain':mode==='aldar'?'amap':'map';

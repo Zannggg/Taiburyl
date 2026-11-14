@@ -80,7 +80,7 @@ let A=null;                         /* мост из app.js */
 let done={};                        /* решённые: ключ набора → { id: звёзды } */
 let index=null,indexErr=false,indexBusy=false;   /* puzzles/index.json: число задач в наборах */
 const sets={};                      /* загруженные наборы: ключ → [[id, fen, moves, rating], …] */
-let screen='home',S=null,extra=null; /* extra — надстройка (домашние задания): { homeTop():html, wire(root), onSolved(info), bar():html } */
+let screen='home',S=null,extra=null; /* extra — надстройка (домашние задания): { homeTop():html, wire(event), onResult(info) } */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tx=()=>TX[A.lang()==='ru'?'ru':'kz'];
@@ -201,6 +201,7 @@ function fillWait(){
 const backBtn=()=>`<div class="head"><button type="button" class="btn btn-sm" id="ptBack">← ${esc(tx().toThemes)}</button></div>`;
 function wireCommon(){if($('ptBack'))$('ptBack').onclick=toHome;}
 function toHome(){
+  if(S&&S.g&&S.phase!=='done')report(false);
   A.sfCancel();
   const back=S&&S.opt&&S.opt.back;
   S=null;screen='home';
@@ -214,13 +215,21 @@ function firstOpen(from){
 }
 const allSolved=()=>S.list.every(p=>isSolved(p[0]));
 
+/* итог задачи для надстройки (кабинет учителя): при решении и когда ребёнок уходит с нерешённой задачи, где были ошибки или подсказки */
+function report(solvedNow){
+  const s=S;if(!s||!s.g||s.reported||!extra||!extra.onResult)return;
+  if(!solvedNow&&!(s.errors||s.hintsUsed))return;
+  s.reported=true;
+  try{extra.onResult({key:s.key,theme:s.theme,level:s.level,id:s.list[s.i][0],solved:!!solvedNow,errors:s.errors,hints:s.hintsUsed});}catch(e){}
+}
 function start(i){
+  if(S&&S.g&&S.phase!=='done')report(false);
   const p=S.list[i],s=S;
   A.sfCancel();
   s.i=i;s.tok++;
   s.g=new window.Chess(p[1]);s.moves=p[2].split(' ');
   s.me=s.g.turn()==='w'?'b':'w';s.flip=s.me==='b';
-  s.idx=0;s.sel=null;s.last=null;s.hint=0;s.hintsUsed=0;s.errors=0;s.dim=null;s.show=null;s.back=null;
+  s.idx=0;s.sel=null;s.last=null;s.hint=0;s.hintsUsed=0;s.errors=0;s.reported=false;s.dim=null;s.show=null;s.back=null;
   s.phase='intro';s.msg='';s.why='';s.t0=Date.now();
   fill();draw();
   const tok=s.tok;
@@ -311,7 +320,7 @@ function fill(){
    <p class="lead pt-goal"><b id="ptSide">${esc(s.me==='w'?T.youW:T.youB)}</b>. ${esc(mate?T.th[s.theme]:T.goal)}</p>
    <div class="msg pt-msg${s.phase==='wrong'?' bad':s.phase==='done'?' good':''}" id="msg">${esc(s.msg)}</div>
    ${s.why?`<p class="lead pt-why" id="ptWhy">${esc(s.why)}</p>`:''}
-   ${all?`<p class="lead pt-all" id="ptAll"><b>${esc(T.setDone)}</b></p>`:''}
+   ${all?`<p class="lead pt-all" id="ptAll"><b>${esc(s.opt&&s.opt.doneText||T.setDone)}</b></p>`:''}
    <div class="row pt-btns">${btns}</div>
    ${s.hintsUsed?`<p class="note pt-hn" id="ptHints">${esc(T.hintsUsed(s.hintsUsed))}</p>`:''}
    ${extra&&extra.bar?extra.bar(s):''}`;
@@ -389,7 +398,7 @@ function solved(alt,mv){
   const d=done[s.key]=done[s.key]||{};d[id]=Math.max(d[id]||0,stars);save();
   s.phase='done';s.msg=alt?T.altMate:T.done;s.why='';
   A.fx('ok');if(first)A.onSolve();
-  if(extra&&extra.onSolved){try{extra.onSolved({key:s.key,theme:s.theme,level:s.level,id,errors:s.errors,hints:s.hintsUsed,stars,first,ms:Date.now()-s.t0,opt:s.opt});}catch(e){}}
+  report(true);
   fill();slide(mv);
 }
 
@@ -401,6 +410,6 @@ function init(bridge){
 window.TBTrainer={init,render,records,guestRecords,addRecord,open:openSet,home(){S=null;screen='home';A.go('ptrain');},
   setExtra(x){extra=x||null;},refresh(){if(visible()){if(screen==='home')renderHome();else fill();}},
   themes:()=>THEMES.slice(),sections:()=>SECTIONS.map(s=>[s[0],s[1].slice()]),themeName:th=>tx().th[th]||th,levelName:n=>tx().level(n),text:k=>tx()[k],
-  loadSet,parseKey,solvedIn,goto(i){if(S&&S.list&&S.list[i])start(i);},
+  loadSet,parseKey,solvedIn,solvedIds:key=>Object.assign({},done[key]||{}),goto(i){if(S&&S.list&&S.list[i])start(i);},
   debug:()=>S?{key:S.key,i:S.i,id:S.list&&S.list[S.i]&&S.list[S.i][0],phase:S.phase,idx:S.idx,moves:S.moves,me:S.me,flip:S.flip,fen:S.g&&S.g.fen(),hint:S.hint,errors:S.errors,hintsUsed:S.hintsUsed,n:S.list?S.list.length:0}:null};
 })();
