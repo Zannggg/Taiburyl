@@ -10,13 +10,16 @@ export const PORT = 8799;
 export const BASE = `http://127.0.0.1:${PORT}`;
 
 let proc;
+// Вход через Google в тестах: обмен кода идёт в заглушку на GOOGLE_MOCK_PORT (tests/google.test.js)
+export const GOOGLE_MOCK_PORT = 8797;
+const GOOGLE_BINDINGS = ['GOOGLE_CLIENT_ID=test-client', 'GOOGLE_CLIENT_SECRET=test-secret', `GOOGLE_TOKEN_URL=http://127.0.0.1:${GOOGLE_MOCK_PORT}/token`];
 
 export async function startServer() {
   rmSync(STATE, { recursive: true, force: true });
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'taiburyl', '--local', '--persist-to', STATE],
     { cwd: ROOT, stdio: 'ignore' });
   proc = spawn('npx', ['wrangler', 'pages', 'dev', 'tests/public', '--port', String(PORT), '--persist-to', STATE,
-    '--ip', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore', detached: true });
+    '--ip', '127.0.0.1', ...GOOGLE_BINDINGS.flatMap((b) => ['--binding', b])], { cwd: ROOT, stdio: 'ignore', detached: true });
   for (let i = 0; i < 120; i++) {
     try {
       const r = await fetch(`${BASE}/api/auth/me`);

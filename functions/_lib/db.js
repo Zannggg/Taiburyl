@@ -21,12 +21,14 @@ export function createDb(d1) {
     async createUser(u) {
       const id = newId();
       await run(
-        `INSERT INTO users (id, email, password_hash, role, lang, consent_at, consent_version, adult_confirmed, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-        id, u.email, u.password_hash, u.role, u.lang, u.now, u.consent_version, u.now,
+        `INSERT INTO users (id, email, password_hash, role, lang, consent_at, consent_version, adult_confirmed, created_at, name, google_sub)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+        id, u.email, u.password_hash, u.role, u.lang, u.now, u.consent_version, u.now, u.name || null, u.google_sub || null,
       );
       return id;
     },
+    getUserByGoogleSub: (sub) => one('SELECT * FROM users WHERE google_sub = ?', sub),
+    setUserGoogle: (id, sub, name) => run('UPDATE users SET google_sub = ?, name = COALESCE(?, name) WHERE id = ?', sub, name || null, id),
     getUserByEmail: (email) => one('SELECT * FROM users WHERE email = ?', email),
     getUserById: (id) => one('SELECT * FROM users WHERE id = ?', id),
     setPasswordHash: (userId, hash) => run('UPDATE users SET password_hash = ? WHERE id = ?', hash, userId),
@@ -34,6 +36,8 @@ export function createDb(d1) {
     // Полное удаление: дети, прогресс, группы (оставшиеся в них дети отвязываются), сессии. Одна транзакция.
     async deleteUserCascade(userId) {
       await d1.batch([
+        // группы по ключу, привязанные к аккаунту, не удаляются: отвязываются и дальше работают по ключу
+        q('UPDATE groups SET teacher_id = NULL WHERE teacher_id = ? AND key_hash IS NOT NULL', userId),
         q('DELETE FROM progress WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
         q('DELETE FROM puzzle_attempts WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
         q('DELETE FROM homework WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
@@ -71,7 +75,7 @@ export function createDb(d1) {
     getGroupByCode: (code) => one('SELECT * FROM groups WHERE join_code = ?', code),
     countGroups: async (teacherId) => (await one('SELECT COUNT(*) AS n FROM groups WHERE teacher_id = ?', teacherId)).n,
     listGroups: (teacherId) => all(
-      `SELECT g.id, g.name, g.join_code, g.created_at,
+      `SELECT g.id, g.name, g.join_code, g.created_at, g.type, g.track, (g.key_hash IS NOT NULL) AS by_key,
               (SELECT COUNT(*) FROM children c WHERE c.group_id = g.id) AS children_count
        FROM groups g WHERE g.teacher_id = ? ORDER BY g.created_at, g.id`, teacherId),
     updateGroupName: (id, name) => run('UPDATE groups SET name = ? WHERE id = ?', name, id),
@@ -221,6 +225,7 @@ export function createDb(d1) {
     },
 
     // ---------- трек группы, домашние задания, попытки задач (миграция 0004) ----------
+    linkGroup: (id, userId) => run('UPDATE groups SET teacher_id = ? WHERE id = ?', userId, id),
     setGroupTrack: (id, track) => run('UPDATE groups SET track = ? WHERE id = ?', track, id),
     async createHomework({ groupId, theme, level, puzzleIds, dueAt, now }) {
       const id = newId();

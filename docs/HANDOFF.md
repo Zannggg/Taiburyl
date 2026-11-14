@@ -62,6 +62,11 @@ SELECT
  (SELECT COUNT(*) FROM groups) AS groups_n, (SELECT COUNT(*) FROM children) AS children_n, (SELECT COUNT(*) FROM progress) AS progress_n;
 ```
 
+## P3: аккаунты взрослых и Google (В РАБОТЕ: сделан только бэкенд)
+- Сделано (бэкенд, `npm test` 49/49, `tests/google.test.js`): миграция `0005_accounts.sql` (users.name, users.google_sub + уникальный индекс; не применена, после 0004); `GET /api/auth/google/start` и `/callback` (OAuth 2.0, scope `openid email profile`, state в HttpOnly-cookie, проверка iss/aud/exp/email_verified; новый пользователь создаётся только с согласием и «я взрослый», пароль `!`); `POST /api/space/link {key}` — привязать группу по ключу к аккаунту учителя (`GROUP_TAKEN`, `GROUP_ONLY`, `TEACHER_ONLY`); кабинет группы по сессии: заголовок `X-Space-Id` вместо ключа; `/api/groups` отдаёт `type, track, by_key`; удаление аккаунта отвязывает группы по ключу, а не удаляет; удаление Google-аккаунта без пароля — `{ confirm: true }`.
+- Секреты Cloudflare Pages для Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (в тестах — `--binding`, обмен кода идёт в заглушку `GOOGLE_TOKEN_URL`).
+- Осталось: фронт (включить `REGISTRATION_OVERRIDE` и убрать блок `ON_PROD` в `auth.js`, переписать `tests/e2e/prod.e2e.cjs` под открытую регистрацию; кнопки «Google арқылы кіру», «Аккаунтпен кіру», «Топты кілтпен аккаунтқа қосу», открытие кабинета группы по `X-Space-Id` в `space.js`; обработка `#adult`, `#google-consent`, `#google-fail`), `privacy.html` v5 (+ `CONSENT_VERSION`), пошаговая инструкция Google Cloud Console владельцу, e2e P3.
+
 ## Группы и семьи по ключу (space.js)
 - Учитель/родитель: «Баптаулар» или подвал → «Мұғалімдерге» / «Ата-аналарға» → родительская проверка → создать (только название) или войти по ключу. Ключ `TAY-XXXX-XXXX-XXXX` показывается один раз (экран сохранения с обязательной отметкой), в базе sha256; код для детей — 6 знаков. Ключ запоминается в `localStorage` (`tb-space-key`).
 - Кабинет: код (копируется), текст для родителей (группа), дети (прозвище + аватар), сводка по ребёнку (аулы N/12, звёзды класса, последний вход), «Сынып режимі».

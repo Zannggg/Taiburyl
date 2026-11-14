@@ -4,7 +4,7 @@ import { ApiError } from './http.js';
 import { generateCode, generateKey, normalizeKey } from './codes.js';
 import { isUniqueViolation } from './db.js';
 import { sha256Hex } from './crypto.js';
-import { guardFailures, recordFailure } from './auth.js';
+import { guardFailures, recordFailure, requireUser } from './auth.js';
 
 export const SPACE_TYPES = ['group', 'family'];
 export const TRACKS = ['tales', 'puzzles'];   // начинающие (карта и сказки) / играющие (тренажёр задач)
@@ -38,6 +38,16 @@ export async function createSpace(ctx, type, name, track = 'tales') {
 }
 
 export async function requireSpace(ctx) {
+  // Группа, привязанная к аккаунту учителя: вместо ключа — сессия и X-Space-Id
+  const sid = ctx.request.headers.get('x-space-id');
+  if (sid && !ctx.request.headers.get('x-space-key')) {
+    const user = await requireUser(ctx);
+    const g = await ctx.db.getGroup(String(sid).slice(0, 64));
+    if (!g || g.teacher_id !== user.id) throw new ApiError(404, 'NOT_FOUND');
+    await ctx.db.touchSpace(g.id, ctx.now);
+    ctx.space = g;
+    return g;
+  }
   const key = normalizeKey(ctx.request.headers.get('x-space-key') || '');
   await guardFailures(ctx, 'space-key-fail', ctx.ip, KEY_FAILS);
   const space = key ? await ctx.db.getSpaceByKeyHash(await keyHash(key)) : null;
