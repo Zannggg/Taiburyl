@@ -491,3 +491,60 @@ html.classmode .toast,html.classmode #toast{display:none!important}
 @media (max-width:759px){.sheet.sp{padding-left:12px;padding-right:12px}}
 
 .sp-space{display:flex;flex-direction:column;align-items:flex-start}
+
+/* ================= выбор трека на первом экране и в «Баптаулар» ================= */
+.trk-t{margin:2px 0 -4px;font:400 1.5rem var(--display);color:var(--felt-d,#8C2A22)}
+.trk{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%;max-width:860px}
+.startbig.trk-b{flex:1 1 280px;max-width:420px;min-height:76px;padding:10px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2}
+.trk-b b{font:900 1.3rem var(--body)}
+.trk-b small{font:700 .86rem var(--body);opacity:.95}
+.startbig.trk-p{background:var(--teal,#1F8A8A);border-color:#14605F;box-shadow:0 6px 0 #14605F}
+.startbig.trk-p:active{box-shadow:0 3px 0 #14605F}
+.sl-trk{flex-wrap:wrap}
+
+/* ================= тренажёр задач (trainer.js) ================= */
+.pt-home h1{margin:0}
+.pt-sec{display:flex;flex-direction:column;gap:10px}
+.pt-sec h2{margin:0;font:400 1.5rem var(--display);color:var(--felt-d,#8C2A22)}
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.pt-card{border:2px solid var(--ink);border-radius:18px;background:#FFF8E6;box-shadow:0 4px 0 var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pt-ch{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.pt-ch b{font:800 1.12rem var(--body);line-height:1.2}
+.pt-ch small{font:700 .82rem var(--body);color:var(--muted,#7A6A52);white-space:nowrap}
+.pt-lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pt-lvb{min-height:52px;padding:6px 4px;border:2px solid var(--ink);border-radius:12px;background:var(--cream-2,#F5EBCF);font:800 .88rem var(--body);color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+.pt-lvb:hover{background:#fff3d6}
+.pt-lvb small{font:700 .78rem var(--body);color:var(--muted,#7A6A52)}
+.pt-lvb.full{background:var(--gold,#D9A53A)}
+.pt-lvb.full small{color:inherit}
+.pt-lvb[disabled]{opacity:.45;cursor:default}
+.pt-err{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+html[data-view="ptrain"] .stage>.book{max-width:1500px}
+.pt-solve .scene>svg{width:min(100%,calc(100vh - 60px));aspect-ratio:1/1;margin:0 auto}
+body.fit .pt-solve .scene>svg{aspect-ratio:1/1}
+.pt-solve .page h1{font-size:1.7rem;margin:0}
+.pt-chips{gap:8px}
+.pt-goal{margin:0}
+.pt-msg{min-height:1.6em}
+.pt-msg.bad{color:#8C2A22}
+.pt-msg.good{color:#1F6E3A}
+.pt-why{margin:0;padding:10px 12px;border-left:4px solid var(--gold,#D9A53A);background:#FFF8E6;border-radius:8px}
+.pt-btns .btn{min-height:44px}
+.pt-hn{margin:0}
+.pt-solve #pcs .pcg{transition:opacity .25s}
+@media (max-width:759px){
+  .pt-grid{grid-template-columns:1fr}
+  .pt-solve .page h1{font-size:1.4rem}
+  /* телефон: сразу под доской сообщение и кнопки, название темы и счётчики ниже */
+  .pt-solve .page{gap:10px;padding-top:12px}
+  .pt-solve .page>*{order:9}
+  .pt-solve .pt-msg{order:1;margin:0}
+  .pt-solve .pt-why,.pt-solve .pt-all{order:2}
+  .pt-solve .pt-btns{order:3}
+  .pt-solve .pt-hn{order:4}
+  .pt-solve .pt-goal{order:5}
+  .pt-solve .page h1{order:6}
+  .pt-solve .pt-chips{order:7}
+  .pt-solve .page>.head{order:8}
+  .trk-t{font-size:1.3rem}
+}

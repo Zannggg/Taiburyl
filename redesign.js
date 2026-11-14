@@ -24,6 +24,7 @@ const ICO={
  chat:I('<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
  play:I('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17"/>'),
  tasks:I('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>'),
+ trainer:I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>'),
  tales:I('<path d="M14 4l6 6-9 9H5v-6z"/><path d="M4 20l3-3"/>'),
  tumars:I('<path d="M12 3l9 16H3z"/><path d="M12 9l2 3-2 3-2-3z" fill="currentColor"/>'),
  aldar:I('<path d="M5 12a7 7 0 0 1 14 0"/><path d="M5 12h14v3a7 7 0 0 1-14 0z"/><path d="M12 5V3"/>'),
@@ -648,7 +649,7 @@ function renderTales(){
 }
 
 /* ================= первый экран ================= */
-const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul','tb-path','tb-bonus'];
+const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul','tb-path','tb-bonus','tb-pt'];
 function isNewVisitor(){if(lget('tb-intro')==='1')return false;return !PROG_KEYS.some(k=>{const v=lget(k);return v&&v!=='[]'&&v!=='0'&&v!=='{"done":[]}';});}
 function renderIntro(){
   const base=(CFG.characters.find(c=>c.id==='taiburyl')||{}).img||'assets/characters/taiburyl';
@@ -667,14 +668,19 @@ function renderIntro(){
      <div class="ibub"><div class="stitch">${esc(tr('first.tai'))}</div></div>
      <button type="button" class="iskip" id="iSkip">${esc(tr('first.skip'))}</button>
    </div>
-   <button type="button" class="startbig" id="iStart">${esc(tr('first.start'))}</button>
+   <h2 class="trk-t">${esc(tr('trk.title'))}</h2>
+   <div class="trk">
+     <button type="button" class="startbig trk-b" id="iStart"><b>${esc(tr('trk.new'))}</b><small>${esc(tr('trk.newSub'))}</small></button>
+     <button type="button" class="startbig trk-b trk-p" id="iPlay"><b>${esc(tr('trk.play'))}</b><small>${esc(tr('trk.playSub'))}</small></button>
+   </div>
    <p class="inote">${esc(tr('first.note'))}</p></div>`;
   const sc=$('iscene');
   sc.querySelectorAll('img').forEach(im=>{im.onerror=()=>{im.closest('picture').style.visibility='hidden';};});
   $('iSkip').onclick=()=>{sc.classList.add('end');$('iSkip').hidden=true;};
   const to=setTimeout(()=>{const s=$('iSkip');if(s)s.hidden=true;},RM?0:5200);
   if(RM)$('iSkip').hidden=true;
-  $('iStart').onclick=()=>{clearTimeout(to);lset('tb-intro','1');const again=introReplay||lget('tb-tut')!=='1';introReplay=false;X.go('map');if(again)setTimeout(startTutorial,400);};
+  $('iStart').onclick=()=>{clearTimeout(to);lset('tb-intro','1');const again=introReplay||lget('tb-tut')!=='1';introReplay=false;if(X.trackLocked())X.go('map');else X.setTrack('tales');if(again&&X.track()==='tales')setTimeout(startTutorial,400);};
+  $('iPlay').onclick=()=>{clearTimeout(to);lset('tb-intro','1');introReplay=false;if(X.trackLocked())X.go('map');else X.setTrack('puzzles');};
   app.querySelector('.intro-lang').onclick=e=>{const b=e.target.closest('[data-lg]');if(b)X.setLang(b.dataset.lg);};
 }
 
@@ -684,6 +690,7 @@ function sndPanelHTML(){
     <input type="range" id="vol-${k}" min="0" max="100" step="5" value="${Math.round(SND.vol[k]*100)}" data-vk="${k}" aria-label="${esc(lbl)}">${extra||''}</div>`;
   return `<div class="stitch"><div class="sp-h"><h2>${esc(tr('set.title'))}</h2></div>
    <div class="sl lg"><span class="lgl">${esc(tr('snd.lang'))}</span><div class="lgb lgb-big" role="group" aria-label="${esc(tr('snd.lang'))}"><button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div></div>
+   ${X.trackLocked()?'':`<div class="sl lg sl-trk"><span class="lgl">${esc(tr('set.track'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.track'))}"><button type="button" data-trk="tales" aria-pressed="${X.track()==='tales'}">${esc(tr('set.trackNew'))}</button><button type="button" data-trk="puzzles" aria-pressed="${X.track()==='puzzles'}">${esc(tr('set.trackPlay'))}</button></div></div>`}
    <div class="sp-h sp-sub"><h3>${esc(tr('snd.title'))}</h3><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
    ${sl('m',tr('snd.music'))}${sl('v',tr('snd.voice'),`<small class="sp-soon">${esc(tr('snd.voiceSoon'))}</small>`)}${sl('f',tr('snd.fx'))}
    <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button>
@@ -703,6 +710,7 @@ function ensurePanel(){
       const sp=e.target.closest('[data-space]');if(sp){e.preventDefault();closeSndPanel();if(window.TBSpace)TBSpace.open(sp.dataset.space);return;}
       if(e.target.closest('#spOnOff')){toggleSound();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const lg=e.target.closest('[data-lg]');if(lg){X.setLang(lg.dataset.lg);return;}
+      const tk=e.target.closest('[data-trk]');if(tk){if(tk.dataset.trk!==X.track()){closeSndPanel();X.setTrack(tk.dataset.trk);}return;}
       if(e.target.closest('#spIntro')){closeSndPanel();introReplay=true;X.go('intro');}
     });
     document.addEventListener('click',e=>{if(spOpen&&!e.target.closest('#sndp')&&!e.target.closest('#sndBtn')&&!e.target.closest('#sndBtnM')&&!e.target.closest('#sndBtnS')&&!e.target.closest('#qSndBtn')&&!e.target.closest('#qSndM'))closeSndPanel();});
@@ -762,27 +770,31 @@ function feedbackLink(i){
 
 /* ================= оболочка: меню, шапка телефона ================= */
 const SEL={map:'path',lesson:'path',path:'path',play:'play',tasks:'tasks',trials:'tasks',aldar:'tasks',tales:'tales',korkyt:'tales',ktale:'tales',legends:'tales',legend:'tales',
-  tumar:'tumars',amap:'aldar',alesson:'aldar',adult:'adults',group:'adults',parent:'adults',teacher:'adults'};
-const GO={path:'map',play:'play',tasks:'tasks',tales:'tales',tumars:'tumar',aldar:'amap'};
+  tumar:'tumars',ptrain:'trainer',amap:'aldar',alesson:'aldar',adult:'adults',group:'adults',parent:'adults',teacher:'adults'};
+const GO={trainer:'ptrain',path:'map',play:'play',tasks:'tasks',tales:'tales',tumars:'tumar',aldar:'amap'};
 /* вызывается ДО отрисовки раздела: оболочка (меню, правая колонка) должна уже иметь итоговый вид, иначе карта измерит чужую ширину */
 function prepare(v){const sh=$('shell');if(!sh)return;sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
 function shell(){
   const sh=$('shell');if(!sh)return;
   const v=X.view();
   sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';
-  const sel=SEL[v]||'path';
-  const items=[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
+  const pz=X.track()==='puzzles';
+  sh.dataset.track=pz?'puzzles':'tales';
+  const sel=SEL[v]||(pz?'trainer':'path');
+  const items=pz?[['trainer',tr('nav.trainer')],['play',tr('nav.play')]]
+    :[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
   $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
   const b4=adults?['adults',tr('nav.adults')]:['tumars',tr('nav.tumars')];
-  const bi=[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
+  const bi=pz?[['trainer',tr('nav.trainer')],['play',tr('nav.play')]].concat(adults?[b4]:[])
+    :[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
   $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('bnav').setAttribute('aria-label',tr('aria.menuBottom'));
   /* шапка телефона */
   const done=doneCount();
   $('mtc').innerHTML=`${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b>`;
-  $('mtc').setAttribute('aria-label',tr('nav.tumars')+': '+done);
+  $('mtc').setAttribute('aria-label',tr('nav.tumars')+': '+done);$('mtc').hidden=pz;
   syncSndBtns();
   const sm=$('streakM'),sn=si().n;if(sm){sm.hidden=sn<1;sm.innerHTML=ICO.flame+'<b>'+sn+'</b>';sm.title=tr('streak.label',{n:sn});sm.setAttribute('aria-label',tr('streak.label',{n:sn}));}
   const ft=$('foot');if(ft)ft.innerHTML=esc(X.t().foot)+' · '+footLinks();
@@ -795,7 +807,7 @@ function shell(){
 function navClick(e){
   const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;unlock();
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
-  if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path')X.setMode('chess');
+  if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path'&&k!=='trainer')X.setMode('chess');
   X.go(GO[k]);
 }
 /* ================= туториал: 5 шагов, ведёт Тайбурыл. Показывается один раз после первого экрана (tb-tut) ================= */
@@ -846,8 +858,8 @@ function init(ctx){
   X=ctx;
   placeChips();if(window.matchMedia)matchMedia('(max-width:759px)').addEventListener('change',()=>{placeChips();if(X.view()==='map'||X.view()==='path')X.render();});
   $('nav').onclick=navClick;$('bnav').onclick=navClick;
-  $('home').onclick=()=>X.go('map');
-  $('mbrand').onclick=()=>X.go('map');
+  $('home').onclick=()=>X.go(X.track()==='puzzles'?'ptrain':'map');
+  $('mbrand').onclick=()=>X.go(X.track()==='puzzles'?'ptrain':'map');
   $('mtc').onclick=()=>X.go('tumar');
   $('sndBtnM').onclick=e=>{e.stopPropagation();toggleSndPanel();};
   $('sndBtnS').onclick=e=>{e.stopPropagation();toggleSndPanel();};
@@ -860,7 +872,7 @@ function init(ctx){
 }
 /* на телефоне «Есептер» и «Алдар Көсе» лежат внутри «Ойын» */
 function mobileLinks(){
-  if(!isMobile()||X.view()!=='play'||$('altLinks'))return;
+  if(!isMobile()||X.view()!=='play'||$('altLinks')||X.track()==='puzzles')return;
   const host=app_().firstElementChild;if(!host)return;
   const d=document.createElement('div');d.id='altLinks';d.className='altlinks';
   d.innerHTML=`<button type="button" class="btn" data-go="tasks">${esc(tr('nav.tasks'))}</button><button type="button" class="btn" data-go="aldar">${esc(tr('nav.aldar'))}</button>`;

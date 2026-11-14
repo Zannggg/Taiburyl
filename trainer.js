@@ -1,0 +1,406 @@
+/* Тайбурыл: тренажёр задач («Ойнай аламын / Я уже играю»).
+   Задачи — открытая база Lichess (CC0), отобраны скриптом scripts/build_puzzles.js и лежат статикой в puzzles/<тема>-<уровень>.json.
+   Формат Lichess: FEN — позиция ДО хода соперника; первый ход в решении делает соперник (с анимацией), дальше решает ребёнок.
+   Подключается ДО app.js; app.js вызывает TBTrainer.init(мост): доска, фигуры, перетаскивание и Stockfish берутся из app.js.
+   Прогресс: tb-pt = { "<тема>-<уровень>": { "<id задачи>": звёзды 1..3 } } через LS (у гостя localStorage, у ребёнка группы — синхронизация). */
+(function(){
+'use strict';
+
+const SECTIONS=[['mates',['mateIn1','mateIn2','mateIn3','backRankMate']],
+  ['tactics',['fork','pin','skewer','discoveredAttack','doubleCheck','hangingPiece']],
+  ['defense',['defensiveMove']],['endgame',['pawnEndgame','rookEndgame']],['opening',['opening']]];
+const THEMES=SECTIONS.reduce((a,s)=>a.concat(s[1]),[]);
+const MATES=['mateIn1','mateIn2','mateIn3','backRankMate'];
+const ID_RE=/^[A-Za-z0-9]{1,16}$/;
+const PT_KEY='tb-pt';
+const parseKey=k=>{const m=/^([A-Za-z0-9]+)-([123])$/.exec(String(k));return m&&THEMES.includes(m[1])?{key:m[0],theme:m[1],level:+m[2]}:null;};
+
+/* ================= тексты (kz / ru), согласованы владельцем ================= */
+const TX={
+kz:{
+  title:'Есеп жаттығулары',
+  sec:{mates:'Маттар',tactics:'Тактика',defense:'Қорғаныс',endgame:'Эндшпиль',opening:'Дебют'},
+  th:{mateIn1:'1 жүрісте мат',mateIn2:'2 жүрісте мат',mateIn3:'3 жүрісте мат',backRankMate:'Соңғы қатардағы мат',fork:'Айыр (қос шабуыл)',pin:'Байлау',
+    skewer:'Рентген (өтпелі шабуыл)',discoveredAttack:'Ашық шабуыл',doubleCheck:'Қос шах',hangingPiece:'Қорғансыз фигура',defensiveMove:'Қорғаныс жүрісі',
+    pawnEndgame:'Пешкалы эндшпиль',rookEndgame:'Туралы эндшпиль',opening:'Дебют'},
+  level:n=>`${n}-деңгей`,solved:(n,m)=>`Шешілді: ${n}/${m}`,
+  loading:'Есептер жүктелуде…',loadErr:'Есептер жүктелмеді. Интернетті тексеріп, қайталап көр',retry:'Қайталау',
+  youW:'Сен ақтармен ойнайсың',youB:'Сен қаралармен ойнайсың',goal:'Ең жақсы жүрісті тап',
+  oppMove:'Қарсылас жүрді. Енді сенің кезегің',more:'Дұрыс! Жалғастыр',done:'Есеп шешілді!',altMate:'Бұл да мат. Есепке алынды!',
+  wrong:'Бұл жүріс әлсіз. Қарсылас былай жауап береді',tryAgain:'Қайта байқап көру',next:'Келесі есеп',
+  setDone:'Осы деңгейдің барлық есебі шешілді!',nextLevel:'Келесі деңгей',toThemes:'Тақырыптарға',
+  hint:'Көмек',hint2:'Артығын алып тастау',hint2msg:'Шешімге қатыспайтын фигуралар күңгірттенді',hint3:'Бірінші жүрісті көрсету',hintsUsed:n=>`Көмек: ${n}`,
+  why:{
+    mateIn1:'Мат: патшаға шах берілген, қашар шаршы да, қорғаныс та жоқ',
+    mateIn2:'2 жүрісте мат: бірінші жүріс патшаны қыспаққа алады, екіншісі мат қояды',
+    mateIn3:'3 жүрісте мат: әр жүрісте шах бер немесе патшаның қашар жолын жап',
+    backRankMate:'Соңғы қатардағы мат: патша өз пешкаларының артында қамалып қалған, тура немесе уәзір соңғы қатарға түсіп мат қояды',
+    fork:'Бұл айыр (қос шабуыл): бір фигура бірден екі фигураға шабуыл жасайды',
+    pin:'Бұл байлау: фигура орнынан қозғала алмайды, себебі артында одан қымбат фигура тұр',
+    skewer:'Бұл өтпелі шабуыл: қымбат фигура шегінеді, ал артындағысы соққы астында қалады',
+    discoveredAttack:'Бұл ашық шабуыл: бір фигура жүріп, артындағы фигураның жолын ашады',
+    doubleCheck:'Бұл қос шах: патшаға бірден екі фигура шах береді, патша тек қаша алады',
+    hangingPiece:'Бұл фигураны ешкім қорғап тұрған жоқ, оны тегін жеуге болады',
+    defensiveMove:'Алдымен қауіпті тойтар: қарсылас немен қорқытып тұрғанын қара',
+    pawnEndgame:'Пешкалы эндшпильде патша — күшті фигура: оны пешкаларға жақындат, өз пешкаңды соңғы қатарға жеткізіп, ферзьге айналдыр',
+    rookEndgame:'Туралы эндшпильде тура белсенді тұруы керек: қарсыластың пешкаларына арт жағынан шабуыл жасайды, өз пешкасын арт жағынан қолдайды',
+    opening:'Дебюттегі тактика: қарсыластың қателігін байқап, оны пайдалан'}
+},
+ru:{
+  title:'Тренажёр задач',
+  sec:{mates:'Маты',tactics:'Тактика',defense:'Защита',endgame:'Эндшпиль',opening:'Дебют'},
+  th:{mateIn1:'Мат в 1 ход',mateIn2:'Мат в 2 хода',mateIn3:'Мат в 3 хода',backRankMate:'Мат по последней горизонтали',fork:'Вилка',pin:'Связка',
+    skewer:'Сквозной удар (рентген)',discoveredAttack:'Вскрытое нападение',doubleCheck:'Двойной шах',hangingPiece:'Незащищённая фигура',defensiveMove:'Защитный ход',
+    pawnEndgame:'Пешечный эндшпиль',rookEndgame:'Ладейный эндшпиль',opening:'Дебют'},
+  level:n=>`Уровень ${n}`,solved:(n,m)=>`Решено: ${n}/${m}`,
+  loading:'Задачи загружаются…',loadErr:'Задачи не загрузились. Проверь интернет и попробуй ещё раз',retry:'Повторить',
+  youW:'Ты играешь белыми',youB:'Ты играешь чёрными',goal:'Найди лучший ход',
+  oppMove:'Соперник сделал ход. Теперь твоя очередь',more:'Верно! Продолжай',done:'Задача решена!',altMate:'Это тоже мат. Засчитано!',
+  wrong:'Этот ход слабее. Соперник ответит так',tryAgain:'Попробовать ещё раз',next:'Следующая задача',
+  setDone:'Все задачи этого уровня решены!',nextLevel:'Следующий уровень',toThemes:'К темам',
+  hint:'Подсказка',hint2:'Убрать лишнее',hint2msg:'Фигуры, которые не участвуют в решении, стали бледнее',hint3:'Показать первый ход',hintsUsed:n=>`Подсказки: ${n}`,
+  why:{
+    mateIn1:'Мат: королю шах, уйти некуда и защититься нечем',
+    mateIn2:'Мат в 2 хода: первый ход загоняет короля, второй ставит мат',
+    mateIn3:'Мат в 3 хода: каждым ходом давай шах или закрывай королю выход',
+    backRankMate:'Мат по последней горизонтали: король заперт за своими пешками, ладья или ферзь встаёт на последнюю горизонталь и ставит мат',
+    fork:'Это вилка: одна фигура нападает сразу на две',
+    pin:'Это связка: фигура не может уйти, потому что за ней стоит более ценная',
+    skewer:'Это сквозной удар: ценная фигура уходит, и та, что стояла за ней, остаётся под ударом',
+    discoveredAttack:'Это вскрытое нападение: одна фигура уходит и открывает линию для другой',
+    doubleCheck:'Это двойной шах: шах дают сразу две фигуры, королю остаётся только уйти',
+    hangingPiece:'Эту фигуру никто не защищает, её можно съесть бесплатно',
+    defensiveMove:'Сначала отбей угрозу: посмотри, чем грозит соперник',
+    pawnEndgame:'В пешечном эндшпиле король сильная фигура: веди его к пешкам и проводи свою пешку до превращения',
+    rookEndgame:'В ладейном эндшпиле ладья должна быть активной: на чужие пешки нападает сзади, свою пешку поддерживает сзади',
+    opening:'Тактика в дебюте: заметь ошибку соперника и воспользуйся ею'}
+}};
+
+let A=null;                         /* мост из app.js */
+let done={};                        /* решённые: ключ набора → { id: звёзды } */
+let index=null,indexErr=false,indexBusy=false;   /* puzzles/index.json: число задач в наборах */
+const sets={};                      /* загруженные наборы: ключ → [[id, fen, moves, rating], …] */
+let screen='home',S=null,extra=null; /* extra — надстройка (домашние задания): { homeTop():html, wire(root), onSolved(info), bar():html } */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tx=()=>TX[A.lang()==='ru'?'ru':'kz'];
+const stars_=v=>{v=v|0;return v<1?1:v>3?3:v;};
+const uciMove=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
+
+/* ================= прогресс ================= */
+function parseDone(raw){
+  const out={};
+  try{const o=JSON.parse(raw||'null');
+    if(o&&typeof o==='object')Object.keys(o).forEach(k=>{const v=o[k];if(!parseKey(k)||!v||typeof v!=='object')return;
+      Object.keys(v).forEach(id=>{if(ID_RE.test(id)){(out[k]=out[k]||{})[id]=stars_(v[id]);}});});
+  }catch(e){}
+  return out;
+}
+function load(){done=parseDone(A.LS.getItem(PT_KEY));}
+function save(){try{A.LS.setItem(PT_KEY,JSON.stringify(done));}catch(e){}}
+const toRecords=d=>{const out=[];Object.keys(d).forEach(k=>Object.keys(d[k]).forEach(id=>out.push({aul_id:'pz.'+k,task_id:id,status:'solved',stars:d[k][id],tumar_id:null})));return out;};
+const records=()=>toRecords(done);
+function guestRecords(){let raw=null;try{raw=localStorage.getItem(PT_KEY);}catch(e){}return toRecords(parseDone(raw));}
+/* запись с сервера (pz.<набор> / <id задачи>) → в память; в хранилище не пишем, как и остальной прогресс ребёнка */
+function addRecord(r){
+  const k=parseKey(String(r.aul_id||'').slice(3));if(!k||!ID_RE.test(r.task_id))return false;
+  const d=done[k.key]=done[k.key]||{};d[r.task_id]=Math.max(d[r.task_id]||0,stars_(r.stars));return true;
+}
+const solvedIn=key=>done[key]?Object.keys(done[key]).length:0;
+const totalIn=key=>index&&index[key]?index[key]:0;
+
+/* ================= данные ================= */
+async function getJSON(url){const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw new Error('http '+r.status);return r.json();}
+function loadIndex(){
+  if(index||indexBusy)return;
+  indexBusy=true;indexErr=false;
+  getJSON('puzzles/index.json').then(o=>{index=(o&&o.sets)||{};},()=>{indexErr=true;}).then(()=>{indexBusy=false;if(visible()&&screen==='home')renderHome();});
+}
+async function loadSet(key){
+  if(sets[key])return sets[key];
+  const o=await getJSON('puzzles/'+key+'.json');
+  const list=(o&&Array.isArray(o.puzzles)?o.puzzles:[]).filter(p=>Array.isArray(p)&&ID_RE.test(p[0])&&typeof p[1]==='string'&&typeof p[2]==='string'&&p[2].split(' ').length>=2);
+  if(!list.length)throw new Error('empty');
+  return sets[key]=list;
+}
+const visible=()=>A&&A.view()==='ptrain';
+
+/* ================= экран тем ================= */
+function render(){
+  if(!A)return;
+  if(screen==='solve'&&S)return renderSolve();
+  screen='home';renderHome();
+}
+function renderHome(){
+  const T=tx(),root=$('app');
+  loadIndex();
+  const card=th=>{
+    let n=0,m=0;[1,2,3].forEach(l=>{n+=solvedIn(th+'-'+l);m+=totalIn(th+'-'+l);});
+    return `<div class="pt-card" data-th="${th}"><div class="pt-ch"><b>${esc(T.th[th])}</b>${m?`<small>${esc(T.solved(n,m))}</small>`:''}</div>
+      <div class="pt-lv">${[1,2,3].map(l=>{const k=th+'-'+l,tot=totalIn(k),sv=solvedIn(k),off=index&&!tot;
+        return `<button type="button" class="pt-lvb${tot&&sv>=tot?' full':''}" data-set="${k}"${off?' disabled':''}><span>${esc(T.level(l))}</span>${tot?`<small>${sv}/${tot}</small>`:''}</button>`;}).join('')}</div></div>`;
+  };
+  root.innerHTML=`<div class="sheet paper pt-home"><h1>${esc(T.title)}</h1>
+    ${extra&&extra.homeTop?extra.homeTop():''}
+    ${indexErr?`<div class="msg pt-err">${esc(T.loadErr)} <button type="button" class="btn btn-sm" id="ptRetry">${esc(T.retry)}</button></div>`:''}
+    ${SECTIONS.map(([s,ths])=>`<section class="pt-sec" data-sec="${s}"><h2>${esc(T.sec[s])}</h2><div class="pt-grid">${ths.map(card).join('')}</div></section>`).join('')}</div>`;
+  root.querySelector('.pt-home').onclick=e=>{
+    if(e.target.closest('#ptRetry')){loadIndex();return;}
+    const b=e.target.closest('[data-set]');if(b&&!b.disabled){openSet(b.dataset.set);return;}
+    if(extra&&extra.wire)extra.wire(e);
+  };
+}
+
+/* ================= решение задачи ================= */
+/* opt: { ids:[…] — только эти задачи набора (домашнее задание), back:fn, tag:строка } */
+function openSet(key,opt){
+  const k=parseKey(key);if(!k)return;
+  A.sfCancel();
+  S={key:k.key,theme:k.theme,level:k.level,opt:opt||null,list:null,err:false,i:0,tok:0};
+  screen='solve';
+  if(!visible()){A.go('ptrain');return;}
+  renderSolve();window.scrollTo({top:0});
+}
+function renderSolve(){
+  const root=$('app'),s=S;
+  root.innerHTML=`<div class="spread pt-solve"><div class="scene" id="scene">${A.boardSVG()}</div>
+   <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
+  const svg=$('scene').querySelector('svg');
+  svg.removeAttribute('data-crop');svg.setAttribute('viewBox','376 14 424 424');   /* на любом экране только доска, во всю высоту */
+  const hit=(c,r)=>click({target:svg.querySelector(`.gc[data-c="${c}"][data-r="${r}"]`)});
+  A.enableDrag(svg,{
+    pick:(c,r)=>{
+      if(!S||!S.g||S.phase!=='play')return null;
+      const q=sqAt(c,r),p=S.g.get(q);
+      return p&&p.color===S.me?S.g.moves({square:q,verbose:true}).map(m=>disp(m.to)):null;
+    },
+    begin:hit,el:(c,r)=>$('pcs').querySelector(`.pcg[data-c="${c}"][data-r="${r}"]`),click:hit});
+  svg.addEventListener('click',click);
+  if(!window.Chess){
+    fillWait();
+    window.addEventListener('chess-ready',()=>{if(visible()&&S===s&&screen==='solve')renderSolve();},{once:true});
+    return;
+  }
+  if(s.list){if(s.g){fill();draw();}else start(s.i);return;}
+  fillWait();
+  loadSet(s.key).then(list=>{
+    if(S!==s)return;
+    let l=list;
+    if(s.opt&&Array.isArray(s.opt.ids)){const want=new Set(s.opt.ids);l=list.filter(p=>want.has(p[0]));if(!l.length)l=list;}
+    s.list=l;s.err=false;
+    if(visible()&&screen==='solve')start(firstOpen(0));
+  },()=>{if(S!==s)return;s.err=true;if(visible()&&screen==='solve')fillWait();});
+}
+function fillWait(){
+  const T=tx(),p=$('tpage');if(!p)return;
+  p.innerHTML=`${backBtn()}<h1>${esc(T.th[S.theme])}</h1>
+   ${S.err?`<div class="msg pt-err">${esc(T.loadErr)}</div><div class="row"><button type="button" class="btn btn-red btn-sm" id="ptRetry2">${esc(T.retry)}</button></div>`:`<p class="lead">${esc(T.loading)}</p>`}`;
+  wireCommon();
+  if($('ptRetry2'))$('ptRetry2').onclick=()=>{S.err=false;renderSolve();};
+}
+const backBtn=()=>`<div class="head"><button type="button" class="btn btn-sm" id="ptBack">← ${esc(tx().toThemes)}</button></div>`;
+function wireCommon(){if($('ptBack'))$('ptBack').onclick=toHome;}
+function toHome(){
+  A.sfCancel();
+  const back=S&&S.opt&&S.opt.back;
+  S=null;screen='home';
+  if(back)back();else{renderHome();window.scrollTo({top:0});}
+}
+const isSolved=id=>!!(done[S.key]&&done[S.key][id]);
+function firstOpen(from){
+  const n=S.list.length;
+  for(let j=0;j<n;j++){const i=(from+j)%n;if(!isSolved(S.list[i][0]))return i;}
+  return Math.min(from,n-1);
+}
+const allSolved=()=>S.list.every(p=>isSolved(p[0]));
+
+function start(i){
+  const p=S.list[i],s=S;
+  A.sfCancel();
+  s.i=i;s.tok++;
+  s.g=new window.Chess(p[1]);s.moves=p[2].split(' ');
+  s.me=s.g.turn()==='w'?'b':'w';s.flip=s.me==='b';
+  s.idx=0;s.sel=null;s.last=null;s.hint=0;s.hintsUsed=0;s.errors=0;s.dim=null;s.show=null;s.back=null;
+  s.phase='intro';s.msg='';s.why='';s.t0=Date.now();
+  fill();draw();
+  const tok=s.tok;
+  A.later(()=>{
+    if(S!==s||s.tok!==tok||!$('pcs'))return;
+    let mv;try{mv=s.g.move(uciMove(s.moves[0]));}catch(e){mv=null;}
+    s.idx=1;s.last=mv;s.phase='play';s.msg=tx().oppMove;
+    fill();slide(mv);
+  },A.RM?250:700);
+}
+/* координаты: клетка доски ↔ место на экране (доска развёрнута, когда ребёнок играет чёрными) */
+const pos=(c,r)=>S.flip?[7-c,7-r]:[c,r];
+const disp=q=>{const a=A.sq(q);return pos(a[0],a[1]);};
+const sqAt=(c,r)=>{const a=pos(c,r);return 'abcdefgh'[a[0]]+(8-a[1]);};
+
+/* «Убрать лишнее»: остаются короли, фигуры, которые ходят или берутся в решении, и фигуры, нападающие на клетки решения */
+function involved(){
+  const keep=new Set(),where={},targets=new Set();
+  S.g.board().forEach(row=>row.forEach(p=>{if(p){where[p.square]=p.square;if(p.type==='k')keep.add(p.square);}}));
+  let g;try{g=new window.Chess(S.g.fen());}catch(e){return keep;}
+  for(let i=S.idx;i<S.moves.length;i++){
+    const u=S.moves[i],f=u.slice(0,2),t=u.slice(2,4);let mv;
+    try{mv=g.move(uciMove(u));}catch(e){break;}
+    if(where[f])keep.add(where[f]);
+    if(mv.captured){const cs=String(mv.flags||'').indexOf('e')>=0?t[0]+f[1]:t;if(where[cs]){keep.add(where[cs]);delete where[cs];}}
+    where[t]=where[f];delete where[f];
+    targets.add(t);
+  }
+  targets.forEach(t=>['w','b'].forEach(col=>{try{S.g.attackers(t,col).forEach(q=>keep.add(q));}catch(e){}}));
+  return keep;
+}
+
+function draw(){
+  const s=S;if(!s||!s.g||!$('pcs'))return;
+  const TB=A.TB,C=A.C,c=TB.s/8,g=s.g;let h='';
+  A.setFlip(s.flip);
+  const rect=(q,style,cls)=>{const [x,y]=disp(q);return `<rect${cls?` class="${cls}"`:''} x="${TB.x+x*c+2}" y="${TB.y+y*c+2}" width="${c-4}" height="${c-4}" rx="4" ${style}/>`;};
+  if(s.last)[s.last.from,s.last.to].forEach(q=>{h+=rect(q,`fill="${C.goldL}" fill-opacity=".45"`);});
+  if(g.inCheck()){const k=[].concat(...g.board()).find(p=>p&&p.type==='k'&&p.color===g.turn());if(k)h+=rect(k.square,`fill="#E0584A" fill-opacity=".55" stroke="${C.red}" stroke-width="3"`);}
+  if(s.phase==='play'){
+    const exp=s.moves[s.idx];
+    if(s.hint>=1&&exp)h+=rect(exp.slice(0,2),`fill="none" stroke="${C.goldL}" stroke-width="4" data-hint="1"`,'pulse');
+    if(s.show)h+=rect(s.show[1],`fill="${C.goldL}" fill-opacity=".45" stroke="${C.red}" stroke-width="4" data-hint="3"`,'pulse');
+    if(s.sel){
+      h+=rect(s.sel,`fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3"`);
+      if(A.hints())g.moves({square:s.sel,verbose:true}).forEach(m=>{const [x,y]=disp(m.to);h+=A.dndRing(x,y,TB.x,TB.y,c,!!m.captured);});
+    }
+  }
+  $('hl').innerHTML=h;
+  const pcs=[];
+  g.board().forEach(row=>row.forEach(p=>{if(p){const [x,y]=disp(p.square);pcs.push({t:p.type.toUpperCase(),w:p.color==='w',c:x,r:y});}}));
+  $('pcs').innerHTML=pcs.sort((a,b)=>a.r-b.r).map(p=>A.pieceArt(p,c)).join('');
+  if(s.dim&&s.phase==='play')$('pcs').querySelectorAll('.pcg').forEach(el=>{
+    if(!s.dim.has(sqAt(+el.dataset.c,+el.dataset.r))){el.style.opacity='.25';el.setAttribute('data-dim','1');}
+  });
+}
+/* ход на доске: фигура уже стоит на новой клетке, едет к ней от старой */
+function slide(mv){
+  draw();
+  if(!mv||A.RM)return;
+  const [fc,fr]=disp(mv.from),[tc,tr]=disp(mv.to),el=$('pcs').querySelector(`.pcg[data-c="${tc}"][data-r="${tr}"]`);
+  if(!el)return;
+  const c=A.TB.s/8,dx=(fc-tc)*c,dy=(fr-tr)*c,t0=performance.now(),D=320;
+  el.parentNode.appendChild(el);el.setAttribute('transform',`translate(${dx},${dy})`);
+  const f=t=>{if(!el.isConnected)return;const k=Math.min(1,(t-t0)/D),q=1-(1-k)*(1-k);
+    if(k>=1)el.removeAttribute('transform');else{el.setAttribute('transform',`translate(${dx*(1-q)},${dy*(1-q)})`);requestAnimationFrame(f);}};
+  requestAnimationFrame(f);
+}
+
+function fill(){
+  const T=tx(),s=S,p=$('tpage');if(!p||!s||!s.list)return;
+  const n=s.list.length,dn=s.list.filter(z=>isSolved(z[0])).length,mate=MATES.includes(s.theme);
+  const all=s.phase==='done'&&allSolved();
+  let btns='';
+  if(s.phase==='play'||s.phase==='intro'||s.phase==='opp'){
+    const lbl=s.hint===0?`${A.IC_BULB} ${esc(T.hint)}`:s.hint===1?esc(T.hint2):esc(T.hint3);
+    btns=`<button type="button" class="btn btn-sm btn-gold" id="ptHint" data-step="${s.hint+1}"${s.phase!=='play'||s.hint>=3?' disabled':''}>${lbl}</button>
+      <button type="button" class="btn btn-sm" id="ptNext">${esc(T.next)} →</button>`;
+  }else if(s.phase==='wrong'){
+    btns=`<button type="button" class="btn btn-red btn-sm" id="ptAgain">↺ ${esc(T.tryAgain)}</button>`;
+  }else if(all){
+    btns=`${s.level<3&&!(s.opt&&s.opt.ids)?`<button type="button" class="btn btn-red btn-sm" id="ptLevel">${esc(T.nextLevel)} →</button>`:''}<button type="button" class="btn btn-sm" id="ptHome">${esc(T.toThemes)}</button>`;
+  }else{
+    btns=`<button type="button" class="btn btn-red btn-sm" id="ptNext">${esc(T.next)} →</button>`;
+  }
+  p.innerHTML=`${backBtn()}<h1>${esc(T.th[s.theme])}</h1>
+   <div class="row pt-chips"><span class="chip">${esc(T.level(s.level))}</span><span class="chip" id="ptNo">${s.i+1}/${n}</span><span class="chip" id="ptCount">${esc(T.solved(dn,n))}</span>${s.opt&&s.opt.tag?`<span class="chip pt-hwchip">${esc(s.opt.tag)}</span>`:''}</div>
+   <p class="lead pt-goal"><b id="ptSide">${esc(s.me==='w'?T.youW:T.youB)}</b>. ${esc(mate?T.th[s.theme]:T.goal)}</p>
+   <div class="msg pt-msg${s.phase==='wrong'?' bad':s.phase==='done'?' good':''}" id="msg">${esc(s.msg)}</div>
+   ${s.why?`<p class="lead pt-why" id="ptWhy">${esc(s.why)}</p>`:''}
+   ${all?`<p class="lead pt-all" id="ptAll"><b>${esc(T.setDone)}</b></p>`:''}
+   <div class="row pt-btns">${btns}</div>
+   ${s.hintsUsed?`<p class="note pt-hn" id="ptHints">${esc(T.hintsUsed(s.hintsUsed))}</p>`:''}
+   ${extra&&extra.bar?extra.bar(s):''}`;
+  wireCommon();
+  if($('ptHint'))$('ptHint').onclick=hint;
+  if($('ptNext'))$('ptNext').onclick=()=>start(firstOpen((s.i+1)%n));
+  if($('ptAgain'))$('ptAgain').onclick=again;
+  if($('ptHome'))$('ptHome').onclick=toHome;
+  if($('ptLevel'))$('ptLevel').onclick=()=>openSet(s.theme+'-'+(s.level+1));
+  if(extra&&extra.wireBar)extra.wireBar(p,s);
+}
+function hint(){
+  const s=S,T=tx();if(!s||s.phase!=='play'||s.hint>=3)return;
+  const exp=s.moves[s.idx];if(!exp)return;
+  s.hint++;s.hintsUsed++;s.sel=null;
+  if(s.hint===1){const pc=s.g.get(exp.slice(0,2));s.msg=pc?A.t().hintTxt(A.PNAME[pc.type.toUpperCase()][A.lang()]):'';}
+  else if(s.hint===2){s.dim=involved();s.msg=T.hint2msg;}
+  else{s.show=[exp.slice(0,2),exp.slice(2,4)];s.msg='';}
+  fill();draw();
+}
+function again(){
+  const s=S;if(!s||s.phase!=='wrong'||!s.back)return;
+  A.sfCancel();s.tok++;
+  s.g=new window.Chess(s.back);s.back=null;s.last=null;s.sel=null;s.phase='play';s.msg='';s.why='';
+  fill();draw();
+}
+function click(e){
+  const s=S;if(!s||!s.g||s.phase!=='play')return;
+  const cell=e.target&&e.target.closest&&e.target.closest('.gc');if(!cell)return;
+  const q=sqAt(+cell.dataset.c,+cell.dataset.r),at=s.g.get(q);
+  if(s.sel&&s.sel!==q&&s.g.moves({square:s.sel,verbose:true}).some(m=>m.to===q)){move(s.sel,q);return;}
+  s.sel=at&&at.color===s.me?q:null;draw();
+}
+function move(from,to){
+  const s=S,T=tx(),exp=s.moves[s.idx];
+  const legal=s.g.moves({square:from,verbose:true}).filter(m=>m.to===to);if(!legal.length)return;
+  /* превращение: фигура из решения, иначе ферзь (задач со слабым превращением в наборах нет) */
+  const promo=legal[0].promotion?((from+to===exp.slice(0,4)&&exp[4])||'q'):undefined;
+  const before=s.g.fen();
+  let mv;try{mv=s.g.move({from,to,promotion:promo});}catch(e){return;}
+  s.last=mv;s.sel=null;s.show=null;s.hint=0;s.dim=null;
+  const uci=mv.from+mv.to+(mv.promotion||'');
+  if(uci===exp){
+    s.idx++;
+    if(s.idx>=s.moves.length){solved(false,mv);return;}
+    s.phase='opp';s.msg=T.more;fill();slide(mv);
+    const tok=s.tok;
+    A.later(()=>{
+      if(S!==s||s.tok!==tok||!$('pcs'))return;
+      let r;try{r=s.g.move(uciMove(s.moves[s.idx]));}catch(e2){r=null;}
+      s.idx++;s.last=r;s.phase='play';fill();slide(r);
+    },A.RM?300:650);
+    return;
+  }
+  if(s.g.isCheckmate()){solved(true,mv);return;}   /* другой ход, но тоже мат — засчитываем */
+  /* ошибка: объяснение по теме и ответ соперника (один ход Stockfish) */
+  s.errors++;s.phase='wrong';s.back=before;s.msg=T.wrong;s.why=T.why[s.theme]||'';
+  fill();slide(mv);
+  if(s.g.isGameOver())return;
+  const tok=++s.tok,t0=Date.now();
+  A.sfBest(s.g.fen(),20,'go movetime 400').then(u=>{
+    if(S!==s||s.tok!==tok||s.phase!=='wrong'||!u||u.length<4)return;
+    A.later(()=>{
+      if(S!==s||s.tok!==tok||s.phase!=='wrong'||!$('pcs'))return;
+      let r;try{r=s.g.move(uciMove(u));}catch(e2){return;}
+      s.last=r;s.reply=u;slide(r);
+      const m=$('msg');if(m)m.setAttribute('data-reply',u);
+    },Math.max(0,(A.RM?200:600)-(Date.now()-t0)));
+  }).catch(()=>{});
+}
+function solved(alt,mv){
+  const s=S,T=tx(),id=s.list[s.i][0];
+  const stars=s.errors===0&&s.hintsUsed===0?3:(s.errors<=1&&s.hintsUsed<=1?2:1);
+  const first=!isSolved(id);
+  const d=done[s.key]=done[s.key]||{};d[id]=Math.max(d[id]||0,stars);save();
+  s.phase='done';s.msg=alt?T.altMate:T.done;s.why='';
+  A.fx('ok');if(first)A.onSolve();
+  if(extra&&extra.onSolved){try{extra.onSolved({key:s.key,theme:s.theme,level:s.level,id,errors:s.errors,hints:s.hintsUsed,stars,first,ms:Date.now()-s.t0,opt:s.opt});}catch(e){}}
+  fill();slide(mv);
+}
+
+function init(bridge){
+  A=bridge;
+  A.RELOAD.push(()=>{load();S=null;screen='home';});
+  load();
+}
+window.TBTrainer={init,render,records,guestRecords,addRecord,open:openSet,home(){S=null;screen='home';A.go('ptrain');},
+  setExtra(x){extra=x||null;},refresh(){if(visible()){if(screen==='home')renderHome();else fill();}},
+  themes:()=>THEMES.slice(),sections:()=>SECTIONS.map(s=>[s[0],s[1].slice()]),themeName:th=>tx().th[th]||th,levelName:n=>tx().level(n),text:k=>tx()[k],
+  loadSet,parseKey,solvedIn,goto(i){if(S&&S.list&&S.list[i])start(i);},
+  debug:()=>S?{key:S.key,i:S.i,id:S.list&&S.list[S.i]&&S.list[S.i][0],phase:S.phase,idx:S.idx,moves:S.moves,me:S.me,flip:S.flip,fen:S.g&&S.g.fen(),hint:S.hint,errors:S.errors,hintsUsed:S.hintsUsed,n:S.list?S.list.length:0}:null};
+})();

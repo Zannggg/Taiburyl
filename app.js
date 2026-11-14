@@ -664,13 +664,15 @@ function render(){
   if(window.TBAuth&&!TBAuth.entryVisible()&&['adult','group','parent','teacher'].includes(view))view='map';
   if(view==='lesson'&&isGated(cur)){view='map';setTimeout(()=>TBR.sayGate(null),350);}
   if(view==='home')view='map';
+  /* трек «Ойнай аламын»: карта, сказки и тұмары скрыты, остаются тренажёр и игра */
+  if(track()==='puzzles'&&!PT_VIEWS.includes(view)&&!document.documentElement.classList.contains('classmode'))view='ptrain';
   if(view==='korkyt'){view='tales';TBR.setTab(0);}
   if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
-  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group','space'].includes(view))setMode('chess');
+  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group','space','ptrain'].includes(view))setMode('chess');
   document.documentElement.dataset.view=view;
   TBR.prepare(view);
   ({intro:TBR.renderIntro,map:TBR.renderMap,path:TBR.renderPath,tales:TBR.renderTales,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
-    legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app),space:()=>TBSpace.render()}[view]||renderTeacher)();
+    legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app),space:()=>TBSpace.render(),ptrain:()=>TBTrainer.render()}[view]||renderTeacher)();
 }
 
 /* ---------- map ---------- */
@@ -1935,7 +1937,15 @@ let mode=null;
 try{const m=localStorage.getItem('tb-mode');if(m==='chess'||m==='aldar')mode=m;}catch(e){}
 const setMode=m=>{mode=m;try{localStorage.setItem('tb-mode',m);}catch(e){}};
 const ALDAR_VIEWS=['amap','alesson','aldar'];
-if(!location.hash)view=TBR.isNewVisitor()?'intro':mode==='aldar'?'amap':'map';
+/* --- трек: 'tales' (сказки, карта) или 'puzzles' (тренажёр задач). Выбор на первом экране, меняется в «Баптаулар».
+   trackForced — трек группы ребёнка, вошедшего по коду (сильнее выбора на устройстве) --- */
+let trackPref='tales',trackForced=null;
+try{if(localStorage.getItem('tb-track')==='puzzles')trackPref='puzzles';}catch(e){}
+const track=()=>trackForced||trackPref;
+const PT_VIEWS=['ptrain','play','intro','space','adult','group','parent','teacher'];
+function setTrack(k){trackPref=k==='puzzles'?'puzzles':'tales';try{localStorage.setItem('tb-track',trackPref);}catch(e){}
+  clearTimers();view=track()==='puzzles'?'ptrain':'map';if(window.TBTrainer&&view==='ptrain'){TBTrainer.home();return;}render();window.scrollTo({top:0});}
+if(!location.hash)view=TBR.isNewVisitor()?'intro':track()==='puzzles'?'ptrain':mode==='aldar'?'amap':'map';
 if(window.TBSpace&&TBSpace.wantsWho())view='space'; /* устройство вошло по коду группы/семьи: каждый раз сначала «Кім ойнайды?» */
 const ERT={robe:'#2C6E8E',trim:C.gold,kind:'ert'};
 function eagle(){
@@ -4451,6 +4461,7 @@ function brAdd(list){
   const au=brAulOf();let n=0;
   list.forEach(r=>{
     if(!r||r.status!=='solved'||typeof r.aul_id!=='string'||typeof r.task_id!=='string')return;
+    if(r.aul_id.slice(0,3)==='pz.'){if(window.TBTrainer)TBTrainer.addRecord(r);return;} /* тренажёр задач: pz.<тема>-<уровень> / <id задачи> */
     n++;
     const i=r.aul_id.indexOf('.'),kind=r.aul_id.slice(0,i),key=r.aul_id.slice(i+1),task=r.task_id;
     if(kind==='chess'){if(task==='lesson'){if(LESSONS.some(l=>l.id===key)&&!prog.done.includes(key))prog.done.push(key);}else if(au[task]===key)auDone.add(task);}
@@ -4486,7 +4497,8 @@ const TBAPP={
   render:()=>render(),
   softRender(){if(['home','map','tumar','parent','amap','tasks','legends','korkyt'].includes(view))render();},
   toast:m=>toast(m),
-  exportRecords:()=>brRecords(brSrcMem()),guestRecords:()=>brRecords(brSrcGuest()),
+  exportRecords:()=>brRecords(brSrcMem()).concat(window.TBTrainer?TBTrainer.records():[]),guestRecords:()=>brRecords(brSrcGuest()).concat(window.TBTrainer?TBTrainer.guestRecords():[]),
+  track:()=>track(),setTrack:k=>setTrack(k),forceTrack(k){trackForced=k==='puzzles'||k==='tales'?k:null;},
   addRecords:brAdd,catalog:brCatalog,avatar:brAvatar,
   enterChild(ov){LS.ov=ov;RELOAD.forEach(f=>f());syncStreak();},
   leaveChild(){LS.ov=null;RELOAD.forEach(f=>f());syncStreak();},
@@ -4495,9 +4507,14 @@ const TBAPP={
   setClassOpen(ids){classOpen.clear();(ids||[]).forEach(x=>classOpen.add(x));},
   setCompleteHook(f){classHook=f||null;}
 };
+if(window.TBTrainer)window.TBTrainer.init({C,TB,RM,LS,RELOAD,PNAME,IC_BULB,t,lang:()=>L,view:()=>view,hints:()=>hints,
+  boardSVG,pieceArt,enableDrag,setFlip,sq,dndRing,sfBest,sfCancel,toast:m=>toast(m),
+  fx:k=>TBR.fx(k),onSolve(){touchStreak();TBR.onSolve();},
+  later(f,ms){const id=setTimeout(f,ms);timers.push(id);return id;},
+  go(v){clearTimers();view=v;render();window.scrollTo({top:0});}});
 if(window.TBAuth)window.TBAuth.init(TBAPP);
 if(window.TBSpace)window.TBSpace.init(TBAPP);
-TBR.init({LS,step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
+TBR.init({LS,track:()=>track(),trackLocked:()=>!!trackForced,setTrack:k=>setTrack(k),step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
   gatedMsg:()=>t().gatedMsg,openAllOn,openLesson,setMode,
   korIcon,pieceArt:k=>PIECE[k].art(),
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});},

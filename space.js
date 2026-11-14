@@ -7,7 +7,7 @@
 
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha'];
 const KEY_K='tb-space-key',META_K='tb-space-meta',DEV_K='tb-dev',DEV_CH='tb-dev-child';
-const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul'];
+const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul','tb-pt'];
 const WA_BASE='https://wa.me/';
 
 /* ================= тексты (kz / ru) ================= */
