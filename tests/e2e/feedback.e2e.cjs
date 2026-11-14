@@ -42,22 +42,19 @@ assert.ok(appJs.includes('window.__complete'), 'тестовая подстан�
     /* быстрый звук */
     const q = phone ? '#qSndM' : '#qSndBtn', l0 = await p.getAttribute(q, 'aria-label'); await p.click(q); await p.waitForTimeout(150);
     assert.notEqual(await p.getAttribute(q, 'aria-label'), l0); assert.equal(await p.evaluate(() => localStorage.getItem('tb-sound')), '1'); ok(`${name}px: быстрая кнопка звука переключает звук и подпись`);
-    /* отзыв: родительская проверка */
+    /* отзыв: без примера для взрослых (P4) — сразу окно с WhatsApp и почтой */
     const open = phone ? '#fbBtnM' : '#cardFb [data-fb]';
     assert.ok(await p.isVisible(open)); ok(`${name}px: кнопка отзыва видна на production-хосте (${new URL(BASE).host})`);
     const sizes = await p.evaluate((ids) => ids.map((i) => { const r = document.querySelector(i).getBoundingClientRect(); return [i, Math.round(r.width), Math.round(r.height)]; }), phone ? ['#fbBtnM', '#qSndM', '#sndBtnM'] : ['#qSndBtn', '#sndBtn', '#fbBtnS']);
     sizes.forEach(([i, ww, hh]) => assert.ok(ww >= 44 && hh >= 44, `${i} ${ww}x${hh}`)); ok(`${name}px: кнопки шапки не меньше 44 px`);
-    await p.click(open); await p.waitForSelector('#fbov');
-    assert.equal(await p.locator('#fbWa').count(), 0); assert.equal(await p.locator('#fbMail').count(), 0); ok(`${name}px: без родительской проверки ссылок нет`);
-    await p.fill('#fbAns', '1'); await p.press('#fbAns', 'Enter'); await p.waitForSelector('.fb-err'); assert.equal(await p.locator('#fbWa').count(), 0); ok(`${name}px: неверный ответ — окно не открывается, новый пример`);
-    const sum = async () => { const m = (await p.textContent('.fb-sum')).match(/(\d+) × (\d+)/); return +m[1] * +m[2]; };
-    await p.fill('#fbAns', String(await sum())); await p.press('#fbAns', 'Enter'); await p.waitForSelector('#fbWa');
+    await p.click(open); await p.waitForSelector('#fbov #fbWa');
+    assert.equal(await p.locator('#fbAns, #axAns, .fb-sum, .ax-sum').count(), 0, 'примера для взрослых нет'); ok(`${name}px: окно отзыва открывается сразу, без примера`);
     const wa = new URL(await p.getAttribute('#fbWa', 'href')), ml = await p.getAttribute('#fbMail', 'href');
     assert.equal(wa.origin + wa.pathname, 'https://wa.me/77067037054'); assert.equal(wa.searchParams.get('text'), WA_KK);
     assert.equal(ml, 'mailto:hello@taiburyl.com?subject=' + encodeURIComponent('Тайбурыл — пікір')); ok(`${name}px: WhatsApp и почта ведут на нужный номер и адрес, текст и тема по языку (kk)`);
     await p.keyboard.press('Escape'); assert.equal(await p.locator('#fbov').count(), 0);
     await p.click(setBtn); await p.click('#sndp [data-lg=ru]'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-    await p.click(phone ? '#fbBtnM' : '#cardFb [data-fb]'); await p.fill('#fbAns', String(await sum())); await p.press('#fbAns', 'Enter'); await p.waitForSelector('#fbWa');
+    await p.click(phone ? '#fbBtnM' : '#cardFb [data-fb]'); await p.waitForSelector('#fbWa');
     assert.equal(new URL(await p.getAttribute('#fbWa', 'href')).searchParams.get('text'), WA_RU); assert.equal(await p.getAttribute('#fbMail', 'href'), 'mailto:hello@taiburyl.com?subject=' + encodeURIComponent('Тайбурыл — отзыв')); ok(`${name}px: на русском текст и тема русские`);
     assert.deepEqual(reqs.filter((u) => /\/api\//.test(u) || (!u.startsWith(BASE) && !/cloudflareinsights|^data:|^blob:/.test(u))), []); ok(`${name}px: ни запросов к /api, ни внешних запросов`);
     await ctx.close();
@@ -91,7 +88,7 @@ assert.ok(appJs.includes('window.__complete'), 'тестовая подстан�
     assert.equal(await done(2), false); ok('экран завершения 3-го аула: повторно ссылки нет');
     await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('tb-prog')); o.done = o.done.filter((x) => x !== 'rook'); localStorage.setItem('tb-prog', JSON.stringify(o)); localStorage.removeItem('tb-fbhint-3'); }); await p.reload(); await p.waitForSelector('.mapview'); await p.waitForTimeout(300);
     await p.evaluate(() => window.__complete(2)); await p.waitForTimeout(200);
-    await p.click('#ov .fb-done'); await p.waitForSelector('#fbov'); assert.ok(await p.isVisible('#fbAns')); ok('ссылка на экране завершения открывает родительскую проверку (без всплывающих окон до нажатия)');
+    await p.click('#ov .fb-done'); await p.waitForSelector('#fbov #fbWa'); assert.equal(await p.locator('#fbAns, #axAns, .fb-sum, .ax-sum').count(), 0, 'примера для взрослых нет'); ok('ссылка на экране завершения открывает окно отзыва (без всплывающих окон до нажатия, без примера)');
     await ctx.close();
   }
   assert.deepEqual(errors, []); ok('нет ошибок в консоли');

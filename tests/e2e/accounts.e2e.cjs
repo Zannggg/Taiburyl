@@ -50,8 +50,7 @@ const mock = http.createServer((req, res) => {
   };
   const unlock = async (p, phone) => {
     await p.click(phone ? '#bnav [data-v=adults]' : '#adultBtn');
-    const t = await p.locator('.ax-sum').textContent(); const [, a, b] = t.match(/(\d+) × (\d+)/);
-    await p.fill('#axAns', String(a * b)); await p.click('[data-form=gate] button[type=submit]');
+    await p.waitForSelector('[data-form=login], .ax-mygroups'); assert.equal(await p.locator('#fbAns, #axAns, .fb-sum, .ax-sum').count(), 0, 'примера для взрослых нет');
   };
   const noHScroll = async (p, what) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(o <= 1, `${what}: горизонтальная прокрутка ${o}`); };
 
@@ -96,14 +95,13 @@ const mock = http.createServer((req, res) => {
   /* ---- 2. «Мұғалімдерге» → «Аккаунтпен кіру» (телефон 360) ---- */
   const [c2, p2] = await mk(360, 740);
   await p2.click('#sndBtnM'); await p2.click('#sndp [data-space=teacher]');
-  await p2.waitForSelector('#fbov #fbAns'); const m = (await p2.textContent('.fb-sum')).match(/(\d+) × (\d+)/); await p2.fill('#fbAns', String(+m[1] * +m[2])); await p2.press('#fbAns', 'Enter');
   await p2.waitForSelector('[data-act=toAccount]'); assert.equal((await p2.textContent('[data-act=toAccount]')).trim(), 'Аккаунтпен кіру');
   await p2.click('[data-act=toAccount]'); await p2.waitForSelector('[data-form=login]');
-  assert.equal(await p2.locator('.ax-sum').count(), 0, 'второй родительской проверки нет');
+  assert.equal(await p2.locator('#fbAns, #axAns, .ax-sum').count(), 0, 'примера для взрослых нет');
   await p2.fill('[name=email]', email); await p2.fill('[name=password]', 'correct-horse-9'); await p2.click('[data-form=login] button[type=submit]');
   await p2.waitForSelector(`.ax-kid[data-gid="${sp.space.id}"]`);
   await noHScroll(p2, 'кабинет учителя 360');
-  ok('«Мұғалімдерге» → «Аккаунтпен кіру» без второй проверки, вход по email, группа на месте (360 px)');
+  ok('«Мұғалімдерге» → «Аккаунтпен кіру» без примера, вход по email, группа на месте (360 px)');
   await c2.close();
 
   /* ---- 3. Google: новый пользователь ---- */

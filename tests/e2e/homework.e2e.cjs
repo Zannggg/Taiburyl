@@ -23,7 +23,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     await p.goto(BASE + '/'); await p.waitForSelector('.mapview, .pz-dash');
     return [ctx, p, reqs];
   };
-  const gate = async (p) => { await p.waitForSelector('#fbov #fbAns'); const m = (await p.textContent('.fb-sum')).match(/(\d+) × (\d+)/); await p.fill('#fbAns', String(+m[1] * +m[2])); await p.press('#fbAns', 'Enter'); };
+  const gate = async (p) => { await p.waitForTimeout(50); assert.equal(await p.locator('#fbAns, .fb-sum').count(), 0, 'примера для взрослых нет'); };   /* P4: пример убран — проверяем, что его нет */
   const settings = async (p, phone) => { await p.click(phone ? '#sndBtnM' : '#sndBtn'); await p.waitForSelector('#sndp [data-space]'); };
   const addKid = async (p, nick, av) => { await p.fill('form[data-form=addKid] input[name=nick]', nick); await p.click(`form[data-form=addKid] [data-av=${av}]`); await p.click('form[data-form=addKid] button[type=submit]'); await p.waitForFunction((x) => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === x), nick); };
   const dbg = (p) => p.evaluate(() => window.TBTrainer.debug());

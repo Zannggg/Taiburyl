@@ -23,7 +23,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     await p.goto(BASE + '/'); await p.waitForSelector('.mapview'); await p.waitForTimeout(400);
     return [ctx, p, reqs];
   };
-  const gate = async (p) => { await p.waitForSelector('#fbov #fbAns'); const m = (await p.textContent('.fb-sum')).match(/(\d+) × (\d+)/); await p.fill('#fbAns', String(+m[1] * +m[2])); await p.press('#fbAns', 'Enter'); };
+  const gate = async (p) => { await p.waitForTimeout(50); assert.equal(await p.locator('#fbAns, .fb-sum').count(), 0, 'примера для взрослых нет'); };   /* P4: пример убран — проверяем, что его нет */
   const settings = async (p, phone) => { await p.click(phone ? '#sndBtnM' : '#sndBtn'); await p.waitForSelector('#sndp [data-space]'); };
   const entry = async (p, phone, kind) => { await settings(p, phone); await p.click(`#sndp [data-space=${kind}]`); };
   const kids = (p) => p.evaluate(() => [...document.querySelectorAll('.sp-kid')].map((e) => ({ nick: e.querySelector('b').textContent, text: e.querySelector('.sp-kidtx span').textContent + ' | ' + ((e.querySelector('.chip') || {}).textContent || '') })));
@@ -46,9 +46,9 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   /* ---- 1. учитель (проектор/компьютер): создание, ключ, дети ---- */
   const [tctx, t] = await mk(1920, 1080);   /* проектор: 1920×1080 */
   await entry(t, false, 'teacher');
-  await t.waitForSelector('#fbov #fbAns'); assert.equal(await t.locator('.sp-choices').count(), 0, 'без родительской проверки кабинет не открывается');
-  await t.fill('#fbAns', '1'); await t.press('#fbAns', 'Enter'); await t.waitForSelector('.fb-err'); await t.keyboard.press('Escape');
-  ok('«Мұғалімдерге» открывается только после родительской проверки');
+  await t.waitForSelector('.sp-choices'); assert.equal(await t.locator('#fbov, #fbAns, .fb-sum').count(), 0, 'примера для взрослых нет');
+  await t.click('[data-act=back]'); await t.waitForSelector('.mapview');
+  ok('«Мұғалімдерге» открывается сразу, без примера (P4)');
   const G = await createSpace(t, false, 'teacher', 'Шахмат клубы, 3-сынып');
   ok(`группа создана: ключ ${G.key.slice(0, 8)}…, код ${G.code}; «Сақтадым» обязательна; WhatsApp-ссылка без номера`);
   assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), G.key);
@@ -143,11 +143,11 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await d2.waitForTimeout(300);
   await f.click('[data-act=back]'); await f.waitForSelector('.mapview'); await entry(f, true, 'parent'); await gate(f); await f.waitForSelector('.sp-kid');
   assert.ok(!/Үйде|Қайда/.test((await kids(f))[0].text)); ok('кабинет семьи: «где занимался» нет');
-  await f.click('[data-act=delSpace]'); await f.waitForSelector('#fbov #fbAns'); assert.equal(await f.locator('.sp-ov').count(), 0, 'сначала пример, потом подтверждение');
-  await gate(f); await f.waitForSelector('.sp-ov [data-x=yes]'); await f.click('.sp-ov [data-x=yes]'); await f.waitForSelector('.mapview');
+  await f.click('[data-act=delSpace]'); await f.waitForSelector('.sp-ov [data-x=yes]'); assert.equal(await f.locator('#fbov').count(), 0, 'без примера — только «Вы уверены?»');
+  assert.match(await f.textContent('.sp-ov'), /өшір/i); await f.click('.sp-ov [data-x=yes]'); await f.waitForSelector('.mapview');
   assert.equal(await f.evaluate(() => localStorage.getItem('tb-space-key')), null);
   const gone = await fetch(BASE + '/api/space', { headers: { 'x-space-key': F.key, 'cf-connecting-ip': rnd() } }); assert.equal(gone.status, 404);
-  ok('удаление семьи: пример для взрослого → подтверждение → семья и ключ удалены на сервере');
+  ok('удаление семьи: только подтверждение «Сенімдісіз бе?» → семья и ключ удалены на сервере');
   await f.close(); await d2.close(); await fctx.close(); await d2ctx.close();
 
   assert.deepEqual(errors, []); ok('нет ошибок в консоли');

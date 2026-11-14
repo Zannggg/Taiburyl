@@ -16,10 +16,8 @@ const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
 async function unlock(p) {
   await p.click('#bnav [data-v=adults]');
-  const t = await p.locator('.ax-sum').textContent();
-  const [, a, b] = t.match(/(\d+) × (\d+)/);
-  await p.fill('#axAns', String(a * b));
-  await p.click('[data-form=gate] button[type=submit]');
+  await p.waitForSelector('[data-form=login], [data-act=logout]');
+  assert.equal(await p.locator('#fbAns, #axAns, .fb-sum, .ax-sum').count(), 0, 'примера для взрослых нет');
 }
 async function register(p, role, email) {
   await unlock(p);
@@ -66,10 +64,8 @@ async function doLegend(p) { /* проходит первую легенду: с
   const noH = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   assert.ok(noH); ok('нет горизонтальной прокрутки на 360 px');
 
-  /* 2. неверный ответ в проверке → новый пример; верный → экран входа */
-  await p.click('#bnav [data-v=adults]');
-  await p.fill('#axAns', '1'); await p.click('[data-form=gate] button[type=submit]');
-  assert.ok(await p.locator('.ax-err').isVisible()); ok('неверный ответ в проверке отклонён');
+  /* 2. «Ересектерге» открывает вход сразу, без примера (P4) */
+  await unlock(p); await p.waitForSelector('[data-form=login]'); ok('«Ересектерге»: сразу экран входа, примера нет');
   await p.click('[data-act=exit]');
 
   /* 3. регистрация родителя, первый ребёнок, перенос гостя */
@@ -211,7 +207,8 @@ async function doLegend(p) { /* проходит первую легенду: с
   /* 10. русский язык: ключевые экраны */
   await p.click('[data-act=exit]'); await p.click('#sndBtnM'); await p.click('#sndp [data-lg=ru]'); await p.keyboard.press('Escape');
   await p.click('#bnav [data-v=adults]');
-  assert.match(await p.locator('h1').textContent(), /взрослых/); ok('русская версия экрана проверки');
+  await p.waitForSelector('[data-form=login]'); assert.equal(await p.locator('h1').textContent(), 'Вход'); assert.equal(await p.locator('#axAns, .ax-sum').count(), 0);
+  ok('русская версия: «Ересектерге» сразу открывает «Вход», без примера');
 
   assert.deepEqual(errors, [], 'ошибки в консоли: ' + errors.join('\n'));
   ok('нет ошибок в консоли и нарушений CSP');

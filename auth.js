@@ -26,9 +26,7 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
 
   adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',whoNone:'Кто играет?',whoGuest:'Гость',
   homeGroup:'Вход для группы',homeGroupD:'Для занятий в центре',
-  /* входная проверка */
-  gateT:'Раздел для взрослых',gateKid:'Здесь взрослые занимаются своими делами. Вернёмся к игре?',gateLead:'Чтобы продолжить, решите пример:',
-  gateAns:'Ответ',gateGo:'Проверить',gateBack:'Вернуться к игре',gateWrong:'Не совпало. Вот новый пример.',
+  gateBack:'Вернуться к игре',
   /* общее */
   loading:'Загрузка…',back:'Назад',cancel:'Отмена',save:'Сохранить',add:'Добавить',edit:'Изменить',del:'Удалить',open:'Открыть',
   show:'Показать',hide:'Скрыть',copy:'Скопировать',copied:'Скопировано',done:'Готово.',toGame:'К игре',
@@ -112,8 +110,7 @@ kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы к
 
   adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
   homeGroup:'Топқа кіру',homeGroupD:'Орталықтағы сабақ үшін',
-  gateT:'Ересектерге арналған бөлім',gateKid:'Мұнда үлкендер өз ісімен айналысады. Ойынға оралайық?',gateLead:'Жалғастыру үшін мысалды шешіңіз:',
-  gateAns:'Жауап',gateGo:'Тексеру',gateBack:'Ойынға оралу',gateWrong:'Сәйкес келмеді. Міне, жаңа мысал.',
+  gateBack:'Ойынға оралу',
   loading:'Жүктелуде…',back:'Артқа',cancel:'Бас тарту',save:'Сақтау',add:'Қосу',edit:'Өзгерту',del:'Өшіру',open:'Ашу',
   show:'Көрсету',hide:'Жасыру',copy:'Көшіру',copied:'Көшірілді',done:'Дайын.',toGame:'Ойынға',
   email:'Электрондық пошта',password:'Құпия сөз',curPass:'Қазіргі құпия сөз',newPass:'Жаңа құпия сөз',passMin:n=>`Кемінде ${n} таңба`,
@@ -219,7 +216,7 @@ const isNet=e=>e&&(e.code==='NETWORK'||e.status>=500||e.code==='RATE_LIMITED');
 /* ================= состояние ================= */
 const S={
   user:null,userKnown:false,access:null,children:[],groups:[],
-  unlocked:false,screen:'gate',form:{},msg:null,scope:'form',openKids:new Set(),cabReady:false,busy:false,gate:null,
+  screen:'login',form:{},msg:null,scope:'form',openKids:new Set(),cabReady:false,busy:false,
   edit:null,adding:false,gd:null,gdLoading:false,confirm:null,
   child:null,ctx:null,grp:null,gnote:'',seq:0
 };
@@ -392,14 +389,14 @@ function mountHome(el){
   $('#axHomeGroup',el).onclick=()=>openGroupEntry();
 }
 function openAdult(){
-  S.unlocked=false;S.screen='gate';S.msg=null;S.form={};newGate();
+  S.screen='login';S.msg=null;S.form={};   /* без примера на умножение (P4): сразу вход или кабинет */
   app.go('adult');
 }
 function openGroupEntry(){
   S.screen=S.grp?'gpick':'gcode';S.msg=null;S.form={};S.gnote='';
   app.go('group');
 }
-function leaveZone(){S.unlocked=false;S.form={};S.msg=null;S.edit=null;S.adding=false;S.gd=null;closeOv();app.go('home');}
+function leaveZone(){S.form={};S.msg=null;S.edit=null;S.adding=false;S.gd=null;closeOv();app.go('home');}
 
 /* ================= оверлей (свой, не #ov игры) ================= */
 let aov=null;
@@ -483,13 +480,12 @@ const needAdultView=()=>app.view()==='adult'||app.view()==='group';
 function render(root){
   const v=app.view();
   if(v==='group')return renderGroupKid(root);
-  if(!S.unlocked)return renderGate(root);
   if(!S.userKnown){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;
     loadUser().then(()=>{if(app.view()==='adult'){S.screen=S.user?'cab':(S.screen==='register'?'register':'login');rerender();}});return;}
   const sc=S.screen;
   if(S.user&&!S.cabReady){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;return;}
   if(!S.user&&!['login','register'].includes(sc))S.screen='login';
-  if(S.user&&['login','register','gate'].includes(S.screen))S.screen='cab';
+  if(S.user&&['login','register'].includes(S.screen))S.screen='cab';
   switch(S.screen){
     case 'login':return renderLogin(root);
     case 'register':return renderRegister(root);
@@ -507,30 +503,6 @@ function msgHTML(scope){
 }
 const setMsg=(text,err,scope)=>{S.msg=text?{text,err:!!err,scope:scope||S.scope}:null;};
 const val=n=>esc(S.form[n]==null?'':S.form[n]);
-
-/* --- проверка для взрослых: двузначное на однозначное --- */
-function newGate(){
-  const a=12+Math.floor(Math.random()*38),b=3+Math.floor(Math.random()*7);
-  S.gate={a,b};
-}
-function renderGate(root){
-  const T=tx();if(!S.gate)newGate();
-  root.innerHTML=`<div class="sheet paper ax ax-gate"><div class="ax-top"><button type="button" class="btn btn-gold ax-big" data-act="exit">← ${esc(T.gateBack)}</button></div>
-    <h1>${esc(T.gateT)}</h1><p class="lead">${esc(T.gateKid)}</p>
-    <form class="box ax-form" data-form="gate" autocomplete="off" novalidate>
-      <p class="lead" style="margin:0">${esc(T.gateLead)}</p>
-      <p class="ax-sum" aria-live="polite">${S.gate.a} × ${S.gate.b} = ?</p>
-      ${msgHTML('form')}
-      <label class="ax-f"><span>${esc(T.gateAns)}</span><input name="ans" id="axAns" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${val('ans')}"></label>
-      <button type="submit" class="btn btn-red ax-big">${esc(T.gateGo)}</button>
-    </form></div>`;
-}
-function submitGate(){
-  const T=tx(),n=parseInt(String(S.form.ans||'').trim(),10);
-  if(n===S.gate.a*S.gate.b){S.unlocked=true;S.form={};setMsg('');S.screen=S.user?'cab':'login';S.userKnown=S.userKnown;rerender();return;}
-  newGate();S.form={};setMsg(T.gateWrong,true,'form');rerender();
-  const i=$('#axAns');if(i)i.focus();
-}
 
 /* --- поля --- */
 function passField(name,label,id){
@@ -772,7 +744,6 @@ async function loadGroups(){const r=await api('GET','/api/groups');S.groups=r.gr
 function localCheck(f,fields){return fields.every(n=>String(f[n]==null?'':f[n]).trim());}
 
 const FORMS={
-  gate(){submitGate();},
   async linkKey(){
     const key=String(S.form.lkey||'').trim();
     if(!key){setMsg(tx().err.KEY_INVALID,true,'link');return;}
@@ -1001,7 +972,6 @@ function onSubmit(e){
   /* поля читаем напрямую: подсказки браузера и автозаполнение не всегда шлют input */
   fm.querySelectorAll('input[name]').forEach(i=>{if(i.type==='checkbox')S.form[i.name]=i.checked;else if(i.type!=='radio')S.form[i.name]=i.classList.contains('ax-code-in')?i.value.toUpperCase():i.value;});
   setMsg('');
-  if(fm.dataset.form==='gate'){fn();return;}
   run(btn,fn);
 }
 
@@ -1031,7 +1001,7 @@ function init(bridge){
   const h=location.hash;
   if(h==='#adult'||h==='#google-consent'||h==='#google-fail'){
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    S.unlocked=true;S.form={};
+    S.form={};
     if(h==='#adult'){LOCAL.set('tb-acct','1');S.screen='cab';}
     else if(h==='#google-consent'){S.screen='register';setMsg(tx().chkNeed,true,'form');}
     else{S.screen='login';setMsg(tx().accGoogleFail,true,'form');}
@@ -1040,6 +1010,6 @@ function init(bridge){
   if(LOCAL.get('tb-acct')==='1'||S.child)loadUser(); /* гость не дёргает /api при загрузке страницы */
 }
 /* вход в аккаунт из «Мұғалімдерге» (родительская проверка там уже пройдена) */
-function openAccount(){S.unlocked=true;S.form={};setMsg('');S.screen=S.user?'cab':'login';app.go('adult');}
+function openAccount(){S.form={};setMsg('');S.screen=S.user?'cab':'login';app.go('adult');}
 window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
 })();

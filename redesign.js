@@ -738,23 +738,15 @@ function syncSndBtns(){
   const ls=$('langS');if(ls)ls.innerHTML=`<button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}" aria-label="${esc(tr('lang.kk'))}">${esc(tr('lang.kkShort'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}" aria-label="${esc(tr('lang.ru'))}">${esc(tr('lang.ruShort'))}</button>`;
   if(ls)ls.setAttribute('aria-label',tr('lang.switch'));
 }
-/* ================= отзыв: родительская проверка → окно с WhatsApp и почтой. Сайт ничего не сохраняет и не отправляет ================= */
+/* ================= отзыв: окно с WhatsApp и почтой. Сайт ничего не сохраняет и не отправляет =================
+   Родительской проверки (пример на умножение) больше нет (P4): разделы для взрослых открываются сразу, удаление — через «Вы уверены?». */
 const FB_WA='77067037054',FB_MAIL='hello@taiburyl.com';
-/* родительская проверка (пример на умножение). next — что делать после верного ответа; без него открывается окно отзыва */
-function openFeedback(next){
+function openFeedback(){
   if($('fbov'))return;
   const prev=document.activeElement;
-  let a=0,b=0;const newQ=()=>{a=12+Math.floor(Math.random()*38);b=3+Math.floor(Math.random()*7);};newQ();
   const o=document.createElement('div');o.id='fbov';o.className='fbov';
   const close=()=>{document.removeEventListener('keydown',key,true);o.remove();document.documentElement.classList.remove('modal');if(prev&&prev.focus)try{prev.focus({preventScroll:true});}catch(e){}};
   const key=e=>{if(e.key==='Escape'){e.stopPropagation();close();}else if(e.key==='Tab'){const f=[...o.querySelectorAll('a[href],button,input')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}};
-  const gate=wrong=>{o.innerHTML=`<div class="fbc stitch-w" role="dialog" aria-modal="true" aria-labelledby="fbh"><div class="stitch"><h2 id="fbh">${esc(tr('fb.gateTitle'))}</h2>
-    <form id="fbForm" autocomplete="off" novalidate><p class="fb-lead">${esc(tr('fb.gateLead'))}</p><p class="fb-sum" aria-live="polite">${a} × ${b} = ?</p>
-    ${wrong?`<p class="fb-err" role="alert">${esc(tr('fb.gateWrong'))}</p>`:''}
-    <label class="fb-f"><span>${esc(tr('fb.gateAns'))}</span><input id="fbAns" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
-    <div class="fb-row"><button type="button" class="btn" id="fbX">${esc(tr('aria.close'))}</button><button type="submit" class="btn btn-red">${esc(tr('fb.gateGo'))}</button></div></form></div></div>`;
-    $('fbX').onclick=close;$('fbAns').focus();
-    $('fbForm').onsubmit=e=>{e.preventDefault();if(parseInt($('fbAns').value.trim(),10)===a*b){if(next){close();next();}else modal();}else{newQ();gate(true);}};};
   const modal=()=>{
     const wa=`https://wa.me/${FB_WA}?text=${encodeURIComponent(tr('fb.waText')+' ')}`,ml=`mailto:${FB_MAIL}?subject=${encodeURIComponent(tr('fb.mailSubject'))}`;
     o.innerHTML=`<div class="fbc stitch-w" role="dialog" aria-modal="true" aria-labelledby="fbh"><div class="stitch"><h2 id="fbh">${esc(tr('fb.title'))}</h2><p class="fb-lead">${esc(tr('fb.modalLead'))}</p>
@@ -763,7 +755,7 @@ function openFeedback(next){
     $('fbX').onclick=close;$('fbWa').focus();};
   o.addEventListener('click',e=>{if(e.target===o)close();});
   document.addEventListener('keydown',key,true);document.documentElement.classList.add('modal');
-  document.body.appendChild(o);gate(false);
+  document.body.appendChild(o);modal();
 }
 /* ссылка на экране завершения 1-го и 3-го аула: один раз для каждого (localStorage), без всплывающих окон */
 function feedbackLink(i){
@@ -910,6 +902,6 @@ function guardLayout(){
 }
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
-window.TBR={askAdult:openFeedback,aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
+window.TBR={aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};
 })();

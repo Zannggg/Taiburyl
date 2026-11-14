@@ -43,6 +43,7 @@ kz:{
   classAuls:'Сынып режимінде өтілген ауылдар',classNone:'Әзірге жоқ',classBtn:'Сынып режимі',
   delGroup:'Топты өшіру',delFamily:'Отбасын өшіру',
   delAskG:'Топ, балалар және олардың прогресі біржола жойылады.',delAskF:'Отбасы, балалар және олардың прогресі біржола жойылады.',
+  sure:'Сенімдісіз бе?',delSureG:n=>`«${n}» тобы және оның барлық прогресі өшіріледі. Мұны қайтару мүмкін емес.`,delSureF:'Отбасы кабинеті және балалардың прогресі өшіріледі. Мұны қайтару мүмкін емес.',delYes:'Иә, өшіру',
   delKidAsk:n=>`«${n}» баласын өшіру керек пе? Профиль мен прогресс өшіріледі.`,
   cmPick:'Қай ауылдан бастаймыз?',cmStart:'Бастау',cmFull:'Толық экран',cmExit:'Шығу',cmFinish:'Аяқтау',cmBack:'Артқа',cmNext:'Келесі',
   cmStar:'Кім шешті? Жұлдызша беріңіз',cmSkip:'Өткізу',cmCheers:'Жарайсыңдар!',cmProg:n=>`Сынып: ${n}/12 ауыл өтілді`,cmAgain:'Келесі ауыл',cmToCab:'Кабинетке',
@@ -93,6 +94,7 @@ ru:{
   classAuls:'Аулы, пройденные в режиме класса',classNone:'Пока нет',classBtn:'Режим класса',
   delGroup:'Удалить группу',delFamily:'Удалить семью',
   delAskG:'Группа, дети и их прогресс будут удалены насовсем.',delAskF:'Семья, дети и их прогресс будут удалены насовсем.',
+  sure:'Вы уверены?',delSureG:n=>`Группа «${n}» и весь её прогресс будут удалены. Это нельзя отменить.`,delSureF:'Кабинет семьи и прогресс детей будут удалены. Это нельзя отменить.',delYes:'Да, удалить',
   delKidAsk:n=>`Удалить ребёнка «${n}»? Профиль и прогресс будут удалены.`,
   cmPick:'С какого аула начнём?',cmStart:'Начать',cmFull:'Во весь экран',cmExit:'Выйти',cmFinish:'Завершить',cmBack:'Назад',cmNext:'Далее',
   cmStar:'Кто решил? Дайте звёздочку',cmSkip:'Пропустить',cmCheers:'Молодцы!',cmProg:n=>`Класс: пройдено ${n}/12`,cmAgain:'Следующий аул',cmToCab:'В кабинет',
@@ -399,7 +401,7 @@ function onClick(e){
   if(a==='logout'&&S.sid){toAccount();return;}
   if(a==='logout'){confirmDialog(tx().logout,tx().logoutAsk,tx().logout,logout);return;}
   /* пример для взрослого — только перед удалением всей группы или семьи */
-  if(a==='delSpace'){askAdult(()=>confirmDialog(isFamily()?tx().delFamily:tx().delGroup,isFamily()?tx().delAskF:tx().delAskG,tx().del,delSpace,true));return;}
+  if(a==='delSpace'){const T=tx();confirmDialog(T.sure,isFamily()?T.delSureF:T.delSureG(S.cab.space.name||''),T.delYes,delSpace,true);return;}   /* P4: без примера, только «Сенімдісіз бе?» */
   if(a==='editKid'){S.edit=el.dataset.id;S.form={};rerender();return;}
   if(a==='cancelEdit'){S.edit=null;S.form={};rerender();return;}
   if(a==='delKid'){const c=S.cab.children.find(x=>x.id===el.dataset.id);if(c)confirmDialog(tx().del,tx().delKidAsk(c.nickname),tx().del,()=>delKid(c.id),true);return;}
@@ -416,7 +418,6 @@ function onClick(e){
   if(a==='pick'){pickChild(el.dataset.id);return;}
   if(a==='leaveDev'){const d=S.dev,T=tx();confirmDialog(d&&d.type==='family'?T.leaveF:T.leaveG,'',d&&d.type==='family'?T.leaveF:T.leaveG,leaveDevice);return;}
 }
-function askAdult(cb){const ask=window.TBR&&TBR.askAdult;if(ask)ask(cb);else cb();}
 function flash(el,text){const old=el.textContent;el.textContent=text;setTimeout(()=>{if(el.isConnected)el.textContent=old;},1500);}
 function onInput(e){
   const t=e.target;
@@ -915,14 +916,12 @@ function exitClass(){
 /* ================= вход в раздел и запуск ================= */
 function open(kind){
   if(kind==='join'){S.screen=S.dev?'who':'join';S.msg=null;S.form={};app.go('space');if(S.dev)refreshDevice();return;}
-  const ask=window.TBR&&TBR.askAdult;
-  const go2=()=>{
+  {   /* без примера для взрослых (P4): кабинет открывается сразу */
     S.kind=kind;S.sid=null;S.cab=null;S.cabErr='';S.msg=null;S.form={};
     const m=meta();
     S.screen=getKey()&&m&&kindOfType(m.type)===kind?'cab':'choose';
     app.go('space');
-  };
-  if(ask)ask(go2);else go2();
+  }
 }
 let booting=false;
 function wantsWho(){const d=jget(LOCAL,DEV_K,null);return devValid(d)&&!SESS.get(DEV_CH);}
