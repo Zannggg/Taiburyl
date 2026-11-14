@@ -49,7 +49,7 @@ kz:{
     tTest:'Талдау',tTestSub:'Деңгейіңді біл',tPz:'Есептер',tPzSub:(n,s,t)=>`${n} тақырып · ${s} / ${t}`,tOp:'Дебюттер',tOpSub:o=>`${o.n} дебют · ${o.learned} үйренілді`,tPlay:'Ойын',tPlaySub:'Компьютермен ойна',soon:'Жақында',
     rec:'Ұсынылады',recWeak:p=>`Дәлдік ${p}%`,recNew:'Әлі шешілмеген',start:'Бастау',prog:'Тақырыптар бойынша',progRow:(s,p)=>`${s} шешілді · ${p}%`,progAll:'Барлық тақырыптар',
     progHint:'Дәлдік — қатесіз және көмексіз шешілген есептердің үлесі',newT:'Деңгейіңді біл',newText:'Қысқа тест сенің деңгейіңді анықтап, қай тақырыптан бастау керегін көрсетеді.',
-    newMeta:'12 есеп · 10 минут',newBtn:'Тестті бастау',newOr:'немесе бірден есептерге көш'}
+    newMeta:'12 есеп · 10 минут',lastTest:d=>`Соңғы тест: ${d}`,newBtn:'Тестті бастау',newOr:'немесе бірден есептерге көш'}
 },
 ru:{
   title:'Тренажёр задач',
@@ -82,7 +82,7 @@ ru:{
     tTest:'Анализ',tTestSub:'Узнай свой уровень',tPz:'Задачи',tPzSub:(n,s,t)=>`${n} тем · ${s} / ${t}`,tOp:'Дебюты',tOpSub:o=>`${o.n} дебютов · ${o.learned} выучено`,tPlay:'Игра',tPlaySub:'Сыграй с компьютером',soon:'Скоро',
     rec:'Рекомендовано тебе',recWeak:p=>`Точность ${p}%`,recNew:'Ещё не решал',start:'Начать',prog:'По темам',progRow:(s,p)=>`решено ${s} · ${p}%`,progAll:'Все темы',
     progHint:'Точность — доля задач, решённых без ошибок и подсказок',newT:'Узнай свой уровень',newText:'Короткий тест определит твой уровень и подскажет, с каких тем начать.',
-    newMeta:'12 задач · 10 минут',newBtn:'Начать тест',newOr:'или сразу перейди к задачам'}
+    newMeta:'12 задач · 10 минут',lastTest:d=>`Последний тест: ${d}`,newBtn:'Начать тест',newOr:'или сразу перейди к задачам'}
 }};
 
 let A=null;                         /* мост из app.js */
@@ -148,6 +148,7 @@ function themeStat(th){
   [1,2,3].forEach(l=>{const k=th+'-'+l,d=done[k]||{};Object.keys(d).forEach(id=>{n++;if(d[id]>=3)c++;});m+=totalIn(k);});
   return {th,n,c,m,acc:n?Math.round(c*100/n):0};
 }
+const fmtD=t=>{const d=new Date(t*1000);return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;};
 const firstLevel=th=>{for(const l of [1,2,3]){const k=th+'-'+l;if(!index||solvedIn(k)<totalIn(k))return k;}return th+'-1';};
 /* 3 набора: сначала слабые темы (решено ≥3, точность <70 %), потом ещё не начатые */
 function recommend(stats){
@@ -160,7 +161,8 @@ function renderHome(){
   loadIndex();
   const stats=THEMES.map(themeStat),tot=stats.reduce((a,s)=>({n:a.n+s.n,c:a.c+s.c,m:a.m+s.m}),{n:0,c:0,m:0});
   const accAll=tot.n?Math.round(tot.c*100/tot.n):null,streak=A.streak?A.streak():0,who=extra&&extra.who?extra.who():'';
-  const fresh=!tot.n,locked=A.trackLocked&&A.trackLocked();
+  const lastT=window.TBAssess?TBAssess.last():null;
+  const fresh=!tot.n&&!lastT,locked=A.trackLocked&&A.trackLocked();
   const stat=(lbl,val,sub,cls)=>`<div class="pz-stat${cls?' '+cls:''}"><span class="pz-sl">${esc(lbl)}</span><b class="pz-sv">${esc(val)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
   const tile=(id,ico,t,sub,soon)=>`<button type="button" class="pz-tile" data-tile="${id}"${soon?' aria-disabled="true"':''}>${ICON[ico]}<b>${esc(t)}</b><small>${esc(sub)}</small>${soon?`<span class="pz-soon">${esc(D.soon)}</span>`:''}</button>`;
   const recs=recommend(stats);
@@ -169,12 +171,12 @@ function renderHome(){
      <span class="pz-bar" aria-hidden="true"><i style="width:${s.m?Math.max(2,Math.round(s.n*100/s.m)):0}%"></i></span><span class="pz-prv">${esc(D.progRow(s.n,s.acc))}</span></button></li>`;
   root.innerHTML=`<div class="pz-page pz-dash">
     <div class="pz-hello"><h1>${esc(D.hello(who))}</h1><p>${esc(D.sub)}</p></div>
-    <div class="pz-stats">${stat(D.level,'—',D.levelNone,'pz-lvl')}${stat(D.solvedAll,String(tot.n),index?`/ ${tot.m}`:'')}${stat(D.acc,accAll==null?'—':accAll+'%','')}${stat(D.streak,D.days(streak),'',streak?'pz-fire':'')}</div>
+    <div class="pz-stats">${lastT?stat(D.level,'≈'+lastT.r,D.lastTest(fmtD(lastT.t))):stat(D.level,'—',D.levelNone,'pz-lvl')}${stat(D.solvedAll,String(tot.n),index?`/ ${tot.m}`:'')}${stat(D.acc,accAll==null?'—':accAll+'%','')}${stat(D.streak,D.days(streak),'',streak?'pz-fire':'')}</div>
     ${extra&&extra.homeTop?`<div class="pz-hw">${extra.homeTop()}</div>`:''}
     ${indexErr?`<div class="msg pt-err">${esc(T.loadErr)} <button type="button" class="btn btn-sm" id="ptRetry">${esc(T.retry)}</button></div>`:''}
-    <div class="pz-tiles">${tile('test','test',D.tTest,D.tTestSub,true)}${tile('puzzles','puzzles',D.tPz,D.tPzSub(THEMES.length,tot.n,tot.m||'…'))}${tile('openings','openings',D.tOp,D.tOpSub(window.TBOpenings?TBOpenings.stats():{n:12,learned:0}))}${locked?'':tile('play','play',D.tPlay,D.tPlaySub)}</div>
+    <div class="pz-tiles">${tile('test','test',D.tTest,lastT?D.lastTest(fmtD(lastT.t)):D.tTestSub)}${tile('puzzles','puzzles',D.tPz,D.tPzSub(THEMES.length,tot.n,tot.m||'…'))}${tile('openings','openings',D.tOp,D.tOpSub(window.TBOpenings?TBOpenings.stats():{n:12,learned:0}))}${locked?'':tile('play','play',D.tPlay,D.tPlaySub)}</div>
     ${fresh?`<section class="pz-card pz-new"><div><h2>${esc(D.newT)}</h2><p>${esc(D.newText)}</p><small>${esc(D.newMeta)}</small></div>
-       <div class="pz-newb"><button type="button" class="pz-btn" data-tile="test" aria-disabled="true">${esc(D.newBtn)} · ${esc(D.soon)}</button><button type="button" class="pz-lnk" data-tile="puzzles">${esc(D.newOr)} →</button></div></section>`
+       <div class="pz-newb"><button type="button" class="pz-btn" data-tile="test">${esc(D.newBtn)}</button><button type="button" class="pz-lnk" data-tile="puzzles">${esc(D.newOr)} →</button></div></section>`
     :`<div class="pz-cols"><section class="pz-card pz-rec"><h2>${esc(D.rec)}</h2><div class="pz-recs">${recs.map(r=>`<div class="pz-ri"><b>${esc(T.th[r.s.th])}</b><span class="pz-rl">${esc(T.level(parseKey(r.key).level))}</span>
          <small>${esc(r.s.n?D.recWeak(r.s.acc):D.recNew)}</small><button type="button" class="pz-btn pz-btn-s" data-set="${r.key}">${esc(D.start)}</button></div>`).join('')}</div></section>
       <section class="pz-card pz-prog"><h2>${esc(D.prog)}</h2><ul>${started.slice(0,6).map(bar).join('')}</ul><p class="pz-note">${esc(D.progHint)}</p>
@@ -183,7 +185,7 @@ function renderHome(){
   root.querySelector('.pz-dash').onclick=e=>{
     if(e.target.closest('#ptRetry')){loadIndex();return;}
     const t=e.target.closest('[data-tile]');
-    if(t){if(t.getAttribute('aria-disabled')==='true')return;const k=t.dataset.tile;if(k==='puzzles')showThemes();else if(k==='play')A.go('play');else if(k==='openings'&&window.TBOpenings)TBOpenings.open();return;}
+    if(t){if(t.getAttribute('aria-disabled')==='true')return;const k=t.dataset.tile;if(k==='puzzles')showThemes();else if(k==='play')A.go('play');else if(k==='openings'&&window.TBOpenings)TBOpenings.open();else if(k==='test'&&window.TBAssess)TBAssess.open();return;}
     const b=e.target.closest('[data-set]');if(b){openSet(b.dataset.set);return;}
     if(extra&&extra.wire)extra.wire(e);
   };
@@ -284,7 +286,7 @@ const allSolved=()=>S.list.every(p=>isSolved(p[0]));
 
 /* итог задачи для надстройки (кабинет учителя): при решении и когда ребёнок уходит с нерешённой задачи, где были ошибки или подсказки */
 function report(solvedNow){
-  const s=S;if(!s||!s.g||s.reported||!extra||!extra.onResult)return;
+  const s=S;if(!s||!s.g||s.reported||!extra||!extra.onResult||(s.opt&&s.opt.list))return;   /* задачи дебюта и теста — не в итоги заданий */
   if(!solvedNow&&!(s.errors||s.hintsUsed))return;
   s.reported=true;
   try{extra.onResult({key:s.key,theme:s.theme,level:s.level,id:s.list[s.i][0],solved:!!solvedNow,errors:s.errors,hints:s.hintsUsed});}catch(e){}
@@ -487,7 +489,7 @@ window.TBTrainer={init,render,records,guestRecords,addRecord,open:openSet,home()
   /* свои экраны трека (дебюты, тест) рисуются в #app, пока view = ptrain */
   show(name,fn){S=null;screen=name;custom[name]=fn;A.go('ptrain');},
   replaceTest(list,opt){A.sfCancel();S=null;screen='solve';openSet('test',Object.assign({},opt,{list}));},
-  bridge:()=>A,
+  bridge:()=>A,extra:()=>extra,
   themes:()=>THEMES.slice(),sections:()=>SECTIONS.map(s=>[s[0],s[1].slice()]),themeName:th=>tx().th[th]||th,levelName:n=>tx().level(n),text:k=>tx()[k],
   loadSet,parseKey,solvedIn,solvedIds:key=>Object.assign({},done[key]||{}),goto(i){if(S&&S.list&&S.list[i])start(i);},
   debug:()=>S?{key:S.key,i:S.i,id:S.list&&S.list[S.i]&&S.list[S.i][0],phase:S.phase,idx:S.idx,moves:S.moves,me:S.me,flip:S.flip,fen:S.g&&S.g.fen(),hint:S.hint,errors:S.errors,hintsUsed:S.hintsUsed,n:S.list?S.list.length:0}:null};

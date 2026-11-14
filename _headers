@@ -18,6 +18,8 @@
   Cache-Control: no-cache
 /openings.js
   Cache-Control: no-cache
+/assess.js
+  Cache-Control: no-cache
 /space.js
   Cache-Control: no-cache
 /puzzles/*

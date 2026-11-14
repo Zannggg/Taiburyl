@@ -386,7 +386,7 @@ test('экспорт: все таблицы, данные на месте, де�
   const dump = JSON.parse(readFileSync(file, 'utf8'));
   assert.equal(dump.format, 'taiburyl-export');
   assert.deepEqual(Object.keys(dump.tables).sort(),
-    ['access_codes', 'children', 'class_aul', 'class_stars', 'group_tokens', 'groups', 'homework', 'progress', 'puzzle_attempts', 'rate_limits', 'sessions', 'users']);
+    ['access_codes', 'assessments', 'children', 'class_aul', 'class_stars', 'group_tokens', 'groups', 'homework', 'progress', 'puzzle_attempts', 'rate_limits', 'sessions', 'users']);
   const u = dump.tables.users.find((x) => x.email === email);
   assert.match(u.password_hash, /^pbkdf2-sha256\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
   assert.deepEqual(Object.keys(dump.tables.children[0]).sort(), ['avatar', 'created_at', 'group_id', 'id', 'last_place', 'last_seen_at', 'nickname', 'owner_id']);

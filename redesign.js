@@ -772,8 +772,9 @@ function feedbackLink(i){
    Выбор хранится в tb-pzth: auto (как на устройстве, по умолчанию) | dark | light. */
 const pzTheme=()=>{const v=lget('tb-pzth');return v==='dark'||v==='light'?v:'auto';};
 const sysDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+let pzForce=false;   /* space.js: открыт кабинет группы «играющих» — взрослый стиль на любом треке устройства */
 function applyPz(v){
-  const h=document.documentElement,on=X.track()==='puzzles'&&(v||X.view())!=='intro';
+  const vv=v||X.view(),h=document.documentElement,on=(X.track()==='puzzles'&&vv!=='intro')||(pzForce&&vv==='space');
   h.classList.toggle('trk-pz',on);
   if(on){const t=pzTheme();h.dataset.pz=t==='auto'?(sysDark()?'dark':'light'):t;}else delete h.dataset.pz;
 }
@@ -906,6 +907,6 @@ function guardLayout(){
 }
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
-window.TBR={aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
+window.TBR={pzCab(on){pzForce=!!on;applyPz();},aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};
 })();

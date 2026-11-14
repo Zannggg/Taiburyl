@@ -3,7 +3,7 @@
 // Диалект: обычный SQL; специфика D1 ограничена API prepare/bind/batch (см. docs/MIGRATION.md).
 import { newId } from './crypto.js';
 
-export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts'];
+export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments'];
 
 // Группы и семьи без активности столько секунд удаляются автоматически (60 дней).
 export const SPACE_TTL = 60 * 86400;
@@ -40,6 +40,7 @@ export function createDb(d1) {
         q('UPDATE groups SET teacher_id = NULL WHERE teacher_id = ? AND key_hash IS NOT NULL', userId),
         q('DELETE FROM progress WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
         q('DELETE FROM puzzle_attempts WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
+        q('DELETE FROM assessments WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
         q('DELETE FROM homework WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('DELETE FROM group_tokens WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('UPDATE children SET group_id = NULL WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
@@ -115,7 +116,7 @@ export function createDb(d1) {
       run('UPDATE children SET nickname = ?, avatar = ?, group_id = ? WHERE id = ?', nickname, avatar, groupId, id),
     async deleteChild(id) {
       await d1.batch([q('DELETE FROM progress WHERE child_id = ?', id), q('DELETE FROM puzzle_attempts WHERE child_id = ?', id),
-        q('DELETE FROM children WHERE id = ?', id)]);
+        q('DELETE FROM assessments WHERE child_id = ?', id), q('DELETE FROM children WHERE id = ?', id)]);
     },
 
     // ---------- progress ----------
@@ -200,6 +201,7 @@ export function createDb(d1) {
       await d1.batch([
         q('DELETE FROM progress WHERE child_id IN (SELECT id FROM children WHERE group_id = ?)', id),
         q('DELETE FROM puzzle_attempts WHERE child_id IN (SELECT id FROM children WHERE group_id = ?)', id),
+        q('DELETE FROM assessments WHERE child_id IN (SELECT id FROM children WHERE group_id = ?)', id),
         q('DELETE FROM homework WHERE group_id = ?', id),
         q('DELETE FROM class_stars WHERE group_id = ?', id),
         q('DELETE FROM class_aul WHERE group_id = ?', id),
@@ -260,6 +262,20 @@ export function createDb(d1) {
            solved = MAX(puzzle_attempts.solved, excluded.solved)`,
         childId, a.puzzle_id, a.theme, a.level, a.solved, a.errors, a.hints, now);
     },
+    // Отчёты теста «Талдау»: храним 20 последних на ребёнка
+    async addAssessment(childId, a, now) {
+      await d1.batch([
+        q('INSERT INTO assessments (child_id, rating, solved, total, themes, created_at) VALUES (?, ?, ?, ?, ?, ?)', childId, a.rating, a.solved, a.total, a.themes, now),
+        q('DELETE FROM assessments WHERE child_id = ? AND id NOT IN (SELECT id FROM assessments WHERE child_id = ? ORDER BY created_at DESC, id DESC LIMIT 20)', childId, childId),
+      ]);
+    },
+    listAssessments: (groupId) => all(
+      `SELECT a.child_id, a.rating, a.solved, a.total, a.themes, a.created_at FROM assessments a JOIN children c ON c.id = a.child_id
+       WHERE c.group_id = ? ORDER BY a.child_id, a.created_at DESC, a.id DESC`, groupId),
+    // точность по темам для каждого ребёнка группы (для «двух самых слабых тем»)
+    childThemeStats: (groupId) => all(
+      `SELECT a.child_id, a.theme, COUNT(*) AS n, SUM(CASE WHEN a.solved = 1 AND a.errors = 0 THEN 1 ELSE 0 END) AS clean
+       FROM puzzle_attempts a JOIN children c ON c.id = a.child_id WHERE c.group_id = ? GROUP BY a.child_id, a.theme`, groupId),
     countAttempts: async (childId) => (await one('SELECT COUNT(*) AS n FROM puzzle_attempts WHERE child_id = ?', childId)).n,
 
     // ---------- group tokens ----------

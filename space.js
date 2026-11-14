@@ -38,7 +38,9 @@ kz:{
   hwTitle:'Тапсырма',hwNew:'Тапсырма беру',hwTheme:'Тақырып',hwLevel:'Деңгей',hwCount:'Есеп саны',hwDue:'Мерзімі',hwGive:'Беру',hwDueTo:d=>`${d} дейін`,
   hwCard:(th,n)=>`${th}, ${n}-деңгей`,hwContinue:'Жалғастыру',hwKidDone:'Тапсырма орындалды!',hwLate:'Мерзімі өтті',hwNone:'Әзірге тапсырма жоқ',
   hwActive:'Ағымдағы тапсырмалар',hwPast:'Өткен тапсырмалар',hwDel:'Тапсырманы өшіру',hwDelAsk:'Тапсырма мен оның нәтижелері өшіріледі',
-  hwColSolved:'Шешілді',hwColErrors:'Қате',hwColHints:'Көмек',hwNotStarted:'Әлі бастаған жоқ',hwWeak:'Әлсіз тақырыптар',hwAcc:p=>`Дәлдік: ${p}%`,hwWeakNone:'Дерек әзірге аз',
+  hwColSolved:'Шешілді',hwColErrors:'Қате',hwColHints:'Көмек',hwNotStarted:'Әлі бастаған жоқ',hwWeak:'Әлсіз тақырыптар',tsCol:'Деңгей',tsNone:'Тест өтпеген',tsLast:d=>`Соңғы тест: ${d}`,tsWeak:t=>`Әлсіз: ${t}`,tsHist:'Тесттер тарихы',
+  tsRow:(d,n)=>`${d} · деңгей ${n}`,weakHw:'Топтың әлсіз тақырыптары бойынша тапсырма беру',weakHwAsk:(t,n,d)=>`Топтың әлсіз тақырыптары: ${t}. Әр тақырыптан ${n} есеп, мерзімі ${d}. Береміз бе?`,
+  weakHwDone:'Тапсырма берілді',weakHwNone:'Әлсіз тақырыпты анықтау үшін балалар тест өтуі керек',hwAcc:p=>`Дәлдік: ${p}%`,hwWeakNone:'Дерек әзірге аз',
   cmPickTheme:'Қай тақырыптан бастаймыз?',
   classAuls:'Сынып режимінде өтілген ауылдар',classNone:'Әзірге жоқ',classBtn:'Сынып режимі',
   delGroup:'Топты өшіру',delFamily:'Отбасын өшіру',
@@ -89,7 +91,9 @@ ru:{
   hwTitle:'Задание',hwNew:'Задать задание',hwTheme:'Тема',hwLevel:'Уровень',hwCount:'Количество задач',hwDue:'Срок',hwGive:'Задать',hwDueTo:d=>`до ${d}`,
   hwCard:(th,n)=>`${th}, уровень ${n}`,hwContinue:'Продолжить',hwKidDone:'Задание выполнено!',hwLate:'Срок прошёл',hwNone:'Заданий пока нет',
   hwActive:'Текущие задания',hwPast:'Прошлые задания',hwDel:'Удалить задание',hwDelAsk:'Задание и его результаты будут удалены',
-  hwColSolved:'Решено',hwColErrors:'Ошибки',hwColHints:'Подсказки',hwNotStarted:'Ещё не начато',hwWeak:'Слабые темы',hwAcc:p=>`Точность: ${p}%`,hwWeakNone:'Данных пока мало',
+  hwColSolved:'Решено',hwColErrors:'Ошибки',hwColHints:'Подсказки',hwNotStarted:'Ещё не начато',hwWeak:'Слабые темы',tsCol:'Уровень',tsNone:'Тест не проходил',tsLast:d=>`Последний тест: ${d}`,tsWeak:t=>`Слабые: ${t}`,tsHist:'История тестов',
+  tsRow:(d,n)=>`${d} · уровень ${n}`,weakHw:'Задать домашку по слабым темам группы',weakHwAsk:(t,n,d)=>`Слабые темы группы: ${t}. По ${n} задач на тему, срок ${d}. Задать?`,
+  weakHwDone:'Домашка задана',weakHwNone:'Чтобы найти слабые темы, детям нужно пройти тест',hwAcc:p=>`Точность: ${p}%`,hwWeakNone:'Данных пока мало',
   cmPickTheme:'С какой темы начнём?',
   classAuls:'Аулы, пройденные в режиме класса',classNone:'Пока нет',classBtn:'Режим класса',
   delGroup:'Удалить группу',delFamily:'Удалить семью',
@@ -186,6 +190,7 @@ function render(){
   else if(scr==='classpick')h=classPickHTML();
   else h=`<p class="lead">${esc(T.loading)}</p>`;
   root.innerHTML=`<div class="sheet paper sp" data-sp="${esc(scr)}">${h}</div>`;
+  if(window.TBR&&TBR.pzCab)TBR.pzCab(scr==='cab'&&S.cab&&S.cab.space&&S.cab.space.type==='group'&&S.cab.space.track==='puzzles');
   if(scr==='cab'&&!S.cab)loadCab();
   if(scr==='keysave'||scr==='create'||scr==='bykey'||scr==='join'){const f=$('input[data-autofocus]',root);if(f&&!S.msg)setTimeout(()=>{try{f.focus({preventScroll:true});}catch(e){}},50);}
 }
@@ -262,12 +267,13 @@ async function loadCab(){
 }
 function kidRow(c,fam,open){
   const T=tx();
-  const stats=[T.auls(c.auls_done)];
-  if(!fam)stats.push(T.stars(c.stars));
+  const pz=!fam&&S.cab&&S.cab.space&&S.cab.space.track==='puzzles';
+  const stats=pz?[]:[T.auls(c.auls_done)];
+  if(!fam)stats.push(T.stars(c.stars));   /* звёзды режима класса есть и у «играющих» */
   stats.push(c.last_seen_at?T.last(fmtDate(c.last_seen_at)):T.never);
   const editing=S.edit===c.id;
   return `<li class="sp-kid" data-kid="${esc(c.id)}">
-    <div class="sp-kidrow">${avatarHTML(c.avatar)}<div class="sp-kidtx"><b>${esc(c.nickname)}</b><span>${esc(stats.join(' · '))}</span></div>
+    <div class="sp-kidrow">${avatarHTML(c.avatar)}<div class="sp-kidtx"><b>${esc(c.nickname)}</b><span>${esc(stats.join(' · '))}</span>${pz?kidTest(c):''}</div>
      <div class="sp-kidbtns"><button type="button" class="btn btn-sm" data-act="editKid" data-id="${esc(c.id)}">${esc(T.rename1)}</button>
      <button type="button" class="btn btn-sm" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></div>
     ${editing?`<form class="sp-edit" data-form="editKid" data-id="${esc(c.id)}" autocomplete="off" novalidate>
@@ -275,6 +281,44 @@ function kidRow(c,fam,open){
       ${avatarPicker(S.form.eavatar||c.avatar,'eavatar')}
       <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn" data-act="cancelEdit">${esc(T.cancel)}</button></div></form>`:''}
   </li>`;
+}
+/* группа «играющих»: уровень из теста, две самые слабые темы, история тестов */
+const levelOfR=r=>r<1000?1:r<1400?2:3;
+function kidTests(id){return (S.cab.assessments||[]).filter(a=>a.child_id===id);}
+function kidAcc(id){const m={};(S.cab.child_themes||[]).forEach(r=>{if(r.child_id===id)m[r.theme]=r.n?r.clean/r.n:1;});return m;}
+function kidWeak(id){
+  const t=kidTests(id)[0],acc=kidAcc(id);
+  const fromTest=t?Object.keys(t.themes).filter(k=>t.themes[k]===0).sort((a,b)=>(acc[a]==null?.5:acc[a])-(acc[b]==null?.5:acc[b])):[];
+  const fromPractice=Object.keys(acc).filter(k=>acc[k]<.7&&!fromTest.includes(k)).sort((a,b)=>acc[a]-acc[b]);
+  return fromTest.concat(fromPractice).slice(0,2);
+}
+function kidTest(c){
+  const T=tx(),ts=kidTests(c.id),t=ts[0],weak=kidWeak(c.id),nm=k=>TR()?TR().themeName(k):k;
+  const d=t&&ts[1]?t.rating-ts[1].rating:null;
+  return `<span class="sp-ts" data-ts="${t?t.rating:''}"><b class="sp-tsl">${esc(T.tsCol)}: ${t?`≈${t.rating}${d!=null?` (${d>0?'+':''}${d})`:''}`:esc(T.tsNone)}</b>${t?` · ${esc(T.tsLast(fmtDate(t.created_at)))}`:''}</span>
+    ${weak.length?`<span class="sp-tsw">${esc(T.tsWeak(weak.map(nm).join(', ')))}</span>`:''}
+    ${ts.length>1?`<details class="sp-tsh"><summary>${esc(T.tsHist)}</summary><ul>${ts.map(x=>`<li>${esc(T.tsRow(fmtDate(x.created_at),x.rating))}</li>`).join('')}</ul></details>`:''}`;
+}
+/* слабые темы группы: чаще всего встречаются среди двух слабых тем детей, при равенстве — ниже точность группы */
+function groupWeak(){
+  const cnt={},acc={};(S.cab.themes||[]).forEach(r=>{acc[r.theme]=r.n?r.clean/r.n:1;});
+  S.cab.children.forEach(k=>kidWeak(k.id).forEach(t=>{cnt[t]=(cnt[t]||0)+1;}));
+  return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||(acc[a]==null?1:acc[a])-(acc[b]==null?1:acc[b])).slice(0,2);
+}
+function groupLevel(){const rs=S.cab.children.map(k=>kidTests(k.id)[0]).filter(Boolean).map(t=>t.rating).sort((a,b)=>a-b);return rs.length?levelOfR(rs[Math.floor(rs.length/2)]):1;}
+function weakHw(){
+  const T=tx(),ths=groupWeak();
+  if(!ths.length){setMsg(T.weakHwNone,true);rerender();return;}
+  const lv=groupLevel(),n=5,due=new Date(Date.now()+7*86400000);due.setHours(23,59,59,0);
+  confirmDialog(T.weakHw,T.weakHwAsk(ths.map(t=>TR().themeName(t)).join(', '),n,fmtDate(Math.floor(due.getTime()/1000))),T.hwGive,()=>run(async()=>{
+    for(const theme of ths){
+      const list=await TR().loadSet(theme+'-'+lv);
+      const used=new Set();(S.cab.homework||[]).forEach(h=>{if(h.theme===theme&&h.level===lv)h.puzzle_ids.forEach(x=>used.add(x));});
+      const fresh=list.filter(p=>!used.has(p[0])),pool=fresh.length>=n?fresh:fresh.concat(list.filter(p=>used.has(p[0])));
+      await api('POST','/api/space/homework',{theme,level:lv,puzzle_ids:pool.slice(0,n).map(p=>p[0]),due_at:Math.floor(due.getTime()/1000)},cred());
+    }
+    await reloadCab();setMsg(T.weakHwDone,false);
+  }));
 }
 function avatarPicker(sel,name){
   return `<div class="ax-avs" role="radiogroup" aria-label="${esc(tx().avatar)}">${AVATARS.map(a=>`<button type="button" role="radio" aria-checked="${a===sel}" class="ax-avb ${a===sel?'on':''}" data-act="av" data-name="${name}" data-av="${a}" aria-label="${esc(avatarName(a))}">${avatarHTML(a)}<small>${esc(avatarName(a))}</small></button>`).join('')}</div>`;
@@ -340,7 +384,7 @@ function hwHTML(){
       <label class="sp-f"><span>${esc(T.hwDue)}</span><input type="date" name="hwDue" value="${esc(due)}" min="${isoDay(new Date())}"></label>
       <div class="row"><button type="submit" class="btn btn-red" ${S.busy?'disabled':''}>${esc(T.hwGive)}</button><button type="button" class="btn" data-act="hwCancel">${esc(T.cancel)}</button></div></form>`;
   }
-  return `<div class="box sp-hwbox"><div class="sp-hwtop"><h3>${esc(T.hwTitle)}</h3>${open?'':`<button type="button" class="btn btn-red" data-act="hwNew">${esc(T.hwNew)}</button>`}</div>${form}
+  return `<div class="box sp-hwbox"><div class="sp-hwtop"><h3>${esc(T.hwTitle)}</h3>${open?'':`<div class="row"><button type="button" class="btn btn-red" data-act="weakHw">${esc(T.weakHw)}</button><button type="button" class="btn" data-act="hwNew">${esc(T.hwNew)}</button></div>`}</div>${form}
     ${act.length?`<h4>${esc(T.hwActive)}</h4><ul class="sp-hws-l">${act.map(item).join('')}</ul>`:open?'':`<p class="note">${esc(T.hwNone)}</p>`}
     ${past.length?`<h4>${esc(T.hwPast)}</h4><ul class="sp-hws-l">${past.map(item).join('')}</ul>`:''}
     <h4>${esc(T.hwWeak)}</h4>${th.length?`<ul class="sp-weak">${th.map(r=>`<li data-theme="${esc(r.theme)}"><b>${esc(TR()?TR().themeName(r.theme):r.theme)}</b> <span>${esc(T.hwAcc(r.p))}</span></li>`).join('')}</ul>`:`<p class="note">${esc(T.hwWeakNone)}</p>`}</div>`;
@@ -412,6 +456,7 @@ function onClick(e){
   if(a==='hwNew'){S.hwForm=true;S.form={};S.msg=null;rerender();return;}
   if(a==='hwCancel'){S.hwForm=false;S.form={};S.msg=null;rerender();return;}
   if(a==='hwLv'||a==='hwCnt'){S.form[a==='hwLv'?'hwLevel':'hwCount']=+el.dataset.v;el.parentNode.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-checked',b===el));return;}
+  if(a==='weakHw'){weakHw();return;}
   if(a==='hwDel'){const id=el.dataset.id;confirmDialog(tx().hwDel,tx().hwDelAsk,tx().del,()=>run(async()=>{await api('DELETE','/api/space/homework/'+encodeURIComponent(id),undefined,cred());await reloadCab();}),true);return;}
   if(a==='classStart'){S.screen='classpick';S.msg=null;app.go('space');return;}
   if(a==='classGo'){beginClass(+el.dataset.i);return;}
@@ -660,6 +705,21 @@ function queueAttempt(r){
   LOCAL.set(k,JSON.stringify(q.slice(-500)));
   flushAttempts();
 }
+/* отчёт теста «Талдау» — тренеру; без сети ждёт в очереди tb-asq:<ребёнок> */
+let asqBusy=false;
+function queueAssessment(r){
+  if(!S.ctx||!S.dev)return;
+  const k='tb-asq:'+S.ctx.child.id,q=jget(LOCAL,k,[]);q.push({rating:r.rating,solved:r.solved,total:r.total,themes:r.themes});
+  LOCAL.set(k,JSON.stringify(q.slice(-10)));flushAssessments();
+}
+async function flushAssessments(){
+  if(asqBusy||!S.ctx||!S.dev)return;
+  const id=S.ctx.child.id,k='tb-asq:'+id;asqBusy=true;
+  try{for(;;){const q=jget(LOCAL,k,[]);if(!q.length)break;
+    try{await api('POST','/api/group/assessment',{child_id:id,...q[0]},{token:S.dev.token});}catch(e){if(isNet(e)||e.code==='GROUP_TOKEN_INVALID')break;}
+    const rest=jget(LOCAL,k,[]).slice(1);if(rest.length)LOCAL.set(k,JSON.stringify(rest));else LOCAL.del(k);}}
+  finally{asqBusy=false;}
+}
 async function flushAttempts(){
   if(attBusy||!S.ctx||!S.dev)return;
   const id=S.ctx.child.id,k='tb-att:'+id;
@@ -694,9 +754,10 @@ const HW_EXTRA={
     window.TBTrainer.open(h.theme+'-'+h.level,{ids:h.puzzle_ids,tag:tx().hwTitle,doneText:tx().hwKidDone});
   },
   onResult(r){queueAttempt(r);},
+  onAssessment(r){queueAssessment(r);},
   who(){return S.child?S.child.nickname:'';}
 };
-window.addEventListener('online',()=>{if(S.ctx){S.ctx.retry=0;flush(S.ctx);}flushAttempts();});
+window.addEventListener('online',()=>{if(S.ctx){S.ctx.retry=0;flush(S.ctx);}flushAttempts();flushAssessments();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.ctx)flush(S.ctx);});
 
 async function pickChild(id){

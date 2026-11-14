@@ -80,3 +80,19 @@ test('миграция 0005 (аккаунты: имя и Google) на данны
   assert.ok(!/--/.test(readFileSync(join(ROOT, 'migrations/console/0005_accounts.sql'), 'utf8')));
   rmSync(STATE2, { recursive: true, force: true });
 });
+
+test('миграция 0006 (отчёты теста) на данных 0001–0005: дети на месте, CHECK работает; копия для консоли та же', () => {
+  for (const f of ['migrations/0006_assessments.sql', 'migrations/console/0006_assessments.sql']) {
+    rmSync(STATE2, { recursive: true, force: true });
+    for (const m of ['0001_init', '0002_support', '0003_spaces', '0004_homework', '0005_accounts']) file(`migrations/${m}.sql`);
+    run(['--command', `INSERT INTO groups (id,type,key_hash,name,join_code,created_at,last_active_at,track) VALUES ('g1','group','kh1','Клуб','QQQQQQ',1,1,'puzzles')`]);
+    run(['--command', `INSERT INTO children (id,nickname,avatar,group_id,created_at) VALUES ('c1','Алихан','at','g1',1)`]);
+    file(f);
+    assert.deepEqual(q(`SELECT COUNT(*) AS n FROM children`), [{ n: 1 }]);
+    run(['--command', `INSERT INTO assessments (child_id,rating,solved,total,themes,created_at) VALUES ('c1',1240,8,12,'{"fork":1}',1)`]);
+    assert.throws(() => run(['--command', `INSERT INTO assessments (child_id,rating,solved,total,themes,created_at) VALUES ('c1',50,8,12,'{}',1)`]), 'рейтинг вне 100–3000');
+    assert.deepEqual(q(`SELECT rating, solved, total FROM assessments`), [{ rating: 1240, solved: 8, total: 12 }]);
+  }
+  assert.ok(!/--/.test(readFileSync(join(ROOT, 'migrations/console/0006_assessments.sql'), 'utf8')));
+  rmSync(STATE2, { recursive: true, force: true });
+});

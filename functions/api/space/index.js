@@ -38,6 +38,12 @@ export const onRequest = route({
         out.homework.push({ ...publicHomework(h), stats: stats.map((r) => ({ child_id: r.child_id, solved: r.solved | 0, errors: r.errors | 0, hints: r.hints | 0, touched: r.touched | 0 })) });
       }
       out.themes = (await ctx.db.themeStats(space.id)).map((r) => ({ theme: r.theme, n: r.n | 0, clean: r.clean | 0 }));
+      // тест «Талдау»: до 20 отчётов на ребёнка (новые первыми) и точность каждого ребёнка по темам
+      out.assessments = (await ctx.db.listAssessments(space.id)).map((r) => {
+        let themes = {}; try { themes = JSON.parse(r.themes); } catch { /* пусто */ }
+        return { child_id: r.child_id, rating: r.rating, solved: r.solved, total: r.total, themes, created_at: r.created_at };
+      });
+      out.child_themes = (await ctx.db.childThemeStats(space.id)).map((r) => ({ child_id: r.child_id, theme: r.theme, n: r.n | 0, clean: r.clean | 0 }));
     }
     return json(out);
   },

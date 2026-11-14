@@ -4535,6 +4535,7 @@ if(window.TBTrainer)window.TBTrainer.init({C,TB,RM,LS,RELOAD,PNAME,IC_BULB,t,lan
   later(f,ms){const id=setTimeout(f,ms);timers.push(id);return id;},
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});}});
 if(window.TBOpenings)window.TBOpenings.init();
+if(window.TBAssess)window.TBAssess.init();
 if(window.TBAuth)window.TBAuth.init(TBAPP);
 if(window.TBSpace)window.TBSpace.init(TBAPP);
 TBR.init({LS,track:()=>track(),trackLocked:()=>!!trackForced,setTrack:k=>setTrack(k),step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,

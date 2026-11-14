@@ -278,3 +278,54 @@ html.trk-pz .op-m{padding:2px 4px;border-radius:3px;font-weight:600}
 html.trk-pz .op-m.on{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
 html.trk-pz .op-m.off{color:var(--pz-mute);font-weight:400}
 html.trk-pz .op-nav .btn{flex:1 1 auto}
+
+/* ---------- тест и отчёт (assess.js) ---------- */
+html.trk-pz .ts-bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+html.trk-pz .ts-bar i{height:5px;border-radius:2px;background:var(--pz-track)}
+html.trk-pz .ts-bar i.ok{background:var(--pz-ok)}
+html.trk-pz .ts-bar i.no{background:var(--pz-acc-t)}
+html.trk-pz .ts-bar i.cur{background:var(--pz-mute)}
+html.trk-pz .ts-quit{border:1px solid var(--pz-line2);border-radius:4px;padding:12px}
+html.trk-pz .ts-quit p{margin:0 0 10px}
+html.trk-pz .ts-hero{position:relative;overflow:hidden;padding-top:26px}
+html.trk-pz .ts-hero .pz-orn{position:absolute;left:0;right:0;top:0}
+html.trk-pz .ts-hero p{margin:6px 0 0}
+html.trk-pz .ts-lv{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+html.trk-pz .ts-num{font:700 clamp(2.8rem,6vw,4rem)/1 var(--pz-font);letter-spacing:-.02em;color:var(--pz-text)}
+html.trk-pz .ts-th{list-style:none;margin:0;padding:0}
+html.trk-pz .ts-th li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--pz-line)}
+html.trk-pz .ts-th li:last-child{border-bottom:0}
+html.trk-pz .ts-bad{color:var(--pz-acc-t);white-space:nowrap}
+html.trk-pz .ts-ok{color:var(--pz-ok);white-space:nowrap}
+html.trk-pz .ts-hist ul{list-style:none;margin:0;padding:0}
+html.trk-pz .ts-hist button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--pz-line);background:none;color:var(--pz-text);padding:10px 0;font:500 .95rem var(--pz-font);cursor:pointer}
+html.trk-pz .ts-hist li:last-child button{border-bottom:0}
+html.trk-pz .ts-hist button:hover{color:var(--pz-acc-t)}
+html.trk-pz .ts-rep .pz-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:759px){html.trk-pz .ts-rep .pz-cols{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- кабинеты и экраны для взрослых в треке (space.js, auth.js): тот же стиль ---------- */
+html.trk-pz .sheet.paper{background:transparent;border:0;box-shadow:none;color:var(--pz-text);padding:0}
+html.trk-pz .sheet.paper::before,html.trk-pz .sheet.paper::after{display:none}
+html.trk-pz .sheet .box,html.trk-pz .sp-kid,html.trk-pz .ax .box{background:var(--pz-card);border:1px solid var(--pz-line);border-radius:6px;box-shadow:none;color:var(--pz-text)}
+html.trk-pz .sheet h1{font:700 clamp(1.5rem,2.4vw,2rem)/1.2 var(--pz-font)}
+html.trk-pz .sheet h2,html.trk-pz .sheet h3,html.trk-pz .sheet h4{font-family:var(--pz-font);font-weight:700;color:var(--pz-text)}
+html.trk-pz .sheet .note,html.trk-pz .sheet .lead{color:var(--pz-mute)}
+html.trk-pz .sheet .chip,html.trk-pz .sp .chip{background:var(--pz-track);color:var(--pz-mute);border-radius:3px}
+html.trk-pz .sheet input:not([type=checkbox]):not([type=radio]):not([type=range]),html.trk-pz .sheet select{background:var(--pz-card);color:var(--pz-text);border:1px solid var(--pz-line2);border-radius:4px;box-shadow:none}
+html.trk-pz .sp-code{color:var(--pz-text);font-variant-numeric:tabular-nums}
+html.trk-pz .sp-trk .btn[aria-checked="true"]{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-acc-t)}
+html.trk-pz .sp-hwr{border-color:var(--pz-line)}
+html.trk-pz .sp-ts{display:block;margin-top:4px;color:var(--pz-text);font-size:.92rem}
+html.trk-pz .sp-tsl{font-weight:700}
+html.trk-pz .sp-tsw{display:block;color:var(--pz-acc-t);font-size:.9rem}
+html.trk-pz .sp-tsh{margin-top:4px;font-size:.88rem;color:var(--pz-mute)}
+html.trk-pz .sp-tsh summary{cursor:pointer}
+html.trk-pz .sp-tsh ul{margin:4px 0 0;padding-left:18px}
+html.trk-pz .sp-msg.err,html.trk-pz .ax-err{color:var(--pz-acc-t)}
+html.trk-pz .ax-ok,html.trk-pz .sp-msg.ok{color:var(--pz-ok)}
+html.trk-pz .ov .ovc,html.trk-pz .ax-dlg{background:var(--pz-card);color:var(--pz-text);border:1px solid var(--pz-line);border-radius:6px;box-shadow:var(--pz-shadow)}
+html.trk-pz .btn-danger{background:var(--pz-acc);border-color:var(--pz-acc);color:#fff}
+html.trk-pz .sp-kidtx span{color:var(--pz-mute)}
+html.trk-pz .sp-kidtx .sp-ts{color:var(--pz-text)}
+html.trk-pz .sp-kidtx .sp-tsw{color:var(--pz-acc-t)}
