@@ -23,7 +23,7 @@
 | `trainer.js` | тренажёр задач: темы и уровни, решение, подсказки, разбор ошибки, прогресс `tb-pt`. Подключается до `app.js`, доску и Stockfish берёт через мост `TBTrainer.init({...})` |
 | `puzzles/` | 42 набора `<тема>-<уровень>.json` + `index.json` (3024 задачи Lichess, CC0). Пересборка: `node scripts/build_puzzles.js <lichess_db_puzzle.csv.zst>` |
 | `space.js` | группы и семьи по ключу: создание, ключ, кабинет, режим класса, вход устройства по коду, «Кім ойнайды?», прогресс ребёнка на сервер |
-| `auth.js` | старая регистрация по email (выключена флагом), её кабинеты и вход группы |
+| `auth.js` | регистрация взрослых по email и через Google (включена на всех хостах), кабинеты родителя и учителя, «Менің топтарым», привязка группы по ключу |
 | `functions/`, `migrations/`, `wrangler.toml` | бэкенд Cloudflare Pages + D1. Не трогать без прямой просьбы |
 | `_headers` | CSP и заголовки. `connect-src 'self'` + cloudflareinsights, `form-action 'none'`. Новых внешних скриптов не добавлять |
 | `deploy.sh` | собирает `deploy/` (копирует файлы, `assets/src` убирает) |
@@ -88,10 +88,25 @@ SELECT
  (SELECT COUNT(*) FROM groups) AS groups_n, (SELECT COUNT(*) FROM children) AS children_n, (SELECT COUNT(*) FROM progress) AS progress_n;
 ```
 
-## P3: аккаунты взрослых и Google (В РАБОТЕ: сделан только бэкенд)
-- Сделано (бэкенд, `npm test` 49/49, `tests/google.test.js`): миграция `0005_accounts.sql` (users.name, users.google_sub + уникальный индекс; не применена, после 0004); `GET /api/auth/google/start` и `/callback` (OAuth 2.0, scope `openid email profile`, state в HttpOnly-cookie, проверка iss/aud/exp/email_verified; новый пользователь создаётся только с согласием и «я взрослый», пароль `!`); `POST /api/space/link {key}` — привязать группу по ключу к аккаунту учителя (`GROUP_TAKEN`, `GROUP_ONLY`, `TEACHER_ONLY`); кабинет группы по сессии: заголовок `X-Space-Id` вместо ключа; `/api/groups` отдаёт `type, track, by_key`; удаление аккаунта отвязывает группы по ключу, а не удаляет; удаление Google-аккаунта без пароля — `{ confirm: true }`.
-- Секреты Cloudflare Pages для Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (в тестах — `--binding`, обмен кода идёт в заглушку `GOOGLE_TOKEN_URL`).
-- Осталось: фронт (включить `REGISTRATION_OVERRIDE` и убрать блок `ON_PROD` в `auth.js`, переписать `tests/e2e/prod.e2e.cjs` под открытую регистрацию; кнопки «Google арқылы кіру», «Аккаунтпен кіру», «Топты кілтпен аккаунтқа қосу», открытие кабинета группы по `X-Space-Id` в `space.js`; обработка `#adult`, `#google-consent`, `#google-fail`), `privacy.html` v5 (+ `CONSENT_VERSION`), пошаговая инструкция Google Cloud Console владельцу, e2e P3.
+## P3: аккаунты взрослых и Google (код готов, миграция 0005 и секреты Google ждут владельца)
+- **Регистрация взрослых включена на всех хостах** (`REGISTRATION_OVERRIDE=true` в `auth.js`, блокировки `ON_PROD` больше нет). Гость при загрузке страницы по-прежнему не делает ни одного запроса к `/api` (проверяет `prod.e2e.cjs`). Старый вход ребёнка «Топқа кіру» скрыт: дети входят только через «Кодпен кіру» (`space.js`), это работает и для старых групп учителей с аккаунтом (токен 4 часа).
+- **Вход через Google:** `GET /api/auth/google/start` → Google → `/api/auth/google/callback` → сайт с `#adult` (вошли), `#google-consent` (новому пользователю нужны роль и обе галочки — их ставят на экране «Тіркелу» перед кнопкой Google) или `#google-fail`. Scope `openid email profile`, state в HttpOnly-cookie на 10 минут, проверяются iss/aud/exp/email_verified. Пользователь Google без пароля (`password_hash = '!'`): нет «Құпия сөзді ауыстыру», удаление аккаунта — без поля пароля (`{ confirm: true }`). Если email уже зарегистрирован паролем, Google привязывается к этому аккаунту. Настройка — `docs/GOOGLE_SETUP.md`; секреты `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` в Cloudflare Pages (Production и Preview).
+- **Кабинет учителя:** «Менің топтарым»; «Топты кілтпен аккаунтқа қосу» (`POST /api/space/link`); группа по ключу открывается в кабинете `space.js` по сессии (`X-Space-Id`, ключ на устройство не пишется), «Артқа» и «Шығу» возвращают в аккаунт. Старые группы учителя без ключа открываются в старом виде (`auth.js`). «Мұғалімдерге» → «Аккаунтпен кіру» — без второй родительской проверки.
+- Удаление аккаунта отвязывает группы по ключу (они продолжают работать по ключу), а не удаляет их. Группы, привязанные к аккаунту, не удаляются автоматически через 60 дней.
+- **Политика v5:** черновик на проверку — `docs/PRIVACY_V5_DRAFT.md`; `privacy.html` не изменён (на сайте v4). После «текст ок»: перенести в `privacy.html`, `CONSENT_VERSION` в `auth.js` → `2026-11-v5`. **Не мержить ветку до публикации v5**: в ветке регистрация уже открыта.
+- **Миграция 0005 ещё не применялась.** Нужна для любой регистрации (по email и через Google): без неё `POST /api/auth/register` падает (нет столбцов `name`, `google_sub`). Для групп, кабинета по ключу, входа ребёнка по коду и тренажёра 0005 не нужна. Применять после 0004: сначала `taiburyl-preview`, потом `taiburyl`. SQL для D1 Console (`migrations/console/0005_accounts.sql`):
+```sql
+ALTER TABLE users ADD COLUMN name TEXT CHECK (name IS NULL OR length(name) <= 100);
+ALTER TABLE users ADD COLUMN google_sub TEXT;
+CREATE UNIQUE INDEX idx_users_google ON users(google_sub);
+```
+- Проверочный запрос после 0005 (ожидаем `new_cols`=2, `google_idx`=1, `users_n` — как до миграции):
+```sql
+SELECT
+ (SELECT COUNT(*) FROM pragma_table_info('users') WHERE name IN ('name','google_sub')) AS new_cols,
+ (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_users_google') AS google_idx,
+ (SELECT COUNT(*) FROM users) AS users_n;
+```
 
 ## Группы и семьи по ключу (space.js)
 - Учитель/родитель: «Баптаулар» или подвал → «Мұғалімдерге» / «Ата-аналарға» → родительская проверка → создать (только название) или войти по ключу. Ключ `TAY-XXXX-XXXX-XXXX` показывается один раз (экран сохранения с обязательной отметкой), в базе sha256; код для детей — 6 знаков. Ключ запоминается в `localStorage` (`tb-space-key`).
@@ -105,9 +120,8 @@ SELECT
 **Группы и семьи по ключу в production.** PR [#10](https://github.com/Zannggg/Taiburyl/pull/10) смержен в main; миграции `0002` и `0003` применены и на `taiburyl-preview`, и на `taiburyl` (подтверждено владельцем 14.11.2026). Следующая миграция — `0004` (домашние задания, P2): как обычно, сначала preview, потом prod, применяет владелец.
 
 **Статус ветки `feature/club-puzzles` (14.11.2026)** — пилот для шахматных клубов. Ничего не мержить и не применять к базам без согласия владельца.
-- Готово и запушено: P1 — тренажёр задач (`50406e8`); P2 — трек группы, домашние задания, итоги в кабинете, режим класса для задач, миграция 0004 в коде (`8ca7dec`). Тесты: `npm test` 44/44 на P2 (49/49 вместе с бэкендом P3); e2e map 51, trail 30, feedback 30, layout 51, prod 16, space 28, auth 34, trainer 12, trainer-sync 5, homework 8.
-- Ждёт владельца: миграция 0004 (SQL выше, раздел «Группы „играющих“»): сначала `taiburyl-preview` + проверка Preview-деплоя, потом `taiburyl`, только потом мерж.
-- P3 владелец просил пока не начинать; бэкенд P3 уже был закоммичен до этой просьбы (`2d0cbfc`, раздел «P3» выше) — по решению владельца оставить или откатить (`git revert 2d0cbfc`). Фронт P3, privacy v5 и инструкция Google не начаты.
+- Готово и запушено: P1 — тренажёр задач (`50406e8`); P2 — трек группы, домашние задания, итоги, режим класса для задач (`8ca7dec`); P3 — бэкенд (`2d0cbfc`), фронт (`c73cd37`), инструкция Google (`80b1e5c`), черновик политики v5 (`ee9363f`).
+- Ждёт владельца: миграции 0004 и 0005 (SQL и проверочные запросы — в разделах выше), сначала `taiburyl-preview`, потом `taiburyl`; секреты Google и redirect URI (`docs/GOOGLE_SETUP.md`); проверка текста политики v5 (`docs/PRIVACY_V5_DRAFT.md`). Мерж — только после миграций на prod и публикации v5.
 
 **Справка по PR #10 (историческая).** Вся функциональность была в ветке `feature/cabinets-by-key`. Зелёные: `npm test`, e2e map, trail, feedback, prod, layout, space, auth (флаг включается внутри теста). Решения владельца, уже в коде: «где устройство» (центр/дом) не спрашивается и не пишется и в кабинете не показывается; пример для взрослого есть при входе в «Мұғалімдерге» / «Ата-аналарға» и перед удалением всей группы или семьи; при выходе из кабинета («Шығу») и из группы/семьи на устройстве — обычное подтверждение; на «Кодпен кіру» примера нет. Политика конфиденциальности 2026-11-v4 в PR; формулировка про `rate_limits` утверждена владельцем («хеш с секретным ключом, хранится от 10 минут до суток»). Столбцы `children.last_place` и `group_tokens.place` остались в схеме, но не используются (можно убрать отдельной миграцией позже).
 
@@ -148,8 +162,9 @@ SELECT
 - Работа: новая ветка от main, PR не мержить самому, скриншоты на 390 и 1440 px.
 - Тот же бэкенд нужен для `node tests/e2e/trainer-sync.e2e.cjs` (задача ребёнка группы уходит на сервер и видна на втором устройстве).
 - Playwright в `package.json` не записан: для e2e поставить `npm i --no-save playwright && npx playwright install chromium`. Если Chromium не скачивается, тесты идут через установленный Google Chrome: `node -r ./chrome.cjs tests/e2e/…`, где `chrome.cjs` подменяет `chromium.launch` на `launch({channel:'chrome', …})` (файл в репозитории не лежит).
+- `node tests/e2e/accounts.e2e.cjs` (P3): регистрация, «Менің топтарым», привязка по ключу, кабинет группы по сессии, вход через Google с заглушкой на :8796. Бэкенд для него запускать с тестовыми настройками Google: `npx wrangler pages dev deploy --port 8788 --persist-to .e2e-state --ip 127.0.0.1 --binding GOOGLE_CLIENT_ID=test-client --binding GOOGLE_CLIENT_SECRET=test-secret --binding GOOGLE_TOKEN_URL=http://127.0.0.1:8796/token --binding GOOGLE_AUTH_URL=http://127.0.0.1:8796/auth` (остальным e2e эти настройки не мешают).
 - `node tests/e2e/homework.e2e.cjs` (бэкенд с миграциями 0001–0004): группа «Ойыншылар», задание, ребёнок решает, итоги в кабинете, режим класса с задачей, смена трека.
-- Итог на 14.11.2026 (ветка `feature/club-puzzles`, P1+P2): `npm test` 44/44 (в т. ч. `tests/homework.test.js`, миграция 0004 в `tests/migration.test.js`); e2e map 51, trail 30, feedback 30, layout 51, prod 16, space 28, auth 34, trainer 12, trainer-sync 5, homework 8.
+- Итог на 14.11.2026 (ветка `feature/club-puzzles`, P1+P2+P3): `npm test` 50/50 (в т. ч. `tests/homework.test.js`, `tests/google.test.js`, миграции 0004 и 0005 в `tests/migration.test.js`); e2e map 51, trail 30, feedback 30, layout 51, prod 12 (переписан под открытую регистрацию), space 28, auth 34 (вход ребёнка через «Кодпен кіру»), trainer 12, trainer-sync 5, homework 8, accounts 10.
 
 ## Тесты (Playwright, Chromium; хост taiburyl.com → 127.0.0.1)
 ```bash

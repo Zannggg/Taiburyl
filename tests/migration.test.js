@@ -66,3 +66,17 @@ test('миграция 0004 (трек и домашние задания) на �
   assert.ok(!/--/.test(readFileSync(join(ROOT, 'migrations/console/0004_homework.sql'), 'utf8')), 'в копии для консоли остались комментарии');
   rmSync(STATE2, { recursive: true, force: true });
 });
+
+test('миграция 0005 (аккаунты: имя и Google) на данных 0001–0004: пользователи на месте, google_sub уникален; копия для консоли та же', () => {
+  for (const f of ['migrations/0005_accounts.sql', 'migrations/console/0005_accounts.sql']) {
+    rmSync(STATE2, { recursive: true, force: true });
+    for (const m of ['0001_init', '0002_support', '0003_spaces', '0004_homework']) file(`migrations/${m}.sql`);
+    run(['--command', `INSERT INTO users (id,email,password_hash,role,lang,consent_at,consent_version,adult_confirmed,created_at) VALUES ('u1','t@example.com','h','teacher','kk',1,'v',1,1),('u2','p@example.com','h','parent','ru',1,'v',1,1)`]);
+    file(f);
+    assert.deepEqual(q(`SELECT id, name, google_sub FROM users ORDER BY id`), [{ id: 'u1', name: null, google_sub: null }, { id: 'u2', name: null, google_sub: null }]);
+    run(['--command', `UPDATE users SET google_sub = 'g1', name = 'Айгерім' WHERE id = 'u1'`]);
+    assert.throws(() => run(['--command', `UPDATE users SET google_sub = 'g1' WHERE id = 'u2'`]), 'google_sub должен быть уникальным');
+  }
+  assert.ok(!/--/.test(readFileSync(join(ROOT, 'migrations/console/0005_accounts.sql'), 'utf8')));
+  rmSync(STATE2, { recursive: true, force: true });
+});
