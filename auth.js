@@ -217,7 +217,7 @@ const S={
   child:null,ctx:null,grp:null,gnote:'',seq:0
 };
 const KID_CACHE='tb-kids';
-const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul'];
+const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-tarih','tb-leg','tb-pz','tb-ald','tb-aul'];
 
 /* ================= прогресс ребёнка на сервере ================= */
 /* Источник правды на устройстве: кэш записей tb-sync:<id> (localStorage для родителя, sessionStorage для группы) + очередь «ещё не отправлено».

@@ -602,7 +602,7 @@ let view='map', cur=0, tTab=0, hints=true, prog={done:[]};
 try{const s=localStorage.getItem('tb-lang');if(s==='kz'||s==='ru')L=s;}catch(e){}
 const loadProg=()=>{prog={done:[]};try{const p=JSON.parse(LS.getItem('tb-prog')||'null');if(p&&Array.isArray(p.done)){const ok=new Set(LESSONS.map(l=>l.id));prog={done:[...new Set(p.done.filter(x=>typeof x==='string'&&ok.has(x)))]};}}catch(e){}};RELOAD.push(loadProg);loadProg();
 try{const h=localStorage.getItem('tb-hints');if(h==='0')hints=false;}catch(e){}
-const h0=(location.hash||'').slice(1);{const mL=/^lesson-(\d+)$/.exec(h0);if(mL){const li=+mL[1]-1;if(li>=0&&li<LESSONS.length){view='lesson';cur=li;}}}if(h0==='teacher')view='teacher';else if(h0==='tumar')view='tumar';else if(h0==='trial')view='trials';else if(h0==='aldar')view='aldar';
+const h0=(location.hash||'').slice(1);{const mL=/^lesson-(\d+)$/.exec(h0);if(mL){const li=+mL[1]-1;if(li>=0&&li<LESSONS.length){view='lesson';cur=li;}}}if(h0==='teacher')view='teacher';else if(h0==='tumar')view='tumar';else if(h0==='trial')view='trials';else if(h0==='aldar')view='aldar';else if(h0==='tarih')view='tarih';
 const save=()=>{touchStreak();try{LS.setItem('tb-prog',JSON.stringify(prog));}catch(e){}};
 const isDone=i=>prog.done.includes(LESSONS[i].id);
 const nextIdx=()=>{const i=LESSONS.findIndex((_,k)=>!isDone(k));return i<0?null:i;};
@@ -640,7 +640,8 @@ function medal(n){
   <circle r="21" fill="#8C2A22" stroke="#D9A53A" stroke-width="2.5"/><circle r="16.5" fill="none" stroke="#D9A53A" stroke-width="1" stroke-dasharray="2 2.6"/>
   <text y="7.5" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="20" fill="#FBF3E0">${n}</text></svg>`;
 }
-function tumarSVG(i,got){
+/* own — своя картинка в середине (тұмары раздела «Тарих»); без неё рисуется фигура урока i */
+function tumarSVG(i,got,own){
   const k=LESSONS[i].kind;
   const fill=got?C.red:'#D9CBAE', edge=got?C.gold:'#B9A887', inner=got?C.cream:'#EFE5CF';
   return `<svg viewBox="-70 -78 140 160" aria-hidden="true">
@@ -650,7 +651,7 @@ function tumarSVG(i,got){
   <path d="M0,-34 L33,22 L-33,22 Z" fill="${inner}" stroke="${C.ink}" stroke-width="2"/>
   ${[-40,-20,0,20,40].map(x=>`<path d="M${x},36 L${x},58" stroke="${got?C.ink:'#B9A887'}" stroke-width="2"/><circle cx="${x}" cy="62" r="4.5" fill="${got?C.gold:'#D9CBAE'}" stroke="${got?C.ink:'#B9A887'}" stroke-width="1.6"/>`).join('')}
   ${horn(-36,26,.7,edge,0)}${horn(36,26,.7,edge,0)}
-  <g opacity="${got?1:.35}">${art(k,0,19,k==='story'||k==='board'?.46:k==='knight'?.42:k==='queen'?.25:k==='rook'?.34:.3)}</g>
+  <g opacity="${got?1:.35}">${own||art(k,0,19,k==='story'||k==='board'?.46:k==='knight'?.42:k==='queen'?.25:k==='rook'?.34:.3)}</g>
   ${got?'':`<text x="0" y="-2" text-anchor="middle" font-family="'Yeseva One', Georgia, serif" font-size="28" fill="#9C8B6B">?</text>`}
   </svg>`;
 }
@@ -666,11 +667,12 @@ function render(){
   if(view==='home')view='map';
   if(view==='korkyt'){view='tales';TBR.setTab(0);}
   if(view==='legends'){view='tales';TBR.setTab(legSet+1);}
-  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tasks','parent','adult','group','space'].includes(view))setMode('chess');
+  if(view==='tarih'){view='tales';TBR.setTab(3);}
+  if(ALDAR_VIEWS.includes(view))setMode('aldar');else if(!['intro','path','tales','korkyt','ktale','tarih','ttale','tasks','parent','adult','group','space'].includes(view))setMode('chess');
   document.documentElement.dataset.view=view;
   TBR.prepare(view);
   ({intro:TBR.renderIntro,map:TBR.renderMap,path:TBR.renderPath,tales:TBR.renderTales,lesson:renderLesson,tumar:renderTumar,trials:renderTrials,aldar:renderAldar,
-    legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app),space:()=>TBSpace.render()}[view]||renderTeacher)();
+    legend:renderLegend,amap:renderAmap,alesson:renderAlesson,ktale:renderKtale,ttale:TBTarih.renderTale,tasks:renderTasks,parent:renderParent,play:renderPlay,adult:()=>TBAuth.render(app),group:()=>TBAuth.render(app),space:()=>TBSpace.render()}[view]||renderTeacher)();
 }
 
 /* ---------- map ---------- */
@@ -1127,10 +1129,10 @@ function renderTumar(){
   const T_=t();
   app.innerHTML=`<div class="sheet paper">${pathPanel()}<div><h1>${T_.tumTitle}</h1></div>
    <div class="tinfo" style="max-width:640px">${tumarSVG(LESSONS.findIndex(l=>l.kind==='knight'),true)}<div><b>${T_.tumQ}</b><p>${T_.tumA}</p></div></div>
-   <div class="prog" style="max-width:420px"><div class="bar"><span style="width:${prog.done.length/LESSONS.length*100}%"></span></div><b>${prog.done.length}/${LESSONS.length}</b></div>
+   <div class="prog" style="max-width:420px"><div class="bar"><span style="width:${tumGot()/tumTotal()*100}%"></span></div><b>${tumGot()}/${tumTotal()}</b></div>
    <div class="tgrid">${LESSONS.map((l,i)=>{const g=isDone(i);
-     return `<button type="button" class="tcard ${g?'':'locked'}" data-i="${i}" style="cursor:pointer;font:inherit;color:inherit">${tumarSVG(i,g)}<b>${nm(i)}</b><small>${g?T_.got:T_.locked}</small></button>`;}).join('')}</div></div>`;
-  app.querySelector('.tgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openLesson(+b.dataset.i);};
+     return `<button type="button" class="tcard ${g?'':'locked'}" data-i="${i}" style="cursor:pointer;font:inherit;color:inherit">${tumarSVG(i,g)}<b>${nm(i)}</b><small>${g?T_.got:T_.locked}</small></button>`;}).join('')}${TBTarih.tumarCards()}</div></div>`;
+  app.querySelector('.tgrid').onclick=e=>{const h=e.target.closest('[data-th]');if(h){TBTarih.open(+h.dataset.th);return;}const b=e.target.closest('[data-i]');if(b)openLesson(+b.dataset.i);};
   $('gameBtn').onclick=openGame;
 }
 
@@ -2902,6 +2904,14 @@ const KOR=[
 let korI=0,korP=0; const korDone=new Set();
 const loadKor=()=>{korDone.clear();try{const a=JSON.parse(LS.getItem('tb-kor')||'[]');if(Array.isArray(a))a.forEach(x=>{if(KOR.some(k=>k.id===x))korDone.add(x);});}catch(e){}};RELOAD.push(loadKor);loadKor();
 const saveKor=()=>{touchStreak();try{LS.setItem('tb-kor',JSON.stringify([...korDone]));}catch(e){}};
+/* раздел «Тарих» (tarih.js): пройденные сказки хранятся как у Қорқыт ата — tb-tarih, у ребёнка через профиль и синхронизацию.
+   За каждую сказку свой тұмар, поэтому общий счёт тұмаров = уроки шахмат + сказки «Тарих» (tumGot / tumTotal). */
+const TARIH=window.TB_TARIH||[];const tarDone=new Set();
+const loadTar=()=>{tarDone.clear();try{let a=JSON.parse(LS.getItem('tb-tarih')||'[]');if(a&&!Array.isArray(a))a=a.done;if(Array.isArray(a))a.forEach(x=>{if(TARIH.some(s=>s.id===x))tarDone.add(x);});}catch(e){}};RELOAD.push(loadTar);loadTar();
+const saveTar=()=>{touchStreak();try{LS.setItem('tb-tarih',JSON.stringify([...tarDone]));}catch(e){}};
+const tarAt={get(id){try{const o=JSON.parse(LS.getItem('tb-tarih-at')||'{}');return Math.max(0,(o&&o[id])|0);}catch(e){return 0;}},
+  set(id,n){try{let o=JSON.parse(LS.getItem('tb-tarih-at')||'{}');if(!o||typeof o!=='object')o={};if(n>0)o[id]=n;else delete o[id];LS.setItem('tb-tarih-at',JSON.stringify(o));}catch(e){}}};
+const tumGot=()=>prog.done.length+tarDone.size,tumTotal=()=>LESSONS.length+TARIH.length;
 function korIcon(k){
   if(k==='korkyt')return `<svg viewBox="-46 -175 108 180" aria-hidden="true">${korkytFig()}</svg>`;
   if(k==='kob')return `<svg viewBox="-62 -128 124 132" aria-hidden="true">${horse(TAI,rider())}</svg>`;
@@ -4418,19 +4428,20 @@ function revDrawAll(R){
 /* ================= мост для auth.js: регистрация, кабинеты, прогресс на сервере =================
    Записи прогресса для API (aul_id / task_id; status всегда 'solved', stars 0, tumar_id только у уроков шахмат):
      chess.<урок>/lesson · chess.<урок>/<задача аула> · aldar.<урок>/lesson · tales.<id>/tale · legends.<id>/legend
+     tarih.<id сказки>/tale (tumar_id — тұмар сказки)
      tasks.chess/<id задачи> · tasks.math/<id> · tasks.logic/<id>
    Когда выбран ребёнок, LS.ov подменяет localStorage: прогресс гостя не трогается, а изменения уходят в auth.js на синхронизацию. */
 let accessState=null; /* ответ /api/access/me. AUL_LOCK пока выключен; когда включим, замок читает hasFullAccess() */
 const hasFullAccess=()=>!!(accessState&&accessState.full_access);
 const BR_ID=/^[A-Za-z0-9_.:-]{1,64}$/;
 const brAulOf=()=>{const m={};Object.keys(AULS).forEach(k=>{((AULS[k]&&AULS[k].tasks)||[]).forEach(z=>{m[z.id]=k;});});return m;};
-const brSrcMem=()=>({prog:prog.done.slice(),aprog:[...aprog],kor:[...korDone],leg:[...legDone],pz:[...pzDone].map(i=>PUZ[i].id),
+const brSrcMem=()=>({prog:prog.done.slice(),aprog:[...aprog],kor:[...korDone],tar:[...tarDone],leg:[...legDone],pz:[...pzDone].map(i=>PUZ[i].id),
   ald:[...aDone[0]].map(i=>AQ.math[i].id).concat([...aDone[1]].map(i=>AQ.logic[i].id)),aul:[...auDone]});
 function brSrcGuest(){
   const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   const arr=a=>Array.isArray(a)?a:[];
   const p=rd('tb-prog');
-  return {prog:p&&Array.isArray(p.done)?p.done:[],aprog:arr(rd('tb-aprog')),kor:arr(rd('tb-kor')),leg:arr(rd('tb-leg')),pz:arr(rd('tb-pz')),ald:arr(rd('tb-ald')),aul:arr(rd('tb-aul'))};
+  return {prog:p&&Array.isArray(p.done)?p.done:[],aprog:arr(rd('tb-aprog')),kor:arr(rd('tb-kor')),tar:arr(rd('tb-tarih')),leg:arr(rd('tb-leg')),pz:arr(rd('tb-pz')),ald:arr(rd('tb-ald')),aul:arr(rd('tb-aul'))};
 }
 function brRecords(src){
   const out=[],au=brAulOf();
@@ -4441,6 +4452,7 @@ function brRecords(src){
   src.prog.forEach(id=>{if(ok('prog',id))add('chess.'+id,'lesson',id);});
   src.aprog.forEach(id=>{if(ok('aprog',id))add('aldar.'+id,'lesson');});
   src.kor.forEach(id=>{if(ok('kor',id))add('tales.'+id,'tale');});
+  (src.tar||[]).forEach(id=>{const s=TARIH.find(x=>x.id===id);if(s)add('tarih.'+id,'tale',s.finale.tumar.id);});
   src.leg.forEach(id=>{if(ok('leg',id))add('legends.'+id,'legend');});
   src.pz.forEach(id=>{if(ok('pz',id))add('tasks.chess',id);});
   src.ald.forEach(id=>{if(ok('ald',id))add(id[0]==='l'?'tasks.logic':'tasks.math',id);});
@@ -4456,6 +4468,7 @@ function brAdd(list){
     if(kind==='chess'){if(task==='lesson'){if(LESSONS.some(l=>l.id===key)&&!prog.done.includes(key))prog.done.push(key);}else if(au[task]===key)auDone.add(task);}
     else if(kind==='aldar'){if(task==='lesson'&&ALES.some(l=>l.id===key))aprog.add(key);}
     else if(kind==='tales'){if(KOR.some(k=>k.id===key))korDone.add(key);}
+    else if(kind==='tarih'){if(task==='tale'&&TARIH.some(s=>s.id===key))tarDone.add(key);}
     else if(kind==='legends'){if(LEG.some(l=>l.id===key)||HLEG.some(l=>l.id===key))legDone.add(key);}
     else if(kind==='tasks'){
       if(key==='chess'){const j=PUZ.findIndex(z=>z.id===task);if(j>=0)pzDone.add(j);}
@@ -4469,6 +4482,7 @@ function brCatalog(){
   LESSONS.forEach(l=>out.push({id:'chess.'+l.id,name:l.name,total:1+((AULS[l.id]&&AULS[l.id].tasks)||[]).length}));
   ALES.forEach(l=>out.push({id:'aldar.'+l.id,name:l.name,total:1}));
   KOR.forEach(k=>out.push({id:'tales.'+k.id,name:k.name,total:1}));
+  TARIH.forEach(s=>out.push({id:'tarih.'+s.id,name:{ru:s.title.ru,kz:s.title.kk},total:1}));
   LEG.concat(HLEG).forEach(l=>out.push({id:'legends.'+l.id,name:l.name,total:1}));
   [['chess',4,PUZ.length],['math',5,AQ.math.length],['logic',6,AQ.logic.length]].forEach(([k,i,n])=>out.push({id:'tasks.'+k,name:{ru:T.ru.parRows[i],kz:T.kz.parRows[i]},total:n}));
   return out;
@@ -4497,13 +4511,16 @@ const TBAPP={
 };
 if(window.TBAuth)window.TBAuth.init(TBAPP);
 if(window.TBSpace)window.TBSpace.init(TBAPP);
-TBR.init({LS,step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
+TBR.init({LS,step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,tumGot,tumTotal,
   gatedMsg:()=>t().gatedMsg,openAllOn,openLesson,setMode,
   korIcon,pieceArt:k=>PIECE[k].art(),
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});},
   render:()=>render(),
   openTale(i){korI=i;korP=0;view='ktale';render();window.scrollTo({top:0});},
   openLegend(i,set){legSet=set||0;legI=i;legP=0;legPromo=null;view='legend';render();window.scrollTo({top:0});}});
+
+TBTarih.init({done:tarDone,at:tarAt,finish(id){if(tarDone.has(id))return;tarDone.add(id);saveTar();step();},ruPl,lang:()=>L,view:()=>view,go(v){clearTimers();view=v;render();window.scrollTo({top:0});},later(f,ms){timers.push(setTimeout(f,ms));},
+  t,render,svg,land,sun,cloud,yurt,G,horse,WH,TAI,korkytFig,aulBack,man,womanFig,C,TX,SW,flowers,grass,camel,river,ERA,ARU,birds,DEFS,FRAME,RM,medal,korIcon,tumarSVG,closeOv,app});
 
 render();
 })();

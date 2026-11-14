@@ -25,6 +25,7 @@ const ICO={
  play:I('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17"/>'),
  tasks:I('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/>'),
  tales:I('<path d="M14 4l6 6-9 9H5v-6z"/><path d="M4 20l3-3"/>'),
+ tarih:I('<path d="M6 4h9a3 3 0 0 1 3 3v13H9a3 3 0 0 1-3-3z"/><path d="M6 17a3 3 0 0 1 3-3h9"/><path d="M10 8h4"/>'),
  tumars:I('<path d="M12 3l9 16H3z"/><path d="M12 9l2 3-2 3-2-3z" fill="currentColor"/>'),
  aldar:I('<path d="M5 12a7 7 0 0 1 14 0"/><path d="M5 12h14v3a7 7 0 0 1-14 0z"/><path d="M12 5V3"/>'),
  adults:I('<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>'),
@@ -598,7 +599,7 @@ function fillRight(){
     ${finished?`<p class="dgood">${esc(tr('day.done'))}</p>`:''}</div></section>
    <section class="card stitch-w" id="cardTum"><div class="stitch"><h2>${esc(tr('tum.card'))}</h2>
     ${last.length?`<div class="tlast">${last.map(i=>`<button type="button" class="tmini" data-tm="${i}" aria-label="${esc(X.nm(i))}">${X.tumarSVG(i,true)}</button>`).join('')}</div>`:`<p class="tnote">${esc(tr('tum.empty'))}</p>`}
-    <p class="tcnt">${esc(tr('tum.total',{n:done,m:n}))}</p>
+    <p class="tcnt">${esc(tr('tum.total',{n:X.tumGot(),m:X.tumTotal()}))}</p>
     <button type="button" class="lnk" id="tumAll">${esc(tr('tum.all'))} →</button></div></section>
    <section class="card stitch-w" id="cardFb"><div class="stitch"><h2>${esc(tr('fb.cardTitle'))}</h2><p class="tnote">${esc(tr('fb.cardText'))}</p><button type="button" class="btn btn-red wide" data-fb>${esc(tr('fb.cardBtn'))}</button></div></section>`;
   if(adultsOn())h+=`<section class="card stitch-w" id="cardPar"><div class="stitch"><h2>${esc(tr('par.title'))}</h2><p class="tnote">${esc(tr('par.lead'))}</p>
@@ -633,22 +634,25 @@ function renderPath(){
 /* ================= «Ертегілер»: сказки Қорқыт ата и легенды ================= */
 let talesTab=0;
 function renderTales(){
-  const T_=X.t(),tabs=[T_.korT].concat(T_.legTabs);
+  const T_=X.t(),TH=window.TBTarih,tabs=[T_.korT].concat(T_.legTabs);
+  if(TH&&TH.count())tabs.push(TH.label());else if(talesTab>2)talesTab=0;
   let grid='';
   if(talesTab===0)grid=X.KOR.map((k,i)=>{const d=X.korDone.has(k.id);return `<button type="button" class="lcard ${d?'done':''}" data-k="${i}">${X.korIcon(k.icon)}<b>${i+1}. ${esc(k.name[lang()])}</b><small>${esc(k.sub[lang()])} · ${esc(T_.korPages(k.pages.length))}</small><span class="lst">${d?T_.legRead:T_.legOpen+' →'}</span></button>`;}).join('');
+  else if(talesTab===3)grid=TH.cards();
   else{const set=talesTab-1,LS=set?X.HLEG:X.LEG;grid=LS.map((lg,i)=>{const d=X.legDone.has(lg.id);return `<button type="button" class="lcard ${d?'done':''}" data-l="${i}"><svg viewBox="-46 -212 92 218" aria-hidden="true">${X.pieceArt(lg.icon)}</svg><b>${i+1}. ${esc(lg.name[lang()])}</b><small>${esc(lg.sub[lang()])}</small><span class="lst">${d?T_.legRead:T_.legOpen+' →'}</span></button>`;}).join('');}
   app.innerHTML=`<div class="sheet paper"><h1>${esc(tr('nav.tales'))}</h1>
    <div class="tabs" role="tablist">${tabs.map((x,i)=>`<button type="button" role="tab" data-tab="${i}" aria-selected="${i===talesTab}" ${i===talesTab?'aria-current="true"':''}>${esc(x)}</button>`).join('')}</div>
-   <p class="lead">${esc(talesTab===0?T_.korLead:talesTab===1?T_.legLead:T_.hlegLead)}</p><div class="lgrid">${grid}</div></div>`;
+   <p class="lead">${esc(talesTab===0?T_.korLead:talesTab===1?T_.legLead:talesTab===3?TH.lead():T_.hlegLead)}</p><div class="lgrid">${grid}</div></div>`;
   app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){talesTab=+b.dataset.tab;renderTales();}};
   app.querySelector('.lgrid').onclick=e=>{
+    const h=e.target.closest('[data-th]');if(h){TH.open(+h.dataset.th);return;}
     const k=e.target.closest('[data-k]');if(k){X.openTale(+k.dataset.k);return;}
     const l=e.target.closest('[data-l]');if(l)X.openLegend(+l.dataset.l,talesTab-1);
   };
 }
 
 /* ================= первый экран ================= */
-const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul','tb-path','tb-bonus'];
+const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-tarih','tb-leg','tb-pz','tb-ald','tb-aul','tb-path','tb-bonus'];
 function isNewVisitor(){if(lget('tb-intro')==='1')return false;return !PROG_KEYS.some(k=>{const v=lget(k);return v&&v!=='[]'&&v!=='0'&&v!=='{"done":[]}';});}
 function renderIntro(){
   const base=(CFG.characters.find(c=>c.id==='taiburyl')||{}).img||'assets/characters/taiburyl';
@@ -761,26 +765,27 @@ function feedbackLink(i){
 }
 
 /* ================= оболочка: меню, шапка телефона ================= */
-const SEL={map:'path',lesson:'path',path:'path',play:'play',tasks:'tasks',trials:'tasks',aldar:'tasks',tales:'tales',korkyt:'tales',ktale:'tales',legends:'tales',legend:'tales',
+const SEL={map:'path',lesson:'path',path:'path',play:'play',tasks:'tasks',trials:'tasks',aldar:'tasks',tales:'tales',korkyt:'tales',ktale:'tales',legends:'tales',legend:'tales',tarih:'tarih',ttale:'tarih',
   tumar:'tumars',amap:'aldar',alesson:'aldar',adult:'adults',group:'adults',parent:'adults',teacher:'adults'};
-const GO={path:'map',play:'play',tasks:'tasks',tales:'tales',tumars:'tumar',aldar:'amap'};
+const GO={path:'map',play:'play',tasks:'tasks',tales:'tales',tarih:'tarih',tumars:'tumar',aldar:'amap'};
 /* вызывается ДО отрисовки раздела: оболочка (меню, правая колонка) должна уже иметь итоговый вид, иначе карта измерит чужую ширину */
 function prepare(v){const sh=$('shell');if(!sh)return;sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
 function shell(){
   const sh=$('shell');if(!sh)return;
   const v=X.view();
   sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';
-  const sel=SEL[v]||'path';
-  const items=[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
+  const TH=window.TBTarih,thOn=!!(TH&&TH.count());
+  const sel=v==='tales'?(talesTab===3&&thOn?'tarih':'tales'):(SEL[v]||'path');
+  const items=[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')]].concat(thOn?[['tarih',TH.label()]]:[],[['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]]);
   $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
   const b4=adults?['adults',tr('nav.adults')]:['tumars',tr('nav.tumars')];
   const bi=[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
-  $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
+  $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k||(k==='tales'&&sel==='tarih')?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('bnav').setAttribute('aria-label',tr('aria.menuBottom'));
   /* шапка телефона */
-  const done=doneCount();
+  const done=X.tumGot(); /* тот же счёт, что на странице «Тұмарлар»: уроки + сказки «Тарих» */
   $('mtc').innerHTML=`${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b>`;
   $('mtc').setAttribute('aria-label',tr('nav.tumars')+': '+done);
   syncSndBtns();
@@ -795,6 +800,7 @@ function shell(){
 function navClick(e){
   const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;unlock();
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
+  if(k==='tales'&&talesTab===3)talesTab=0; /* «Ертегілер» после «Тарих» открывает сказки, а не ту же вкладку */
   if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path')X.setMode('chess');
   X.go(GO[k]);
 }
