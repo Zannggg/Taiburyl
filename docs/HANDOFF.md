@@ -53,6 +53,32 @@
 - Итоги: тренажёр отдаёт `onResult` при решении задачи и когда ребёнок уходит с нерешённой задачи, где были ошибки или подсказки; `space.js` ставит запись в очередь `tb-att:<id ребёнка>` и шлёт `POST /api/group/attempt`. В кабинете по каждому заданию — решено/всего, ошибки, подсказки по ребёнку; «Әлсіз тақырыптар» — три темы с наименьшей точностью (от 3 задач на тему).
 - Режим класса в группе `puzzles`: выбор темы и уровня → задача на весь экран, после решения — ряд аватаров для звёздочки (`class_stars`, `aul_id = pz.<тема>-<уровень>`), «Келесі» — следующая задача, «Аяқтау» — без отметки аула.
 - **Миграция 0004 ещё не применялась.** Порядок: 1) `taiburyl-preview`: D1 Console → `migrations/console/0004_homework.sql` → проверочный запрос ниже → проверить Preview-деплой ветки → 2) `taiburyl`: то же → 3) только потом мерджить (новый код без 0004 падает на создании группы: нет столбца `track`). Откат: снять bookmark до миграции (`npx wrangler d1 time-travel info <база>`).
+- SQL для D1 Console (это содержимое `migrations/console/0004_homework.sql`, вставить целиком):
+```sql
+ALTER TABLE groups ADD COLUMN track TEXT NOT NULL DEFAULT 'tales' CHECK (track IN ('tales','puzzles'));
+CREATE TABLE homework (
+  id          TEXT PRIMARY KEY,
+  group_id    TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  theme       TEXT NOT NULL,
+  level       INTEGER NOT NULL CHECK (level BETWEEN 1 AND 3),
+  puzzle_ids  TEXT NOT NULL,
+  due_at      INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX idx_homework_group ON homework(group_id, due_at);
+CREATE TABLE puzzle_attempts (
+  child_id    TEXT NOT NULL REFERENCES children(id) ON DELETE CASCADE,
+  puzzle_id   TEXT NOT NULL,
+  theme       TEXT NOT NULL,
+  level       INTEGER NOT NULL CHECK (level BETWEEN 1 AND 3),
+  solved      INTEGER NOT NULL DEFAULT 0 CHECK (solved IN (0,1)),
+  errors      INTEGER NOT NULL DEFAULT 0 CHECK (errors BETWEEN 0 AND 99),
+  hints       INTEGER NOT NULL DEFAULT 0 CHECK (hints BETWEEN 0 AND 99),
+  updated_at  INTEGER NOT NULL,
+  PRIMARY KEY (child_id, puzzle_id)
+);
+CREATE INDEX idx_attempts_theme ON puzzle_attempts(child_id, theme);
+```
 - Проверочный запрос после 0004 (ожидаем `track_col`=1, `new_tables`=2, `not_tales`=0, остальное — как до миграции):
 ```sql
 SELECT
@@ -78,7 +104,10 @@ SELECT
 ## Где остановились (14.11.2026): тренажёр задач, ветка `feature/club-puzzles`
 **Группы и семьи по ключу в production.** PR [#10](https://github.com/Zannggg/Taiburyl/pull/10) смержен в main; миграции `0002` и `0003` применены и на `taiburyl-preview`, и на `taiburyl` (подтверждено владельцем 14.11.2026). Следующая миграция — `0004` (домашние задания, P2): как обычно, сначала preview, потом prod, применяет владелец.
 
-**План ветки `feature/club-puzzles`** (пилот для шахматных клубов): P1 тренажёр задач (сделано) → P2 трек группы, домашние задания, режим класса для задач, миграция 0004 (сделано в коде, миграция ждёт владельца) → P3 регистрация взрослых по email и через Google, privacy v5. Ничего не мержить и не применять к базам без согласия владельца.
+**Статус ветки `feature/club-puzzles` (14.11.2026)** — пилот для шахматных клубов. Ничего не мержить и не применять к базам без согласия владельца.
+- Готово и запушено: P1 — тренажёр задач (`50406e8`); P2 — трек группы, домашние задания, итоги в кабинете, режим класса для задач, миграция 0004 в коде (`8ca7dec`). Тесты: `npm test` 44/44 на P2 (49/49 вместе с бэкендом P3); e2e map 51, trail 30, feedback 30, layout 51, prod 16, space 28, auth 34, trainer 12, trainer-sync 5, homework 8.
+- Ждёт владельца: миграция 0004 (SQL выше, раздел «Группы „играющих“»): сначала `taiburyl-preview` + проверка Preview-деплоя, потом `taiburyl`, только потом мерж.
+- P3 владелец просил пока не начинать; бэкенд P3 уже был закоммичен до этой просьбы (`2d0cbfc`, раздел «P3» выше) — по решению владельца оставить или откатить (`git revert 2d0cbfc`). Фронт P3, privacy v5 и инструкция Google не начаты.
 
 **Справка по PR #10 (историческая).** Вся функциональность была в ветке `feature/cabinets-by-key`. Зелёные: `npm test`, e2e map, trail, feedback, prod, layout, space, auth (флаг включается внутри теста). Решения владельца, уже в коде: «где устройство» (центр/дом) не спрашивается и не пишется и в кабинете не показывается; пример для взрослого есть при входе в «Мұғалімдерге» / «Ата-аналарға» и перед удалением всей группы или семьи; при выходе из кабинета («Шығу») и из группы/семьи на устройстве — обычное подтверждение; на «Кодпен кіру» примера нет. Политика конфиденциальности 2026-11-v4 в PR; формулировка про `rate_limits` утверждена владельцем («хеш с секретным ключом, хранится от 10 минут до суток»). Столбцы `children.last_place` и `group_tokens.place` остались в схеме, но не используются (можно убрать отдельной миграцией позже).
 
