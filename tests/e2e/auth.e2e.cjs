@@ -16,10 +16,8 @@ const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
 async function unlock(p) {
   await p.click('#bnav [data-v=adults]');
-  const t = await p.locator('.ax-sum').textContent();
-  const [, a, b] = t.match(/(\d+) × (\d+)/);
-  await p.fill('#axAns', String(a * b));
-  await p.click('[data-form=gate] button[type=submit]');
+  await p.waitForSelector('[data-form=login], [data-act=logout]');
+  assert.equal(await p.locator('#fbAns, #axAns, .fb-sum, .ax-sum').count(), 0, 'примера для взрослых нет');
 }
 async function register(p, role, email) {
   await unlock(p);
@@ -66,10 +64,8 @@ async function doLegend(p) { /* проходит первую легенду: с
   const noH = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   assert.ok(noH); ok('нет горизонтальной прокрутки на 360 px');
 
-  /* 2. неверный ответ в проверке → новый пример; верный → экран входа */
-  await p.click('#bnav [data-v=adults]');
-  await p.fill('#axAns', '1'); await p.click('[data-form=gate] button[type=submit]');
-  assert.ok(await p.locator('.ax-err').isVisible()); ok('неверный ответ в проверке отклонён');
+  /* 2. «Ересектерге» открывает вход сразу, без примера (P4) */
+  await unlock(p); await p.waitForSelector('[data-form=login]'); ok('«Ересектерге»: сразу экран входа, примера нет');
   await p.click('[data-act=exit]');
 
   /* 3. регистрация родителя, первый ребёнок, перенос гостя */
@@ -163,39 +159,44 @@ async function doLegend(p) { /* проходит первую легенду: с
   await t.waitForSelector('[data-form=addGroup]'); ok('регистрация учителя → кабинет групп');
   await t.fill('[data-form=addGroup] [name=gname]', '3Б');
   await t.click('[data-form=addGroup] button[type=submit]');
-  await t.click('[data-act=openGroup]');
-  await t.waitForSelector('.ax-joincode');
-  const join = (await t.locator('.ax-joincode').textContent()).trim();
+  /* P5: группа аккаунта сразу открывается в новом кабинете, без ключа */
+  await t.waitForSelector('#spCodeBig');
+  const join = (await t.locator('#spCodeBig').textContent()).trim();
   assert.match(join, /^[2-9A-Z]{6}$/); ok('код группы показан крупно: ' + join);
-  await t.fill('[data-form=addKidGroup] [name=nick]', 'Aйша'.replace('A', 'А'));
-  await t.click('[data-form=addKidGroup] button[type=submit]');
-  await t.waitForSelector('details.ax-kidd'); ok('учитель добавил ребёнка в группу');
+  assert.equal(await t.locator('#spKey, [data-act=linkAcc]').count(), 0, 'ключа и «Аккаунтқа байланыстыру» нет');
+  assert.match(await t.textContent('.sp-accnote'), /Бұл топ сіздің аккаунтыңызда/);
+  assert.match(await t.textContent('.sp-codebox'), /Кодты тек өз тобыңыздың балаларына беріңіз/);
+  ok('группа аккаунта: новый кабинет, ключа нет, код — для детей');
+  await t.fill('form[data-form=addKid] input[name=nick]', 'Aйша'.replace('A', 'А')); await t.click('form[data-form=addKid] [data-av=tulpar]');
+  await t.click('form[data-form=addKid] button[type=submit]');
+  await t.waitForSelector('.sp-kid'); ok('учитель добавил ребёнка в группу');
 
   const ctxK = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const k = await ctxK.newPage();
   k.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
   await k.goto(BASE + '/'); await k.click('#iStart'); await k.click('#tutSkip'); await k.waitForSelector('.mapview');
-  await k.click('#sndBtnM'); await k.click('#axHomeGroup');
-  await k.fill('#axGc', 'zzzzzz'); await k.click('[data-form=gcode] button[type=submit]');
-  assert.match(await k.locator('.ax-err').textContent(), /код/i); ok('неверный код группы: мягкое сообщение');
-  await k.fill('#axGc', join.toLowerCase()); await k.click('[data-form=gcode] button[type=submit]');
-  await k.waitForSelector('[data-act=gchild]');
-  await k.click('[data-act=gchild]');
+  /* дети входят через «Кодпен кіру» (space.js); старый «Топқа кіру» скрыт */
+  await k.click('#sndBtnM'); await k.click('#sndp [data-space=join]');
+  await k.fill('input[name=code]', 'ZZZZZZ'); await k.press('input[name=code]', 'Enter');
+  await k.waitForSelector('.sp-msg.err'); assert.match(await k.locator('.sp-msg.err').textContent(), /код/i); ok('неверный код группы: мягкое сообщение');
+  await k.fill('input[name=code]', join.toLowerCase()); await k.press('input[name=code]', 'Enter');
+  await k.waitForSelector('.ax-tile');
+  await k.click('.ax-tile');
   await k.waitForSelector('.mapview'); ok('вход группы по коду, выбран ник');
   await doLegend(k);
   await k.waitForTimeout(1200);
   await t.reload(); await t.waitForSelector('.mapview');
   await unlock(t);
-  await t.click('[data-act=openGroup]');
-  await t.waitForSelector('details.ax-kidd');
-  await t.click('details.ax-kidd summary');
-  await t.waitForSelector('.prows .crow'); ok('учитель видит сводку прогресса ребёнка группы');
-  /* токен лежит в sessionStorage, не в localStorage */
-  const where = await k.evaluate(() => [!!sessionStorage.getItem('tb-grp'), !!localStorage.getItem('tb-grp')]);
-  assert.deepEqual(where, [true, false]); ok('токен группы только в sessionStorage');
-  await k.evaluate(() => { const g = JSON.parse(sessionStorage.getItem('tb-grp')); g.exp = Date.now() + 1500; sessionStorage.setItem('tb-grp', JSON.stringify(g)); });
-  await k.reload(); await k.waitForTimeout(2600);
-  await k.waitForSelector('#axGc'); ok('сеанс группы истёк: снова ввод кода');
+  await t.click('[data-act=openKeyGroup]');
+  await t.waitForSelector('.sp-kid');
+  assert.match(await t.textContent('.sp-kid'), /Айша/); ok('учитель снова открывает группу из аккаунта и видит ребёнка');
+  /* группа учителя с аккаунтом: токен устройства живёт 4 часа */
+  const dev = await k.evaluate(() => JSON.parse(localStorage.getItem('tb-dev')));
+  assert.ok(dev && dev.exp - Date.now() <= 4 * 3600 * 1000 + 60000, 'токен группы учителя — не дольше 4 часов'); ok('токен группы учителя с аккаунтом — 4 часа');
+  await k.evaluate(() => { const g = JSON.parse(localStorage.getItem('tb-dev')); g.exp = Date.now() + 1500; localStorage.setItem('tb-dev', JSON.stringify(g)); });
+  await k.waitForTimeout(1700); await k.reload(); await k.waitForSelector('.mapview');
+  assert.equal(await k.evaluate(() => localStorage.getItem('tb-dev')), null);
+  ok('сеанс группы истёк: код нужно ввести снова');
 
   /* 9. удаление аккаунта родителя */
   await p.click('[data-act=exit]'); await unlock(p);
@@ -209,7 +210,8 @@ async function doLegend(p) { /* проходит первую легенду: с
   /* 10. русский язык: ключевые экраны */
   await p.click('[data-act=exit]'); await p.click('#sndBtnM'); await p.click('#sndp [data-lg=ru]'); await p.keyboard.press('Escape');
   await p.click('#bnav [data-v=adults]');
-  assert.match(await p.locator('h1').textContent(), /взрослых/); ok('русская версия экрана проверки');
+  await p.waitForSelector('[data-form=login]'); assert.equal(await p.locator('h1').textContent(), 'Вход'); assert.equal(await p.locator('#axAns, .ax-sum').count(), 0);
+  ok('русская версия: «Ересектерге» сразу открывает «Вход», без примера');
 
   assert.deepEqual(errors, [], 'ошибки в консоли: ' + errors.join('\n'));
   ok('нет ошибок в консоли и нарушений CSP');

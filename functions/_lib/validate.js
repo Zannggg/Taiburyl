@@ -10,7 +10,7 @@ export const PLAN_SECONDS = { family_month: 30 * 86400, center_month: 30 * 86400
 export const MAX_CHILDREN = { parent: 10, teacher: 40 };
 export const MAX_GROUPS_PER_TEACHER = 30;
 export const MAX_PROGRESS_BATCH = 500;
-export const MAX_PROGRESS_PER_CHILD = 2000;
+export const MAX_PROGRESS_PER_CHILD = 6000; // уроки и сказки + до ~3000 задач тренажёра
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128; // верхняя граница, чтобы не отдавать CPU на гигантские пароли
 

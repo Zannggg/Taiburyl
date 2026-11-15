@@ -1,6 +1,7 @@
 import { ApiError, json, route } from '../../_lib/http.js';
 import { limit } from '../../_lib/auth.js';
 import { sha256Hex } from '../../_lib/crypto.js';
+import { childHomework } from '../../_lib/space.js';
 
 // Состояние устройства, вошедшего по коду: название, дети, аулы, пройденные классом.
 // Нужен, когда взрослый добавил детей после того, как устройство вошло. Выход: POST /api/group/me с методом DELETE.
@@ -23,7 +24,8 @@ export const onRequest = route({
       ? (await ctx.db.listSpaceChildren(group.id)).map((c) => ({ id: c.id, nickname: c.nickname, avatar: c.avatar }))
       : await ctx.db.listChildrenOfGroup(group.id);
     const class_auls = (await ctx.db.listClassAuls(group.id)).map((r) => r.aul_id);
-    return json({ group: { name: group.name, type: group.type }, children, class_auls });
+    const homework = await childHomework(ctx, group);
+    return json({ group: { name: group.name, type: group.type, track: group.track || 'tales' }, children, class_auls, homework });
   },
 
   // «Выйти» на устройстве: токен удаляется на сервере.

@@ -1,0 +1,92 @@
+/* Тайбурыл: единая дизайн-система «Дала» (P5). Общие токены и компоненты для обоих треков.
+   Подключается после redesign.css и до pz.css. Сказочный трек — тёплый вариант (иллюстрации, маскоты, степь),
+   трек «играющих» (pz.css, html.trk-pz) — строгий вариант с теми же шапкой, меню, кнопками, карточками и шрифтами.
+   Шрифты: Nunito во всём интерфейсе; Yeseva One — логотип, название аула на плашке карты и заголовки сказок. */
+:root{
+  --tb-head:#231C17;--tb-head-t:#F4E6C8;--tb-head-m:#B7A68B;--tb-head-line:rgba(244,230,200,.28);
+  --tb-bg:#F7F2E8;--tb-card:#FFFFFF;--tb-line:#E8DFCC;--tb-text:#2A1E1A;--tb-mute:#7A6A52;
+  --tb-red:#B93A2B;--tb-red-d:#5E1813;--tb-gold:#D9A53A;--tb-gold-l:#F0C766;
+  --tb-font:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--tb-serif:"Yeseva One",Georgia,serif;
+  --tb-r-card:12px;--tb-r-btn:10px;--tb-shadow:0 2px 10px rgba(42,30,26,.06);
+  --body:var(--tb-font);
+}
+html[data-pz="dark"]{--tb-shadow:none}
+html,body,.shell{background:var(--tb-bg)}
+
+/* ---------- орнамент «қошқар мүйіз»: полоска под шапкой ---------- */
+.mtop::after,.snav::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;pointer-events:none;background:linear-gradient(90deg,var(--tb-red),var(--tb-gold));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 6'%3E%3Cpath d='M0 5h6c0-3 4-4 5-1.6.6 1.4-1.4 2-1.8.6M32 5h-6c0-3-4-4-5-1.6-.6 1.4 1.4 2 1.8.6M14 5h4' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/32px 6px repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 6'%3E%3Cpath d='M0 5h6c0-3 4-4 5-1.6.6 1.4-1.4 2-1.8.6M32 5h-6c0-3-4-4-5-1.6-.6 1.4 1.4 2 1.8.6M14 5h4' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/32px 6px repeat-x}
+
+/* ---------- шапка телефона и нижнее меню ---------- */
+.mtop{background:var(--tb-head);color:var(--tb-head-t)}
+.mbrand{color:var(--tb-head-t)}
+.mbrand b,.snav .brand b{font-family:var(--tb-serif);font-weight:400}
+.mbrand .ico,.snav .brand .ico{background:#FBF3E0;border:1.5px solid var(--tb-gold);box-shadow:none}
+.mtop .rnd,.snav .rnd{width:44px;height:44px;border-radius:var(--tb-r-btn);border:1px solid var(--tb-head-line);background:transparent;color:var(--tb-head-t)}
+.mtop .rnd:hover,.snav .rnd:hover{background:rgba(244,230,200,.08)}
+.mtop .rnd svg,.snav .rnd svg{width:20px;height:20px}
+.mtop .tcount,.mtop .streak{color:var(--tb-head-t)}
+.bnav{background:var(--tb-head);border-top:0}
+.bnav button{color:var(--tb-head-m);font:800 .72rem var(--tb-font)}
+.bnav button[aria-current="true"]{color:var(--tb-gold-l);background:none;box-shadow:inset 0 2px 0 var(--tb-gold)}
+.bnav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+@media (max-width:400px){.bnav button{font-size:.66rem}}
+
+/* ---------- компьютер: одна верхняя панель для обоих треков ---------- */
+@media (min-width:760px){
+  .shell{flex-direction:column}
+  .snav{flex-direction:row;align-items:center;position:sticky;top:0;z-index:30;height:60px;flex:none;width:auto;padding:0 24px;gap:24px;
+    background:var(--tb-head);background-image:none;color:var(--tb-head-t)}
+  .snav .brand{padding:0;min-height:44px;gap:10px;flex:none;color:var(--tb-head-t)}
+  .snav .brand .ico{width:34px;height:34px;padding:2px}
+  .snav .brand b{font-size:1.3rem}
+  .snav-orn{display:none}
+  .snav .nav{flex-direction:row;gap:2px;height:100%;align-items:stretch}
+  .snav .nav button{width:auto;min-height:0;height:100%;border-radius:0;padding:0 12px;gap:8px;color:var(--tb-head-m);background:none;font:800 .95rem var(--tb-font)}
+  .snav .nav button svg{width:18px;height:18px}
+  .snav .nav button:hover{background:none;color:var(--tb-head-t)}
+  .snav .nav button[aria-current="true"]{background:none;color:var(--tb-head-t);box-shadow:inset 0 -3px 0 var(--tb-gold)}
+  .snav-foot{margin:0 0 0 auto;flex-direction:row;align-items:center;gap:10px}
+  .snav .adult-btn{min-height:40px;border:1px solid var(--tb-head-line);border-radius:var(--tb-r-btn);color:var(--tb-head-t);font:800 .9rem var(--tb-font);padding:0 12px}
+  .snav .adult-btn::before{width:18px;height:18px}
+  .snav .who-chip{width:auto;max-width:200px}
+  .lgs{align-self:center;border:1px solid var(--tb-head-line);border-radius:var(--tb-r-btn)}
+  .lgs button{min-height:38px;min-width:42px;color:var(--tb-head-m);font:800 .88rem var(--tb-font)}
+  .lgs button[aria-pressed="true"]{background:var(--tb-gold);color:var(--tb-head)}
+  .snav-btns{gap:6px}
+  .stage{padding:24px 24px 16px}
+  .sndp{top:70px;right:24px}
+}
+@media (min-width:760px) and (max-width:1199px){
+  .snav{gap:12px;padding:0 14px}
+  .snav .brand b{display:none}
+  .snav .nav button{padding:0 8px;font-size:.88rem}
+  .snav .nav button svg{display:none!important}
+}
+
+/* ---------- компоненты: кнопки, карточки, заголовки ---------- */
+.btn,.pbtn{border-radius:var(--tb-r-btn)}
+.card{background:var(--tb-card);border:1px solid var(--tb-line);border-radius:var(--tb-r-card);box-shadow:var(--tb-shadow);padding:4px}
+.card>.stitch{border:0}
+.card h2{font:900 1.15rem var(--tb-font);color:var(--tb-text)}
+.who-chip{border-radius:var(--tb-r-btn)}
+h1,h2,h3{font-family:var(--tb-font);font-weight:900}
+/* Yeseva One: название аула на плашке и заголовки сказок */
+.plate-name{font-family:var(--tb-serif);font-weight:400}
+html[data-view="tales"] .book h1,html[data-view="ktale"] .book h1,html[data-view="korkyt"] .book h1,html[data-view="legends"] .book h1,html[data-view="legend"] .book h1,
+html[data-view="tales"] .book h2,html[data-view="legends"] .book h2{font-family:var(--tb-serif);font-weight:400}
+.plate{border-radius:var(--tb-r-card)}
+.mapbox{border-radius:var(--tb-r-card)}
+
+/* ---------- плавная смена содержимого (шапка и меню остаются на месте) ---------- */
+@keyframes tb-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#app.tb-swap>*{animation:tb-in .2s ease-out}
+@media (prefers-reduced-motion:reduce){#app.tb-swap>*{animation:none}}
+
+/* ---------- кабинеты: вход через аккаунт, привязка, код для детей ---------- */
+.sp-acc{display:flex;flex-direction:column;align-items:center;gap:2px}
+.sp-acc small{font:700 .8rem var(--tb-font);opacity:.85}
+.sp-linkbox h3{margin:0 0 4px}
+.sp-accnote{margin:0}

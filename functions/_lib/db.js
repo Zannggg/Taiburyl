@@ -3,7 +3,7 @@
 // Диалект: обычный SQL; специфика D1 ограничена API prepare/bind/batch (см. docs/MIGRATION.md).
 import { newId } from './crypto.js';
 
-export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars'];
+export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments'];
 
 // Группы и семьи без активности столько секунд удаляются автоматически (60 дней).
 export const SPACE_TTL = 60 * 86400;
@@ -21,12 +21,14 @@ export function createDb(d1) {
     async createUser(u) {
       const id = newId();
       await run(
-        `INSERT INTO users (id, email, password_hash, role, lang, consent_at, consent_version, adult_confirmed, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-        id, u.email, u.password_hash, u.role, u.lang, u.now, u.consent_version, u.now,
+        `INSERT INTO users (id, email, password_hash, role, lang, consent_at, consent_version, adult_confirmed, created_at, name, google_sub)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+        id, u.email, u.password_hash, u.role, u.lang, u.now, u.consent_version, u.now, u.name || null, u.google_sub || null,
       );
       return id;
     },
+    getUserByGoogleSub: (sub) => one('SELECT * FROM users WHERE google_sub = ?', sub),
+    setUserGoogle: (id, sub, name) => run('UPDATE users SET google_sub = ?, name = COALESCE(?, name) WHERE id = ?', sub, name || null, id),
     getUserByEmail: (email) => one('SELECT * FROM users WHERE email = ?', email),
     getUserById: (id) => one('SELECT * FROM users WHERE id = ?', id),
     setPasswordHash: (userId, hash) => run('UPDATE users SET password_hash = ? WHERE id = ?', hash, userId),
@@ -34,7 +36,18 @@ export function createDb(d1) {
     // Полное удаление: дети, прогресс, группы (оставшиеся в них дети отвязываются), сессии. Одна транзакция.
     async deleteUserCascade(userId) {
       await d1.batch([
+        // группы по ключу, привязанные к аккаунту, не удаляются: отвязываются и дальше работают по ключу
+        q('UPDATE groups SET teacher_id = NULL WHERE teacher_id = ? AND key_hash IS NOT NULL', userId),
         q('DELETE FROM progress WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
+        q('DELETE FROM puzzle_attempts WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
+        q('DELETE FROM assessments WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
+        q('DELETE FROM homework WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
+        // дети групп аккаунта без родителя-владельца (добавлены в кабинете группы, P5) удаляются вместе с группой:
+        // отвязать их нельзя (ребёнок без группы и без владельца запрещён схемой)
+        ...['progress', 'puzzle_attempts', 'assessments', 'class_stars'].map((t) => q(`DELETE FROM ${t} WHERE child_id IN (SELECT id FROM children WHERE owner_id IS NULL AND group_id IN (SELECT id FROM groups WHERE teacher_id = ?))`, userId)),
+        q('DELETE FROM class_stars WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
+        q('DELETE FROM class_aul WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
+        q('DELETE FROM children WHERE owner_id IS NULL AND group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('DELETE FROM group_tokens WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('UPDATE children SET group_id = NULL WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('DELETE FROM children WHERE owner_id = ?', userId),
@@ -69,7 +82,7 @@ export function createDb(d1) {
     getGroupByCode: (code) => one('SELECT * FROM groups WHERE join_code = ?', code),
     countGroups: async (teacherId) => (await one('SELECT COUNT(*) AS n FROM groups WHERE teacher_id = ?', teacherId)).n,
     listGroups: (teacherId) => all(
-      `SELECT g.id, g.name, g.join_code, g.created_at,
+      `SELECT g.id, g.name, g.join_code, g.created_at, g.type, g.track, (g.key_hash IS NOT NULL) AS by_key,
               (SELECT COUNT(*) FROM children c WHERE c.group_id = g.id) AS children_count
        FROM groups g WHERE g.teacher_id = ? ORDER BY g.created_at, g.id`, teacherId),
     updateGroupName: (id, name) => run('UPDATE groups SET name = ? WHERE id = ?', name, id),
@@ -80,6 +93,7 @@ export function createDb(d1) {
     async deleteGroup(id) {
       await d1.batch([
         q('DELETE FROM group_tokens WHERE group_id = ?', id),
+        q('DELETE FROM homework WHERE group_id = ?', id),
         q('UPDATE children SET group_id = NULL WHERE group_id = ?', id),
         q('DELETE FROM groups WHERE id = ?', id),
       ]);
@@ -107,7 +121,8 @@ export function createDb(d1) {
     updateChild: (id, nickname, avatar, groupId) =>
       run('UPDATE children SET nickname = ?, avatar = ?, group_id = ? WHERE id = ?', nickname, avatar, groupId, id),
     async deleteChild(id) {
-      await d1.batch([q('DELETE FROM progress WHERE child_id = ?', id), q('DELETE FROM children WHERE id = ?', id)]);
+      await d1.batch([q('DELETE FROM progress WHERE child_id = ?', id), q('DELETE FROM puzzle_attempts WHERE child_id = ?', id),
+        q('DELETE FROM assessments WHERE child_id = ?', id), q('DELETE FROM children WHERE id = ?', id)]);
     },
 
     // ---------- progress ----------
@@ -158,11 +173,11 @@ export function createDb(d1) {
 
     // ---------- группы и семьи по ключу (без аккаунта) ----------
     // key_hash — sha256 ключа; teacher_id остаётся NULL. plan/plan_expires_at — задел под подписку, пока NULL.
-    async createSpace({ type, name, joinCode, keyHash, now }) {
+    async createSpace({ type, name, joinCode, keyHash, now, track = 'tales' }) {
       const id = newId();
       await run(
-        `INSERT INTO groups (id, type, teacher_id, name, join_code, key_hash, created_at, last_active_at)
-         VALUES (?, ?, NULL, ?, ?, ?, ?, ?)`, id, type, name, joinCode, keyHash, now, now);
+        `INSERT INTO groups (id, type, teacher_id, name, join_code, key_hash, created_at, last_active_at, track)
+         VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)`, id, type, name, joinCode, keyHash, now, now, track);
       return id;
     },
     getSpaceByKeyHash: (keyHash) => one('SELECT * FROM groups WHERE key_hash = ?', keyHash),
@@ -191,6 +206,9 @@ export function createDb(d1) {
     async deleteSpace(id) {
       await d1.batch([
         q('DELETE FROM progress WHERE child_id IN (SELECT id FROM children WHERE group_id = ?)', id),
+        q('DELETE FROM puzzle_attempts WHERE child_id IN (SELECT id FROM children WHERE group_id = ?)', id),
+        q('DELETE FROM assessments WHERE child_id IN (SELECT id FROM children WHERE group_id = ?)', id),
+        q('DELETE FROM homework WHERE group_id = ?', id),
         q('DELETE FROM class_stars WHERE group_id = ?', id),
         q('DELETE FROM class_aul WHERE group_id = ?', id),
         q('DELETE FROM group_tokens WHERE group_id = ?', id),
@@ -213,6 +231,58 @@ export function createDb(d1) {
     async addClassStar(groupId, childId, aulId, now) {
       await run('INSERT INTO class_stars (id, group_id, child_id, aul_id, created_at) VALUES (?, ?, ?, ?, ?)', newId(), groupId, childId, aulId, now);
     },
+
+    // ---------- трек группы, домашние задания, попытки задач (миграция 0004) ----------
+    linkGroup: (id, userId) => run('UPDATE groups SET teacher_id = ? WHERE id = ?', userId, id),
+    setGroupTrack: (id, track) => run('UPDATE groups SET track = ? WHERE id = ?', track, id),
+    async createHomework({ groupId, theme, level, puzzleIds, dueAt, now }) {
+      const id = newId();
+      await run('INSERT INTO homework (id, group_id, theme, level, puzzle_ids, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        id, groupId, theme, level, JSON.stringify(puzzleIds), dueAt, now);
+      return id;
+    },
+    countActiveHomework: async (groupId, now) => (await one('SELECT COUNT(*) AS n FROM homework WHERE group_id = ? AND due_at >= ?', groupId, now)).n,
+    // последние задания группы: сначала текущие (ближайший срок), потом прошедшие
+    listHomework: (groupId, limitN = 30) => all(
+      'SELECT id, theme, level, puzzle_ids, due_at, created_at FROM homework WHERE group_id = ? ORDER BY due_at DESC, created_at DESC LIMIT ?', groupId, limitN),
+    getHomework: (groupId, id) => one('SELECT * FROM homework WHERE id = ? AND group_id = ?', id, groupId),
+    deleteHomework: (id) => run('DELETE FROM homework WHERE id = ?', id),
+    // итог по заданию для каждого ребёнка группы: решено, ошибки, подсказки (по задачам задания)
+    homeworkStats: (groupId, puzzleIdsJson) => all(
+      `SELECT a.child_id, SUM(a.solved) AS solved, SUM(a.errors) AS errors, SUM(a.hints) AS hints, COUNT(*) AS touched
+       FROM puzzle_attempts a JOIN children c ON c.id = a.child_id
+       WHERE c.group_id = ? AND a.puzzle_id IN (SELECT value FROM json_each(?))
+       GROUP BY a.child_id`, groupId, puzzleIdsJson),
+    // точность по темам для всей группы: задачи, решённые без ошибок, из всех, над которыми работали
+    themeStats: (groupId) => all(
+      `SELECT a.theme, COUNT(*) AS n, SUM(CASE WHEN a.solved = 1 AND a.errors = 0 THEN 1 ELSE 0 END) AS clean
+       FROM puzzle_attempts a JOIN children c ON c.id = a.child_id WHERE c.group_id = ? GROUP BY a.theme`, groupId),
+    // Попытка: после первого решения строка не меняется; до решения ошибки и подсказки копятся.
+    async addAttempt(childId, a, now) {
+      await run(
+        `INSERT INTO puzzle_attempts (child_id, puzzle_id, theme, level, solved, errors, hints, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (child_id, puzzle_id) DO UPDATE SET
+           errors = CASE WHEN puzzle_attempts.solved = 1 THEN puzzle_attempts.errors ELSE MIN(99, puzzle_attempts.errors + excluded.errors) END,
+           hints = CASE WHEN puzzle_attempts.solved = 1 THEN puzzle_attempts.hints ELSE MIN(99, puzzle_attempts.hints + excluded.hints) END,
+           updated_at = CASE WHEN puzzle_attempts.solved = 1 THEN puzzle_attempts.updated_at ELSE excluded.updated_at END,
+           solved = MAX(puzzle_attempts.solved, excluded.solved)`,
+        childId, a.puzzle_id, a.theme, a.level, a.solved, a.errors, a.hints, now);
+    },
+    // Отчёты теста «Талдау»: храним 20 последних на ребёнка
+    async addAssessment(childId, a, now) {
+      await d1.batch([
+        q('INSERT INTO assessments (child_id, rating, solved, total, themes, created_at) VALUES (?, ?, ?, ?, ?, ?)', childId, a.rating, a.solved, a.total, a.themes, now),
+        q('DELETE FROM assessments WHERE child_id = ? AND id NOT IN (SELECT id FROM assessments WHERE child_id = ? ORDER BY created_at DESC, id DESC LIMIT 20)', childId, childId),
+      ]);
+    },
+    listAssessments: (groupId) => all(
+      `SELECT a.child_id, a.rating, a.solved, a.total, a.themes, a.created_at FROM assessments a JOIN children c ON c.id = a.child_id
+       WHERE c.group_id = ? ORDER BY a.child_id, a.created_at DESC, a.id DESC`, groupId),
+    // точность по темам для каждого ребёнка группы (для «двух самых слабых тем»)
+    childThemeStats: (groupId) => all(
+      `SELECT a.child_id, a.theme, COUNT(*) AS n, SUM(CASE WHEN a.solved = 1 AND a.errors = 0 THEN 1 ELSE 0 END) AS clean
+       FROM puzzle_attempts a JOIN children c ON c.id = a.child_id WHERE c.group_id = ? GROUP BY a.child_id, a.theme`, groupId),
+    countAttempts: async (childId) => (await one('SELECT COUNT(*) AS n FROM puzzle_attempts WHERE child_id = ?', childId)).n,
 
     // ---------- group tokens ----------
     async createGroupToken(groupId, tokenHash, expiresAt, now, place = null) {

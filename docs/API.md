@@ -23,6 +23,7 @@
 | `CODE_INVALID`, `CODE_USED` | 404/409 | код доступа |
 | `GROUP_CODE_INVALID` | 404 | неверный код группы или семьи |
 | `KEY_INVALID` | 404 | неверный ключ группы/семьи (после 10 неудач с одного IP за 15 мин блокируется и верный) |
+| `HW_LIMIT` (`max`) | 409 | больше 5 текущих домашних заданий в группе |
 | `CREATE_LIMIT` | 429 | больше 3 новых групп/семей в сутки с одного IP |
 | `GROUP_ONLY` | 403 | режим класса — только для группы, не для семьи |
 | `GROUP_TOKEN_INVALID` | 401 | токен группы неверен или истёк |
@@ -50,7 +51,7 @@
 ## Прогресс
 Запись: `{ aul_id, task_id, status: "started"|"solved", stars: 0..3, tumar_id? }`; `aul_id`/`task_id`/`tumar_id` — до 64 знаков `A–Z a–z 0–9 _ . : -`.
 - `GET /api/progress?child_id=…` → `{ items }`; без `child_id` — по всем видимым детям (в записи есть `child_id`).
-- `PUT /api/progress` `{ child_id, items: [...до 500] }` → `{ ok, saved }`. Слияние: `solved` не откатывается, звёзды — максимум, `tumar_id` не затирается. Повтор безопасен — так же переносится гостевой прогресс при регистрации (создать ребёнка → одним `PUT` отправить всё из `localStorage`). До 2000 записей на ребёнка.
+- `PUT /api/progress` `{ child_id, items: [...до 500] }` → `{ ok, saved }`. Слияние: `solved` не откатывается, звёзды — максимум, `tumar_id` не затирается. Повтор безопасен — так же переносится гостевой прогресс при регистрации (создать ребёнка → одним `PUT` отправить всё из `localStorage`). До 6000 записей на ребёнка. Тренажёр задач пишет сюда же: `aul_id = pz.<тема>-<уровень>` (например `pz.fork-1`), `task_id` — id задачи Lichess, `stars` 1–3.
 
 ## Доступ (платные аулы)
 - `POST /api/access/redeem` `{ code }` → `{ ok, plan, expires_at }` (`null` — бессрочно). Не более 10 попыток в час.
@@ -70,6 +71,12 @@
 - Режим класса (только `group`): `POST /api/space/class/star` `{ child_id, aul_id }` — звёздочка ребёнку; `POST /api/space/class/done` `{ aul_id }` → `{ class_auls }` — аул пройден группой (у детей группы он открыт).
 - Вход устройства: `POST /api/group/join` `{ code }` → `{ group: { name, type }, children, class_auls, token, expires_in }`. Токен группы/семьи по ключу действует 90 дней (старые группы учителей с аккаунтом — 4 часа). Заголовок `Authorization: Bearer <token>`:
   `GET /api/group/me` → `{ group, children, class_auls }`; `DELETE /api/group/me` — выход; `POST /api/group/pick` `{ child_id }` — ребёнок выбран (последний вход); `PUT|GET /api/group/progress` — как раньше (обновляют последний вход и активность).
+- Трек группы (миграция 0004): `POST /api/space` принимает `track: "tales"|"puzzles"` (только для `group`, по умолчанию `tales`; у семьи всегда `tales`); `PUT /api/space` `{ name?, track? }` (трек — только группа, иначе `GROUP_ONLY`). `space.track` есть в ответах кабинета, `group.track` — в `/api/group/join` и `/api/group/me`.
+- Домашние задания (группа с треком `puzzles`): `POST /api/space/homework` `{ theme, level: 1|2|3, puzzle_ids: [5, 10 или 15 id из puzzles/<тема>-<уровень>.json], due_at }` → 201 `{ homework }`; не больше 5 текущих (`HW_LIMIT`, 409); `DELETE /api/space/homework/:id`. В `GET /api/space` у такой группы есть `homework: [{ id, theme, level, puzzle_ids, due_at, created_at, stats: [{ child_id, solved, errors, hints, touched }] }]` и `themes: [{ theme, n, clean }]` (точность по теме = `clean / n`: задачи, решённые без ошибок, из всех, над которыми работали). Устройство получает `homework` (текущие и прошедшие не дольше 7 дней) в `/api/group/join` и `/api/group/me`.
+- Попытки задач: `POST /api/group/attempt` (Bearer-токен устройства) `{ child_id, items: [{ puzzle_id, theme, level, solved: bool, errors 0–99, hints 0–99 }] }` (до 50 за раз, до 4000 строк на ребёнка). До первого решения ошибки и подсказки копятся, после решения строка не меняется. Темы — `PUZZLE_THEMES` в `functions/_lib/space.js`.
 - Схема: `groups` (type, teacher_id необязателен, key_hash, join_code, plan, plan_expires_at — задел под подписку, last_active_at), `children` (owner_id необязателен, last_seen_at; столбец `last_place` и `group_tokens.place` в схеме остались, но не используются), `class_aul`, `class_stars` — `migrations/0003_spaces.sql` (копия без комментариев для D1 Console: `migrations/console/0003_spaces.sql`). Сначала на `taiburyl-preview`, потом на `taiburyl`.
 - Админ-скрипты без Wrangler (печатают SQL для D1 Console): `node scripts/space_admin.js new-key|new-code|delete|stats|find`.
 - `rate_limits`: ключ — sha256 от «область:значение» (IP, id токена); секрет `RATE_SALT` (задан в Production и Preview) подмешивается в хеш. Строки живут до конца окна лимита (от 10 минут до суток) и удаляются при очередной чистке.
+
+## GET /api/auth/config
+Что включено на окружении. Ответ: `{ "google": true|false }` — `true`, если заданы `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`. Без авторизации, `cache-control: no-store`. Сайт спрашивает только на экранах для взрослых; без `google: true` кнопку «Google арқылы кіру» не показывает.

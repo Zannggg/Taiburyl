@@ -14,9 +14,25 @@
   Cache-Control: no-cache
 /redesign*
   Cache-Control: no-cache
+/trainer.js
+  Cache-Control: no-cache
+/openings.js
+  Cache-Control: no-cache
+/assess.js
+  Cache-Control: no-cache
+/space.js
+  Cache-Control: no-cache
+/puzzles/*
+  Cache-Control: public, max-age=3600
+/openings/*
+  Cache-Control: public, max-age=3600
 /assets/*
   Cache-Control: public, max-age=2592000
 /styles.css
+  Cache-Control: no-cache
+/pz.css
+  Cache-Control: no-cache
+/brand.css
   Cache-Control: no-cache
 /vendor/*
   Cache-Control: no-cache
