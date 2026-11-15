@@ -159,6 +159,6 @@ function render(){
   view='intro';renderIntro();
 }
 function init(){if(!bridge())return;A.RELOAD.push(()=>{load();R=null;view='intro';});load();}
-window.TBAssess={init,render,open(){bridge();if(R&&!R.over)return;view='intro';shown=-1;TR().show('test',render);},
+window.TBAssess={init,render,reload(){if(bridge()&&!R)load();},text:k=>tx()[k],open(){bridge();if(R&&!R.over)return;view='intro';shown=-1;TR().show('test',render);},
   last,history:()=>hist.slice(),debug:()=>R?{i:R.i,est:R.est,res:Object.assign({},R.res),left:left()}:{view,n:hist.length}};
 })();

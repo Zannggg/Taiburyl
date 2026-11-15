@@ -588,7 +588,7 @@ function applyTrack(){
   if(!app||!app.forceTrack)return;
   const t=S.dev&&S.dev.track==='puzzles'?'puzzles':null,was=app.track();
   app.forceTrack(t);
-  if(window.TBTrainer)TBTrainer.setExtra(t?HW_EXTRA:null);
+  if(window.TBTrainer&&(t||TBTrainer.extra()===HW_EXTRA))TBTrainer.setExtra(t?HW_EXTRA:null);   /* надстройку «Өзім үшін» (auth.js) не трогаем */
   if(booting)return;   /* при запуске страница ещё не отрисована: app.js сам выберет вид по треку */
   if(was!==app.track()&&app.view()!=='space'){if(app.view()==='ptrain'&&app.track()==='tales')app.go('map');else app.render();}
   else if(window.TBTrainer)TBTrainer.refresh();

@@ -4584,6 +4584,9 @@ const TBAPP={
   enterChild(ov){LS.ov=ov;RELOAD.forEach(f=>f());syncStreak();},
   leaveChild(){LS.ov=null;RELOAD.forEach(f=>f());syncStreak();},
   setAccess(a){accessState=a;},
+  /* серия дней «своего профиля» (роль «Өзім үшін»): auth.js сверяет её с днями на сервере */
+  streakDay:()=>streak.last?dayNum(streak.last):null,
+  setStreak(o){try{LS.setItem('tb-streak',JSON.stringify(o));}catch(e){}loadStreak();syncStreak();},
   lessons:()=>LESSONS.map(l=>({id:l.id})),openLesson:i=>{const l=LESSONS[i];if(l)classOpen.add(l.id);openLesson(i);},
   setClassOpen(ids){classOpen.clear();(ids||[]).forEach(x=>classOpen.add(x));},
   setCompleteHook(f){classHook=f||null;}

@@ -824,7 +824,8 @@ function shell(){
   $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
-  const b4=adults?['adults',tr('nav.adults')]:['tumars',tr('nav.tumars')];
+  const meU=window.TBAuth&&TBAuth.user&&TBAuth.user(),me=!!(meU&&meU.role==='self');   /* роль «Өзім үшін»: пункт ведёт на «Менің прогресім» */
+  const b4=adults?['adults',me?TBAuth.text('meProg'):tr('nav.adults')]:['tumars',tr('nav.tumars')];
   const bi=pz?pzItems.concat(adults?[b4]:[])
     :[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
   $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');

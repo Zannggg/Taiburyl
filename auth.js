@@ -36,7 +36,7 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
   noAcc:'Ещё нет аккаунта?',toReg:'Зарегистрироваться',haveAcc:'Уже есть аккаунт?',toLogin:'Войти',
   guestNote:'Бесплатная часть сайта работает без регистрации. Прогресс гостя хранится на этом устройстве.',
   regT:'Регистрация',regLead:'Регистрация только для взрослых. О детях мы храним лишь ник, картинку и прогресс.',
-  role:'Кто вы',roleParent:'Родитель',roleTeacher:'Мұғалім',lang:'Язык',langKz:'Қазақша',langRu:'Русский',
+  role:'Кто вы',roleParent:'Родитель',roleTeacher:'Учитель',roleSelf:'Для себя',roleSelfD:'Учусь играть в шахматы: задачи, дебюты, тест.',meProg:'Мой прогресс',lang:'Язык',langKz:'Қазақша',langRu:'Русский',
   adultChk:'Мне есть 18 лет',privChk:'Согласен(на) с',privLink:'политикой конфиденциальности',regGo:'Зарегистрироваться',
   chkNeed:'Отметьте обе галочки, чтобы продолжить.',
   /* кабинет */
@@ -52,7 +52,12 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
   grpCode:'Код группы (6 символов)',grpLinkGo:'Привязать',grpLinked:'Привязан к группе.',grpUnlink:'Отвязать от группы',
   grpLinkOk:'Готово: ребёнок привязан к группе.',grpUnlinkOk:'Ребёнок отвязан от группы.',
   trT:'Перенести прогресс гостя?',trD:(n,k)=>`На этом устройстве уже выполнено: ${n}. Перенести это на профиль «${k}»? Гостевой прогресс на устройстве останется, ничего не пропадёт.`,
-  trYes:'Перенести',trNo:'Не сейчас',trOk:'Прогресс перенесён.',trBtn:n=>`Перенести прогресс гостя (${n})`,
+  trYes:'Перенести',trNo:'Не сейчас',trOk:'Прогресс перенесён.',
+  meHello:n=>n?`Привет, ${n}!`:'Привет!',meLvl:'Уровень',meNoTest:'Пройдите тест, чтобы узнать уровень',meWeak:'Слабые темы',meNoWeak:'Слабых тем пока нет',
+  meStart:'Начать',meSolved:'Решено · точность',meHist:'История тестов',meSync:'Прогресс хранится в аккаунте — входите с любого устройства и продолжайте.',
+  roleT:'Сменить роль',roleD:'Ваш прогресс сохранится. Учитель — откроются группы; родитель — профили детей.',roleOk:'Роль изменена',
+  delAccWarnS:'Аккаунт и весь ваш прогресс (задачи, дебюты, тесты) будут удалены навсегда.',
+  trSelfT:'Перенести прогресс в аккаунт?',trSelfD:n=>`На этом устройстве есть прогресс до регистрации (выполнено: ${n}). Перенести его в аккаунт?`,trSelfYes:'Да, перенести',trSelfNo:'Нет',trSelfOk:'Прогресс перенесён в аккаунт',trBtn:n=>`Перенести прогресс гостя (${n})`,
   /* код доступа */
   accT:'Код доступа',accLead:'Если у вас есть код (например, после оплаты через Kaspi), введите его здесь.',accCode:'Код (12 символов)',
   accGo:'Активировать',accOk:'Код принят.',accNone:'Активных планов пока нет.',accActive:'Активные планы',
@@ -100,7 +105,8 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
     GROUP_CODE_INVALID:'Группа с таким кодом не найдена. Проверьте код.',GROUP_TOKEN_INVALID:'Сеанс группы закончился. Введите код группы ещё раз.',
     RATE_LIMITED:x=>`Слишком много попыток. Подождите около ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. и повторите.`,
     INTERNAL:'Сбой на сервере. Попробуйте чуть позже.',NETWORK:'Нет связи с интернетом. Проверьте подключение и повторите.',
-    LOCAL_CHECK:'Заполните все поля.'
+    LOCAL_CHECK:'Заполните все поля.',
+    NOT_AVAILABLE:'Эта возможность пока недоступна. Попробуйте позже.',ROLE_HAS_GROUPS:'Чтобы сменить роль, сначала удалите группы.'
   }
 },
 kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы кіру',accOr:'немесе',accGoogleNote:'Google-ден тек email мен атыңызды аламыз',
@@ -118,7 +124,7 @@ kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы к
   noAcc:'Аккаунт әлі жоқ па?',toReg:'Тіркелу',haveAcc:'Аккаунт бар ма?',toLogin:'Кіру',
   guestNote:'Сайттың тегін бөлімі тіркелусіз жұмыс істейді. Қонақтың прогресі осы құрылғыда сақталады.',
   regT:'Тіркелу',regLead:'Тіркелу тек ересектерге арналған. Балалар туралы тек лақап ат, сурет және прогресс сақталады.',
-  role:'Сіз кімсіз',roleParent:'Ата-ана',roleTeacher:'Мұғалім',lang:'Тіл',langKz:'Қазақша',langRu:'Русский',
+  role:'Сіз кімсіз',roleParent:'Ата-ана',roleTeacher:'Мұғалім',roleSelf:'Өзім үшін',roleSelfD:'Шахматты өзім үйренемін: есептер, дебюттер, тест.',meProg:'Менің прогресім',lang:'Тіл',langKz:'Қазақша',langRu:'Русский',
   adultChk:'Мен 18 жаста немесе одан үлкенмін',privChk:'Келісемін:',privLink:'құпиялылық саясаты',regGo:'Тіркелу',
   chkNeed:'Жалғастыру үшін екі белгіні де қойыңыз.',
   cabParT:'Ата-ана кабинеті',cabTeaT:'Мұғалім кабинеті',signedAs:'Сіз мына поштамен кірдіңіз',guestKept:'Осы құрылғыдағы қонақ прогресі өзгермейді.',
@@ -133,6 +139,11 @@ kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы к
   grpCode:'Топ коды (6 таңба)',grpLinkGo:'Қосу',grpLinked:'Топқа қосылған.',grpUnlink:'Топтан шығару',
   grpLinkOk:'Дайын: бала топқа қосылды.',grpUnlinkOk:'Бала топтан шығарылды.',
   trT:'Қонақтың прогресін көшіру керек пе?',trD:(n,k)=>`Бұл құрылғыда орындалғаны: ${n}. Соны «${k}» профиліне көшірейік пе? Қонақ прогресі құрылғыда қала береді, ештеңе жоғалмайды.`,
+  meHello:n=>n?`Сәлем, ${n}!`:'Сәлем!',meLvl:'Деңгей',meNoTest:'Деңгейіңізді білу үшін тест өтіңіз',meWeak:'Әлсіз тақырыптар',meNoWeak:'Әзірге әлсіз тақырып жоқ',
+  meStart:'Бастау',meSolved:'Шешілді · дәлдік',meHist:'Тесттер тарихы',meSync:'Прогресс аккаунтта сақталады — кез келген құрылғыдан кіріп жалғастыра аласыз.',
+  roleT:'Рөлді өзгерту',roleD:'Прогресіңіз сақталады. Мұғалім болсаңыз, топтар ашылады; ата-ана болсаңыз — балалар профильдері.',roleOk:'Рөл өзгертілді',
+  delAccWarnS:'Аккаунт және сіздің бүкіл прогресіңіз (есептер, дебюттер, тесттер) біржола өшіріледі.',
+  trSelfT:'Прогресті аккаунтқа көшіру керек пе?',trSelfD:n=>`Бұл құрылғыда тіркелуге дейінгі прогресс бар (орындалғаны: ${n}). Соны аккаунтыңызға көшірейік пе?`,trSelfYes:'Иә, көшіру',trSelfNo:'Жоқ',trSelfOk:'Прогресс аккаунтқа көшірілді',
   trYes:'Көшіру',trNo:'Қазір емес',trOk:'Прогресс көшірілді.',trBtn:n=>`Қонақтың прогресін көшіру (${n})`,
   accT:'Қолжетімділік коды',accLead:'Кодыңыз болса (мысалы, Kaspi арқылы төлегеннен кейін), оны осында енгізіңіз.',accCode:'Код (12 таңба)',
   accGo:'Іске қосу',accOk:'Код қабылданды.',accNone:'Белсенді жоспар әзірге жоқ.',accActive:'Белсенді жоспарлар',
@@ -176,7 +187,8 @@ kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы к
     GROUP_CODE_INVALID:'Мұндай кодты топ табылмады. Кодты тексеріңіз.',GROUP_TOKEN_INVALID:'Топ сеансы аяқталды. Топ кодын қайта енгізіңіз.',
     RATE_LIMITED:x=>`Әрекет тым көп. Шамамен ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. күтіп, қайталаңыз.`,
     INTERNAL:'Серверде ақау болды. Сәл кейін қайталап көріңіз.',NETWORK:'Интернетпен байланыс жоқ. Қосылымды тексеріп, қайталаңыз.',
-    LOCAL_CHECK:'Барлық өрісті толтырыңыз.'
+    LOCAL_CHECK:'Барлық өрісті толтырыңыз.',
+    NOT_AVAILABLE:'Бұл мүмкіндік әзірге қолжетімсіз. Кейінірек қайталап көріңіз.',ROLE_HAS_GROUPS:'Рөлді өзгерту үшін алдымен топтарды өшіріңіз.'
   }
 }};
 
@@ -245,25 +257,25 @@ const pending=()=>S.ctx?S.ctx.dirty.size:0;
 function persistActive(){
   const c=S.child;
   if(!c){LOCAL.del('tb-active');SESS.del('tb-gactive');return;}
-  const v=JSON.stringify({id:c.id,nickname:c.nickname,avatar:c.avatar});
+  const v=JSON.stringify({id:c.id,nickname:c.nickname,avatar:c.avatar,self:c.self?1:0});
   if(c.src==='group'){SESS.set('tb-gactive',v);LOCAL.del('tb-active');}else{LOCAL.set('tb-active',v);SESS.del('tb-gactive');}
 }
 function clearLocalData(){ /* локальные кэши детей: при выходе и удалении аккаунта */
-  LOCAL.keys().filter(k=>k.startsWith('tb-sync:')||k.startsWith('tb-cl:')||k===KID_CACHE||k==='tb-active'||k==='tb-acct').forEach(k=>LOCAL.del(k));
+  LOCAL.keys().filter(k=>k.startsWith('tb-sync:')||k.startsWith('tb-cl:')||k.startsWith('tb-sq:')||k.startsWith('tb-sa:')||k===KID_CACHE||k==='tb-active'||k==='tb-acct').forEach(k=>LOCAL.del(k));
 }
 
 function activate(child,src){
   deactivate(true);
-  const ctx={child:{id:child.id,nickname:child.nickname,avatar:child.avatar},src,recs:{},dirty:new Set(),busy:false,retry:0,timer:0,stop:false,needLogin:false};
+  const ctx={child:{id:child.id,nickname:child.nickname,avatar:child.avatar,self:!!child.self},src,self:!!child.self,recs:{},dirty:new Set(),busy:false,retry:0,timer:0,stop:false,needLogin:false};
   const c=readCtxCache(ctx.child,src);ctx.recs=c.recs;ctx.dirty=c.dirty;
   S.ctx=ctx;S.child={...ctx.child,src};S.seq++;
   persistActive();
   /* всё, что не идёт в API (шаги на Пути батыра, стрик, победы над ботами), хранится у ребёнка локально на этом устройстве */
-  const lk='tb-cl:'+child.id,loc=jget(st_(src),lk,{});
+  const lk='tb-cl:'+child.id,loc=jget(st_(src),lk,{});ctx.loc=loc;ctx.lk=lk;
   const ov={get(k){return PROG_KEYS.includes(k)?null:(loc[k]==null?null:loc[k]);},
-    set(k,v){if(PROG_KEYS.includes(k))scheduleChanged();else{loc[k]=v;st_(src).set(lk,JSON.stringify(loc));}}};
+    set(k,v){if(PROG_KEYS.includes(k))scheduleChanged();else{loc[k]=v;st_(src).set(lk,JSON.stringify(loc));if(ctx.self&&k==='tb-streak')scheduleChanged();}}};
   app.enterChild(ov);
-  app.addRecords(Object.values(ctx.recs));
+  app.addRecords(gameRecs(ctx));
   refreshFromServer(ctx,S.seq);
 }
 function deactivate(keepView){
@@ -279,7 +291,9 @@ function scheduleChanged(){clearTimeout(changeT);changeT=setTimeout(onChanged,25
 function onChanged(){
   const ctx=S.ctx;if(!ctx)return;
   let n=0;
-  app.exportRecords().forEach(r=>{const k=rkey(r);if(!ctx.recs[k]){ctx.recs[k]=strip(r);ctx.dirty.add(k);n++;}});
+  const out=app.exportRecords();
+  if(ctx.self){const d=app.streakDay();if(d!=null)out.push(dayRec(d));}   /* «Өзім үшін»: день серии — тоже запись, чтобы серия была видна с любого устройства */
+  out.forEach(r=>{const k=rkey(r);if(!ctx.recs[k]){ctx.recs[k]=strip(r);ctx.dirty.add(k);n++;}});
   if(n){writeCtx(ctx);flush(ctx);}
 }
 const putRecs=(ctx,items)=>ctx.src==='group'
@@ -326,7 +340,8 @@ async function refreshFromServer(ctx,seq){
   items.forEach(it=>{if(!it||typeof it.aul_id!=='string')return;const k=rkey(it);onSrv.add(k);ctx.recs[k]=mergeRec(ctx.recs[k],it);});
   Object.keys(ctx.recs).forEach(k=>{if(!onSrv.has(k))ctx.dirty.add(k);}); /* то, чего на сервере нет, отправим */
   writeCtx(ctx);
-  app.addRecords(Object.values(ctx.recs));
+  app.addRecords(gameRecs(ctx));
+  if(ctx.self)applyDays(ctx);
   app.softRender();
   flush(ctx);
 }
@@ -338,6 +353,113 @@ async function transferGuest(child){
 }
 window.addEventListener('online',()=>{if(S.ctx){S.ctx.retry=0;flush(S.ctx);}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.ctx)flush(S.ctx);checkGroupExpiry();}});
+
+
+/* ================= роль «Өзім үшін / Для себя»: «свой профиль» взрослого ================= */
+/* Взрослый учится сам. На сервере у аккаунта скрытый «свой профиль» (children.is_self, миграция 0007): на него идут записи задач и дебютов
+   (как у ребёнка родителя, /api/progress), дни серии (записи st.days/d<день>), отчёты теста «Талдау» и итоги задач (/api/self/*). */
+const isSelf=()=>!!(S.user&&S.user.role==='self');
+const DAY_AUL='st.days';
+const dayRec=d=>({aul_id:DAY_AUL,task_id:'d'+d,status:'solved',stars:0,tumar_id:null});
+const gameRecs=ctx=>Object.values(ctx.recs).filter(r=>r.aul_id!==DAY_AUL);
+const dayStr=d=>new Date(d*864e5).toISOString().slice(0,10);
+/* серия по дням на сервере: если там свежее или длиннее, чем на устройстве, — берём её */
+function applyDays(ctx){
+  const days=new Set(Object.values(ctx.recs).filter(r=>r.aul_id===DAY_AUL).map(r=>parseInt(r.task_id.slice(1),10)).filter(Number.isInteger));
+  if(!days.size)return;
+  const last=Math.max(...days);let n=0;while(days.has(last-n))n++;
+  const cur=app.streakDay();
+  let curN=0;try{const o=JSON.parse(ctx.loc['tb-streak']||'null');curN=o&&o.n|0;}catch(e){}
+  if(cur==null||last>cur||(last===cur&&n>curN))app.setStreak({last:dayStr(last),n});
+}
+function selfChild(){const u=S.user;return u&&u.self_child_id?{id:u.self_child_id,nickname:u.name||'',avatar:'tulpar',self:true}:null;}
+const SELF_EXTRA={
+  onResult(r){selfQueue('tb-sa:',{puzzle_id:r.id,theme:r.theme,level:r.level,solved:!!r.solved,errors:Math.min(99,r.errors|0),hints:Math.min(99,r.hints|0)},500);},
+  onAssessment(r){selfQueue('tb-sq:',{rating:r.rating,solved:r.solved,total:r.total,themes:r.themes},20);},
+  who(){return '';}
+};
+function setSelfExtra(on){
+  const tr=window.TBTrainer;if(!tr||!tr.setExtra)return;
+  if(on)tr.setExtra(SELF_EXTRA);else if(tr.extra&&tr.extra()===SELF_EXTRA)tr.setExtra(null);
+}
+function selfQueue(pre,item,max){
+  const c=S.ctx;if(!c||!c.self)return;
+  const k=pre+c.child.id,q=jget(LOCAL,k,[]);q.push(item);LOCAL.set(k,JSON.stringify(q.slice(-max)));
+  flushSelf();
+}
+let selfBusy=false;
+async function flushSelf(){
+  const c=S.ctx;if(selfBusy||!c||!c.self||!S.user)return;
+  selfBusy=true;let sentTest=false;
+  try{
+    for(const [pre,path,part] of [['tb-sq:','/api/self/assessment',1],['tb-sa:','/api/self/attempt',50]]){
+      const k=pre+c.child.id;
+      for(;;){
+        const q=jget(LOCAL,k,[]);if(!q.length)break;
+        const items=q.slice(0,part);
+        try{await api('POST',path,part===1?items[0]:{items});if(part===1)sentTest=true;}
+        catch(e){if(isNet(e)||e.code==='UNAUTHORIZED')return;}   /* без сети ждём; неверные записи не повторяем */
+        const rest=jget(LOCAL,k,[]).slice(items.length);if(rest.length)LOCAL.set(k,JSON.stringify(rest));else LOCAL.del(k);
+      }
+    }
+  }finally{selfBusy=false;if(sentTest)loadSelf();}
+}
+/* история тестов и итоги по темам — с сервера (видно с любого устройства) */
+async function loadSelf(){
+  const c=S.ctx;if(!c||!c.self)return null;
+  let r;try{r=await api('GET','/api/self');}catch(e){return null;}
+  if(S.ctx!==c)return null;
+  S.selfData={assessments:r.assessments||[],themes:r.themes||[]};
+  if(!jget(LOCAL,'tb-sq:'+c.child.id,[]).length){   /* пока свои отчёты не ушли, историю на устройстве не трогаем */
+    const list=S.selfData.assessments.slice(0,20).reverse(),hist=[];
+    list.forEach((a,i)=>hist.push({t:a.created_at,r:a.rating,n:a.solved,m:a.total,th:a.themes||{},d:i?a.rating-list[i-1].rating:null}));
+    const loc=c.loc;   /* тот же объект, что читает игра через LS.ov */
+    if(hist.length||loc['tb-ts']){loc['tb-ts']=JSON.stringify(hist);st_(c.src).set(c.lk,JSON.stringify(loc));if(window.TBAssess&&TBAssess.reload)TBAssess.reload();}
+  }
+  if(needAdultView())rerender();else if(window.TBTrainer&&TBTrainer.refresh)TBTrainer.refresh();
+  return S.selfData;
+}
+/* после входа: устройство работает от «своего профиля»; первый вход на устройстве — трек «Ойнай аламын» */
+function startSelf(){
+  const c=selfChild();if(!c)return;
+  if(S.child&&S.child.src==='group')return;      /* в этой вкладке идёт сеанс группы */
+  if(!(S.ctx&&S.ctx.child.id===c.id))activate(c,'parent');
+  else{S.ctx.self=true;S.ctx.child.self=true;S.child.self=true;persistActive();}
+  setSelfExtra(true);
+  if(LOCAL.get('tb-self-trk:'+c.id)!=='1'){LOCAL.set('tb-self-trk:'+c.id,'1');if(app.track()!=='puzzles'){app.setTrack('puzzles');if(!needAdultView())app.render();}}
+  loadSelf();flushSelf();
+  offerSelfTransfer(c);
+}
+function stopSelf(){setSelfExtra(false);S.selfData=null;}
+/* гостевой прогресс этого устройства (до регистрации): задачи, дебюты, тесты, серия */
+function guestSelf(){
+  let tests=[],streak=null;
+  try{const a=JSON.parse(localStorage.getItem('tb-ts')||'[]');if(Array.isArray(a))tests=a.filter(x=>x&&Number.isInteger(x.r)&&x.th&&typeof x.th==='object').slice(-20);}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem('tb-streak')||'null');if(o&&/^\d{4}-\d{2}-\d{2}$/.test(o.last)&&Number.isInteger(o.n)&&o.n>0)streak=o;}catch(e){}
+  const recs=app.guestRecords();
+  return {recs,tests,streak,n:recs.filter(r=>r.status==='solved').length+tests.length};
+}
+function offerSelfTransfer(child){
+  const key='tb-self-tr:'+child.id;
+  if(LOCAL.get(key))return;
+  const g=guestSelf();if(!g.n){return;}
+  const T=tx();
+  const o=openOv(`<h2>${esc(T.trSelfT)}</h2><p class="lead">${esc(T.trSelfD(g.n))}</p><p class="ax-err" id="axTrErr" role="alert" hidden></p><div class="row ax-dlgb"><button type="button" class="btn btn-red ax-big" id="axTrYes">${esc(T.trSelfYes)}</button><button type="button" class="btn" id="axTrNo">${esc(T.trSelfNo)}</button></div>`);
+  o.dataset.lock='1';o.classList.add('ax-selftr');
+  $('#axTrNo',o).onclick=()=>{LOCAL.set(key,'no');closeOv();};
+  $('#axTrYes',o).onclick=async ev=>{
+    ev.target.disabled=true;
+    try{await transferSelf(child,g);LOCAL.set(key,'yes');closeOv();app.toast(T.trSelfOk);}
+    catch(e){ev.target.disabled=false;const p=$('#axTrErr',o);p.textContent=errText(e);p.hidden=false;}
+  };
+}
+async function transferSelf(child,g){
+  const items=g.recs.slice();
+  if(g.streak){const last=Date.UTC(...g.streak.last.split('-').map((x,i)=>i===1?x-1:+x))/864e5;for(let i=0;i<Math.min(g.streak.n,366);i++)items.push(dayRec(last-i));}
+  for(let i=0;i<items.length;i+=500)await api('PUT','/api/progress',{child_id:child.id,items:items.slice(i,i+500).map(strip)});
+  for(const t of g.tests)await api('POST','/api/self/assessment',{rating:t.r,solved:t.n|0,total:t.m|0,themes:t.th});
+  if(S.ctx&&S.ctx.child.id===child.id){await refreshFromServer(S.ctx,S.seq);await loadSelf();}
+}
 
 /* ================= группа в центре: токен в sessionStorage, сеанс 4 часа ================= */
 function loadGroup(){
@@ -370,10 +492,11 @@ function chrome(){
   if(!app)return;
   const T=tx(),v=app.view(),inAx=v==='adult'||v==='group';
   const ab=$('#adultBtn');
-  if(ab){ab.hidden=!entryVisible()||inAx;ab.textContent=T.adultBtn;ab.title=T.adultBtnT;ab.setAttribute('aria-label',T.adultBtnT);}
+  const me=isSelf();
+  if(ab){ab.hidden=!entryVisible()||inAx;ab.textContent=me?T.meProg:T.adultBtn;ab.title=me?T.meProg:T.adultBtnT;ab.setAttribute('aria-label',me?T.meProg:T.adultBtnT);}
   const wc=$('#whoChip');
   if(wc){
-    const show=!inAx&&(S.child||S.grp||(S.user&&S.user.role==='parent'));
+    const show=!inAx&&!(S.child&&S.child.self)&&(S.child||S.grp||(S.user&&S.user.role==='parent'));
     wc.hidden=!show;
     if(show){
       wc.innerHTML=(S.child?`<span class="ax-av ax-av-s">${app.avatar(S.child.avatar)}</span><b>${esc(S.child.nickname)}</b>`:`<b>${esc(T.whoNone)}</b>`);
@@ -452,7 +575,8 @@ async function loadUser(){
   try{
     const r=await api('GET','/api/auth/me');
     S.user=r.user;S.userKnown=true;LOCAL.set('tb-acct','1');
-    await Promise.all([(r.user.role==='teacher'?loadGroups():Promise.all([loadChildren(),loadGroups()])).catch(()=>{}),loadAccess().catch(()=>{})]);
+    await Promise.all([(r.user.role==='self'?Promise.resolve():r.user.role==='teacher'?loadGroups():Promise.all([loadChildren(),loadGroups()])).catch(()=>{}),loadAccess().catch(()=>{})]);
+    selfSync();
     pendingLink();
     if(S.ctx&&S.ctx.needLogin){S.ctx.needLogin=false;flush(S.ctx);}
   }catch(e){
@@ -537,8 +661,9 @@ function renderRegister(root){
     <form class="box ax-form" data-form="register" novalidate>${msgHTML('form')}
       <label class="ax-f"><span>${esc(T.email)}</span><input type="email" name="email" id="axEmail" autocomplete="email" inputmode="email" autocapitalize="off" value="${val('email')}"></label>
       ${passField('password',T.password,'axPass')}<p class="note" style="margin-top:-6px">${esc(T.passMin(MIN_PASS))}</p>
-      <fieldset class="ax-fs"><legend>${esc(T.role)}</legend><div class="ax-seg" role="radiogroup">
-        ${[['parent',T.roleParent],['teacher',T.roleTeacher]].map(([v,l])=>`<button type="button" role="radio" aria-checked="${S.form.role===v}" class="ax-segb ${S.form.role===v?'on':''}" data-act="seg" data-name="role" data-v="${v}">${esc(l)}</button>`).join('')}</div></fieldset>
+      <fieldset class="ax-fs"><legend>${esc(T.role)}</legend><div class="ax-seg ax-seg3" role="radiogroup">
+        ${[['parent',T.roleParent],['teacher',T.roleTeacher],['self',T.roleSelf]].map(([v,l])=>`<button type="button" role="radio" aria-checked="${S.form.role===v}" class="ax-segb ${S.form.role===v?'on':''}" data-act="seg" data-name="role" data-v="${v}">${esc(l)}</button>`).join('')}</div>
+        ${S.form.role==='self'?`<p class="note ax-rolehint">${esc(T.roleSelfD)}</p>`:''}</fieldset>
       <fieldset class="ax-fs"><legend>${esc(T.lang)}</legend><div class="ax-seg" role="radiogroup">
         ${[['kk',T.langKz],['ru',T.langRu]].map(([v,l])=>`<button type="button" role="radio" aria-checked="${S.form.lang===v}" class="ax-segb ${S.form.lang===v?'on':''}" data-act="seg" data-name="lang" data-v="${v}">${esc(l)}</button>`).join('')}</div></fieldset>
       <label class="ax-chk"><input type="checkbox" name="adult" ${S.form.adult?'checked':''}><span>${esc(T.adultChk)}</span></label>
@@ -615,12 +740,50 @@ function redeemBox(){
     ${msgHTML('acc')}${activePlans()}</div>`;
 }
 function accountBox(){
-  const T=tx();
-  return `<div class="box"><h2 style="font-size:1.4rem">${esc(T.accountT)}</h2><div class="row">
-    ${S.user&&S.user.has_password===false?'':`<button type="button" class="btn" data-act="toPass">${esc(T.chPass)}</button>`}<button type="button" class="btn" data-act="logout">${esc(T.logout)}</button>
-    <button type="button" class="btn btn-sm ax-danger" data-act="toDelete">${esc(T.delAcc)}</button></div></div>`;
+  const T=tx(),cur=S.user.role,nr=S.form.nrole;
+  const roles=[['parent',T.roleParent],['teacher',T.roleTeacher],['self',T.roleSelf]].filter(([v])=>v!==cur);
+  const rolePanel=S.roleOpen?`<form class="box ax-form ax-role" data-form="role" novalidate><h3 style="font-size:1.05rem">${esc(T.roleT)}</h3><p class="note">${esc(T.roleD)}</p>${msgHTML('role')}
+    <div class="ax-seg" role="radiogroup" aria-label="${esc(T.roleT)}">${roles.map(([v,l])=>`<button type="button" role="radio" aria-checked="${nr===v}" class="ax-segb ${nr===v?'on':''}" data-act="seg" data-name="nrole" data-v="${v}">${esc(l)}</button>`).join('')}</div>
+    <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn btn-sm" data-act="roleClose">${esc(T.cancel)}</button></div></form>`:'';
+  return `<div class="box ax-acc"><h2 style="font-size:1.4rem">${esc(T.accountT)}</h2>${cur==='self'?`<p class="note">${esc(T.signedAs)}: ${esc(S.user.email)}</p>`:''}<div class="row">
+    ${S.user&&S.user.has_password===false?'':`<button type="button" class="btn" data-act="toPass">${esc(T.chPass)}</button>`}${S.roleOpen?'':`<button type="button" class="btn" data-act="roleOpen">${esc(T.roleT)}</button>`}<button type="button" class="btn" data-act="logout">${esc(T.logout)}</button>
+    <button type="button" class="btn btn-sm ax-danger" data-act="toDelete">${esc(T.delAcc)}</button></div>${rolePanel}</div>`;
+}
+/* --- «Менің прогресім» (роль «Өзім үшін»): уровень и график, слабые темы, решено и точность, история тестов --- */
+function selfStats(){
+  const tr=window.TBTrainer,d=S.selfData||{assessments:[],themes:[]};
+  const hist=d.assessments.slice(0,20).reverse();
+  const solved=S.ctx&&S.ctx.self?gameRecs(S.ctx).filter(r=>r.status==='solved'&&r.aul_id.slice(0,3)==='pz.').length:0;
+  let n=0,clean=0;d.themes.forEach(t=>{n+=t.n|0;clean+=t.clean|0;});
+  const last=hist.length?hist[hist.length-1]:null,lvl=!last?1:last.rating<1000?1:last.rating<1400?2:3;
+  const known=new Set(tr?tr.themes():[]);
+  const weak=[];
+  d.themes.filter(t=>known.has(t.theme)&&t.n>=3&&t.clean/t.n<0.6).sort((a,b)=>a.clean/a.n-b.clean/b.n).forEach(t=>weak.push(t.theme));
+  if(last)Object.keys(last.themes||{}).forEach(th=>{if(known.has(th)&&last.themes[th]===0&&!weak.includes(th))weak.push(th);});
+  return {hist,solved,acc:n?Math.round(clean/n*100):null,weak:weak.slice(0,3),lvl,last};
+}
+function renderSelfCab(root){
+  const T=tx(),u=S.user,tr=window.TBTrainer,ta=window.TBAssess,st=selfStats();
+  if(!S.selfData&&S.ctx&&S.ctx.self&&!S.selfLoading){S.selfLoading=true;loadSelf().finally(()=>{S.selfLoading=false;});}
+  const nm=String(u.name||'').trim().split(/\s+/)[0]||'';
+  const chart=st.hist.length&&tr&&tr.levelChart?tr.levelChart(st.hist.slice(-8).map(h=>({r:h.rating}))):'';
+  const delta=st.hist.length>1?st.last.rating-st.hist[st.hist.length-2].rating:null;
+  const lvl=st.last?`<div class="pz-lvrow"><b class="pz-big">≈${st.last.rating}</b>${delta?`<span class="chip">${delta>0?'+':''}${delta}</span>`:''}</div>${chart}
+      <div class="row"><button type="button" class="btn" data-act="meTest">${esc(ta&&ta.text?ta.text('again'):T.meNoTest)}</button></div>`
+    :`<p class="lead">${esc(T.meNoTest)}</p><div class="row"><button type="button" class="btn btn-red" data-act="meTest">${esc(ta&&ta.text?ta.text('start'):T.meStart)}</button></div>`;
+  const weak=st.weak.length?`<div class="ax-kids">${st.weak.map(th=>`<div class="ax-kid"><div class="ax-kidm"><b>${esc(tr.themeName(th))}</b></div><div class="ax-kida"><button type="button" class="btn btn-red" data-act="meTheme" data-th="${esc(th)}">${esc(T.meStart)}</button></div></div>`).join('')}</div>`
+    :`<p class="note">${esc(T.meNoWeak)}</p>`;
+  const hist=st.hist.length?`<ul class="ax-plans ax-mehist">${st.hist.slice().reverse().map(h=>`<li><b>${esc(fmtDate(h.created_at))}</b> · ≈${h.rating} · ${h.solved}/${h.total}</li>`).join('')}</ul>`
+    :`<p class="note">${esc(ta&&ta.text?ta.text('histEmpty'):T.meNoTest)}</p>`;
+  root.innerHTML=`<div class="sheet paper ax ax-me">${topBar()}${msgHTML('top')}<div><h1>${esc(T.meProg)}</h1><p class="lead" style="margin-top:6px">${esc(T.meHello(nm))}</p><p class="note">${esc(T.meSync)}</p></div>
+    <div class="box ax-melvl"><h2 style="font-size:1.4rem">${esc(T.meLvl)}</h2>${lvl}</div>
+    <div class="box"><h2 style="font-size:1.4rem">${esc(T.meWeak)}</h2>${weak}</div>
+    <div class="box"><h2 style="font-size:1.4rem">${esc(T.meSolved)}</h2><p class="pz-big ax-mesolved">${st.solved}${st.acc==null?'':` · ${st.acc}%`}</p></div>
+    <div class="box"><h2 style="font-size:1.4rem">${esc(T.meHist)}</h2>${hist}</div>
+    ${redeemBox()}${accountBox()}</div>`;
 }
 function renderCab(root){
+  if(isSelf())return renderSelfCab(root);
   const T=tx(),u=S.user,teacher=u.role==='teacher';
   let body='';
   if(!teacher){
@@ -704,7 +867,7 @@ function renderPassword(root){
 function renderDelete(root){
   const T=tx(),teacher=S.user.role==='teacher';
   root.innerHTML=`<div class="sheet paper ax">${topBar('toCab')}<h1>${esc(T.delAccT)}</h1>
-    <form class="box ax-form ax-warn" data-form="delete" novalidate><p class="lead"><b>${esc(teacher?T.delAccWarnT:T.delAccWarnP)}</b></p><p class="note">${esc(T.delAccKeep)}</p>${msgHTML('form')}
+    <form class="box ax-form ax-warn" data-form="delete" novalidate><p class="lead"><b>${esc(isSelf()?T.delAccWarnS:teacher?T.delAccWarnT:T.delAccWarnP)}</b></p><p class="note">${esc(T.delAccKeep)}</p>${msgHTML('form')}
       ${S.user.has_password===false?'':passField('dpw',T.delAccPass,'axDel')}
       <div class="row"><button type="submit" class="btn btn-red ax-danger-b">${esc(T.delAccGo)}</button><button type="button" class="btn btn-gold" data-act="toCab">${esc(T.delAccNo)}</button></div></form></div>`;
 }
@@ -750,14 +913,21 @@ async function pendingLink(){
   catch(e){setMsg(errText(e),true,'link');rerender();}
 }
 async function afterLogin(user){
+  if(user.role==='self'&&!user.self_child_id){try{user=(await api('GET','/api/auth/me')).user||user;}catch(e){}}   /* «свой профиль» отдаёт только /api/auth/me */
   S.user=user;S.userKnown=true;LOCAL.set('tb-acct','1');S.form={};setMsg('');S.screen='cab';S.edit=null;S.adding=false;
   if(user.role==='parent'){try{await loadChildren();await loadGroups();}catch(e){}}
-  else{try{await loadGroups();}catch(e){}}
+  else if(user.role==='teacher'){try{await loadGroups();}catch(e){}}
   S.cabReady=true;
+  selfSync();
   pendingLink();
   loadAccess().catch(()=>{});
   if(S.ctx&&S.ctx.needLogin){S.ctx.needLogin=false;flush(S.ctx);}
   chrome();
+}
+/* роль «Өзім үшін»: включить «свой профиль»; другая роль — выключить, если он остался активным на устройстве */
+function selfSync(){
+  if(isSelf())startSelf();
+  else{stopSelf();if(S.child&&S.child.self&&S.child.src!=='group'){deactivate();app.render();}}
 }
 async function loadGroups(){const r=await api('GET','/api/groups');S.groups=r.groups||[];S.groupsLoaded=true;}
 function localCheck(f,fields){return fields.every(n=>String(f[n]==null?'':f[n]).trim());}
@@ -840,8 +1010,18 @@ const FORMS={
     const noPass=S.user&&S.user.has_password===false;   /* вход только через Google: пароля нет, подтверждение — сама кнопка */
     if(!noPass&&!String(f.dpw||'')){setMsg(tx().err.LOCAL_CHECK,true);return;}
     await api('DELETE','/api/auth/account',noPass?{confirm:true}:{password:String(f.dpw)});
-    deactivate();clearLocalData();
+    stopSelf();deactivate();clearLocalData();
     S.user=null;S.children=[];S.groups=[];S.access=null;S.cabReady=false;app.setAccess(null);S.form={};S.screen='login';setMsg(tx().accDeleted,false,'form');chrome();
+  },
+  async role(){
+    const nr=S.form.nrole;if(!nr){setMsg(tx().err.INVALID_ROLE,true,'role');return;}
+    await api('PUT','/api/auth/role',{role:nr});
+    const me=await api('GET','/api/auth/me');
+    S.user=me.user;S.roleOpen=false;S.form={};S.children=[];S.groups=[];S.groupsLoaded=false;S.selfData=null;
+    if(S.user.role==='parent'){try{await loadChildren();await loadGroups();}catch(e){}}
+    else if(S.user.role==='teacher'){try{await loadGroups();}catch(e){}}
+    selfSync();chrome();app.render();
+    S.screen='cab';setMsg(tx().roleOk,false,'top');
   },
   async gcode(){
     const code=normCode(S.form.gc);
@@ -936,13 +1116,18 @@ const ACTS={
   logout(btn){
     S.scope='form';run(btn,async()=>{
       if(S.ctx)await flush(S.ctx,true);
+      if(S.ctx&&S.ctx.self)await flushSelf();
       try{await api('POST','/api/auth/logout');}catch(e){}
-      deactivate();clearLocalData();
+      stopSelf();deactivate();clearLocalData();
       S.user=null;S.children=[];S.groups=[];S.access=null;S.cabReady=false;app.setAccess(null);S.form={};S.screen='login';setMsg(tx().loggedOut,false,'form');chrome();
     });
   },
   openGroup(btn){openGroup(btn.dataset.id);},
   openKeyGroup(btn){if(window.TBSpace&&TBSpace.openAccountGroup)TBSpace.openAccountGroup(btn.dataset.id);},
+  roleOpen(){S.roleOpen=true;S.form={};setMsg('');rerender();},
+  roleClose(){S.roleOpen=false;S.form={};setMsg('');rerender();},
+  meTest(){leaveZone();if(window.TBAssess)TBAssess.open();},
+  meTheme(btn){const lv=selfStats().lvl;leaveZone();if(window.TBTrainer)TBTrainer.open(btn.dataset.th+'-'+lv);},
   toLink(){S.linking=true;S.form={};setMsg('');rerender();},
   cancelLink(){S.linking=false;S.form={};setMsg('');rerender();},
   google(btn){
@@ -988,7 +1173,7 @@ function onSubmit(e){
   e.preventDefault();
   const fn=FORMS[fm.dataset.form];if(!fn)return;
   const btn=fm.querySelector('button[type=submit]');
-  S.scope=({addKid:'add',addKidGroup:'add',editKid:'kid',redeem:'acc',addGroup:'groups',renameGroup:'rename',linkKey:'link'})[fm.dataset.form]||'form';
+  S.scope=({addKid:'add',addKidGroup:'add',editKid:'kid',redeem:'acc',addGroup:'groups',renameGroup:'rename',linkKey:'link',role:'role'})[fm.dataset.form]||'form';
   /* поля читаем напрямую: подсказки браузера и автозаполнение не всегда шлют input */
   fm.querySelectorAll('input[name]').forEach(i=>{if(i.type==='checkbox')S.form[i.name]=i.checked;else if(i.type!=='radio')S.form[i.name]=i.classList.contains('ax-code-in')?i.value.toUpperCase():i.value;});
   setMsg('');
@@ -1015,7 +1200,7 @@ function init(bridge){
     if(k)activate(k,'group');
   }else{
     const a=jget(LOCAL,'tb-active',null);
-    if(a&&a.id&&typeof a.nickname==='string')activate(a,'parent');
+    if(a&&a.id&&typeof a.nickname==='string'){activate(a,'parent');if(a.self)setSelfExtra(true);}
   }
   /* возврат с Google: #adult (вошли), #google-consent (нужны галочки при регистрации), #google-fail */
   const h=location.hash;
