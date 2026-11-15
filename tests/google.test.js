@@ -132,3 +132,14 @@ test('привязка группы по ключу к аккаунту учит
   const after = await client().get('/api/space', { 'x-space-key': key });
   assert.equal(after.status, 200); assert.equal(after.data.children.length, 1);
 });
+
+test('флаг Google (GET /api/auth/config): есть ключи — true, нет хотя бы одного — false', async () => {
+  const { configBody } = await import('../functions/api/auth/config.js');
+  assert.deepEqual(configBody({ GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' }), { google: true });
+  assert.deepEqual(configBody({ GOOGLE_CLIENT_ID: 'id' }), { google: false });
+  assert.deepEqual(configBody({ GOOGLE_CLIENT_SECRET: 'secret' }), { google: false });
+  assert.deepEqual(configBody({}), { google: false });
+  const r = await client().get('/api/auth/config');   // тестовый сервер запущен с ключами Google
+  assert.equal(r.status, 200); assert.deepEqual(r.data, { google: true });
+});
+

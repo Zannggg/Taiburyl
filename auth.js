@@ -549,7 +549,15 @@ function renderRegister(root){
     <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
 }
 /* «Google арқылы кіру»: при регистрации нужны роль, язык и обе галочки (их сервер запомнит до возврата с Google) */
+/* кнопка Google — только если на сервере заданы GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET (GET /api/auth/config).
+   Флаг спрашиваем один раз и только на экранах для взрослых; пока ответа нет или запрос не удался — кнопки нет */
+let googleOn=null,cfgBusy=false;
+function loadConfig(){
+  if(googleOn!==null||cfgBusy)return;cfgBusy=true;
+  api('GET','/api/auth/config').then(r=>{googleOn=!!(r&&r.google===true);},()=>{googleOn=false;}).then(()=>{cfgBusy=false;if(googleOn)rerender();});
+}
 function googleBox(reg){
+  if(googleOn!==true){loadConfig();return '';}
   const T=tx();
   return `<div class="ax-google"><p class="ax-or"><span>${esc(T.accOr)}</span></p>
     <button type="button" class="btn ax-big ax-gbtn" data-act="google" data-reg="${reg?1:0}">${GOOGLE_G}<span>${esc(T.accGoogle)}</span></button>

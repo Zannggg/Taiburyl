@@ -77,3 +77,6 @@
 - Схема: `groups` (type, teacher_id необязателен, key_hash, join_code, plan, plan_expires_at — задел под подписку, last_active_at), `children` (owner_id необязателен, last_seen_at; столбец `last_place` и `group_tokens.place` в схеме остались, но не используются), `class_aul`, `class_stars` — `migrations/0003_spaces.sql` (копия без комментариев для D1 Console: `migrations/console/0003_spaces.sql`). Сначала на `taiburyl-preview`, потом на `taiburyl`.
 - Админ-скрипты без Wrangler (печатают SQL для D1 Console): `node scripts/space_admin.js new-key|new-code|delete|stats|find`.
 - `rate_limits`: ключ — sha256 от «область:значение» (IP, id токена); секрет `RATE_SALT` (задан в Production и Preview) подмешивается в хеш. Строки живут до конца окна лимита (от 10 минут до суток) и удаляются при очередной чистке.
+
+## GET /api/auth/config
+Что включено на окружении. Ответ: `{ "google": true|false }` — `true`, если заданы `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`. Без авторизации, `cache-control: no-store`. Сайт спрашивает только на экранах для взрослых; без `google: true` кнопку «Google арқылы кіру» не показывает.
