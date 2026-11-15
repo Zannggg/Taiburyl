@@ -1,7 +1,7 @@
 /* Контраст текста в треке «играющих» (axe-core, правило color-contrast, WCAG AA) — тёмная и светлая тема, 360 и 1920 px.
    Экраны: главная, темы, задача, дебюты (список и дебют), тест и отчёт, игра (выбор бота), конец партии (окно), разбор
    (итоги и «Барлық жүрістер»), «Баптаулар», задание ребёнка, кабинет тренера. Плюс: в треке нет сказочных персонажей.
-   Нужен бэкенд (BASE=http://127.0.0.1:8788, миграции 0001–0006) и axe-core: npm i --no-save playwright axe-core */
+   Нужен бэкенд (BASE=http://127.0.0.1:8788, миграции 0001–0006); playwright и axe-core — из devDependencies (npm ci). */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');

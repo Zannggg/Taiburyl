@@ -11,6 +11,8 @@
     "migrate:remote": "wrangler d1 migrations apply taiburyl --remote"
   },
   "devDependencies": {
+    "axe-core": "4.10.2",
+    "playwright": "1.65.1",
     "wrangler": "^4.0.0"
   }
 }
