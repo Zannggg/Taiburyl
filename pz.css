@@ -380,3 +380,9 @@ html.trk-pz .ts-bar-w i{background:linear-gradient(90deg,var(--pz-acc),var(--pz-
 html.trk-pz .ts-bar-s i{background:linear-gradient(90deg,var(--pz-gold),var(--pz-ok))}
 html.trk-pz .ts-hero .pz-chart{max-width:520px}
 html.trk-pz .ts-lv .pz-delta{align-self:center}
+/* кабинет группы «играющих»: задания в стиле бренда */
+html.trk-pz .sp-hw{border:1px solid var(--pz-line);border-radius:var(--tb-r-card);background:var(--pz-card);box-shadow:none}
+html.trk-pz .sp-hwr{border-top:1px solid var(--pz-line)}
+html.trk-pz .sp-hwform select,html.trk-pz .sp-hwform input[type=date]{border:1px solid var(--pz-line2);border-radius:var(--tb-r-btn);background:var(--pz-card);color:var(--pz-text)}
+html.trk-pz .sp-weak li{color:var(--pz-text)}
+html.trk-pz .sp-kid .ax-av{border-color:var(--pz-line2)}
