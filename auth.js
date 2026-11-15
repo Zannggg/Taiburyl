@@ -9,7 +9,7 @@
    Кабинеты по ключу (space.js) работают как раньше; группу по ключу можно привязать к аккаунту учителя. Выключить: REGISTRATION_OVERRIDE=false. */
 const REGISTRATION_OVERRIDE=true;
 const PROD_HOSTS=['taiburyl.com','www.taiburyl.com','taiburyl-app.pages.dev'];
-const CONSENT_VERSION='2026-10-v2';
+const CONSENT_VERSION='2026-11-v5';   /* = версия privacy.html (v5, 15.11.2026) */
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha']; /* как AVATARS в functions/_lib/validate.js */
 const MAX_CHILDREN=10, MAX_GROUPS=30, MIN_PASS=8;
 
