@@ -104,7 +104,13 @@ test('привязка группы по ключу к аккаунту учит
   assert.equal((await p.post('/api/space/link', { key })).data.error.code, 'TEACHER_ONLY');
   assert.equal((await t.post('/api/space/link', { key: 'TAY-AAAA-BBBB-CCCC' })).data.error.code, 'KEY_INVALID');
   const fam = await client().post('/api/space', { type: 'family', name: 'Отбасы' });
-  assert.equal((await t.post('/api/space/link', { key: fam.data.key })).data.error.code, 'GROUP_ONLY');
+  assert.equal((await t.post('/api/space/link', { key: fam.data.key })).data.error.code, 'PARENT_ONLY', 'семью привязывает только родитель');
+  // P5: семья по ключу привязывается к аккаунту родителя и открывается по сессии
+  const lf = await p.post('/api/space/link', { key: fam.data.key });
+  assert.equal(lf.status, 200); assert.equal(lf.data.group.type, 'family');
+  const pg = await p.get('/api/groups'); assert.deepEqual(pg.data.groups.map((g) => [g.id, g.type, g.by_key]), [[fam.data.space.id, 'family', 1]]);
+  const fc = await p.get('/api/space', { 'x-space-id': fam.data.space.id }); assert.equal(fc.status, 200); assert.equal(fc.data.space.type, 'family');
+  assert.equal((await t.get('/api/space', { 'x-space-id': fam.data.space.id })).status, 404, 'чужой аккаунт — нет доступа');
   const l = await t.post('/api/space/link', { key: key.toLowerCase() });
   assert.equal(l.status, 200); assert.equal(l.data.group.id, sp.data.space.id);
   assert.equal((await t.post('/api/space/link', { key })).status, 200, 'повторная привязка безопасна');

@@ -157,7 +157,7 @@ test('группы: только teacher и только свои', async () => 
   const p = client(), t = client(), t2 = client();
   await register(p, 'parent'); await register(t, 'teacher'); await register(t2, 'teacher');
   assert.equal((await p.post('/api/groups', { name: 'X' })).data.error.code, 'TEACHER_ONLY');
-  assert.equal((await p.get('/api/groups')).status, 403);
+  assert.deepEqual((await p.get('/api/groups')).data.groups, [], 'у родителя список семей, привязанных по ключу (P5), пока пуст');
   const g = await t.post('/api/groups', { name: '1-А класс' });
   assert.equal(g.status, 201);
   assert.match(g.data.group.join_code, /^[2-9A-HJKMNP-Z]{6}$/);
@@ -315,6 +315,11 @@ test('удаление аккаунта: пароль обязателен, ка
   await t.put('/api/progress', { child_id: own.id, items: [{ aul_id: 'a', task_id: 't', status: 'solved', stars: 1 }] });
   const kid = client();
   const { token } = (await kid.post('/api/group/join', { code: g.join_code })).data;
+  // P5: ребёнок, добавленный в новом кабинете группы аккаунта (без родителя-владельца), с прогрессом и звездой класса
+  const sid = { 'x-space-id': g.id };
+  const solo = (await t.post('/api/space/children', { nickname: 'Кабинеттен', avatar: 'at' }, sid)).data.child;
+  assert.ok(solo && solo.id, 'ребёнок добавлен в кабинете группы аккаунта');
+  await t.post('/api/space/class/star', { child_id: solo.id, aul_id: 'chess.board' }, sid);
 
   assert.equal((await t.del('/api/auth/account', { password: 'wrong-password' })).data.error.code, 'WRONG_PASSWORD');
   assert.equal((await t.get('/api/auth/me')).status, 200);
@@ -335,6 +340,8 @@ test('удаление аккаунта: пароль обязателен, ка
   assert.equal(sql(`SELECT COUNT(*) AS n FROM progress WHERE child_id = '${own.id}'`)[0].n, 0);
   assert.equal(sql(`SELECT COUNT(*) AS n FROM groups WHERE id = '${g.id}'`)[0].n, 0);
   assert.equal(sql(`SELECT COUNT(*) AS n FROM users WHERE email = '${email}'`)[0].n, 0);
+  assert.equal(sql(`SELECT COUNT(*) AS n FROM children WHERE id = '${solo.id}'`)[0].n, 0, 'ребёнок группы аккаунта без владельца удалён вместе с группой');
+  assert.equal(sql(`SELECT COUNT(*) AS n FROM class_stars WHERE group_id = '${g.id}'`)[0].n, 0);
 });
 
 test('удаление аккаунта родителя: дети и прогресс удалены, код остаётся сгоревшим', async () => {

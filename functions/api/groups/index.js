@@ -1,11 +1,12 @@
 import { ApiError, json, readJson, route } from '../../_lib/http.js';
-import { requireTeacher } from '../../_lib/auth.js';
+import { requireTeacher, requireUser } from '../../_lib/auth.js';
 import { createGroupWithCode } from '../../_lib/groupcode.js';
 import * as v from '../../_lib/validate.js';
 
 export const onRequest = route({
+  // Учитель — его группы; родитель — семьи, привязанные к аккаунту по ключу (P5)
   async GET(ctx) {
-    const user = await requireTeacher(ctx);
+    const user = await requireUser(ctx);
     return json({ groups: await ctx.db.listGroups(user.id) });
   },
 

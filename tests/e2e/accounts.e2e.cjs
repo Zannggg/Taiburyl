@@ -80,7 +80,7 @@ const mock = http.createServer((req, res) => {
   await t.waitForSelector('.ax-err'); assert.match(await t.textContent('.ax-err'), /кілт табылмады/);
   await t.fill('[name=lkey]', sp.key.toLowerCase()); await t.click('[data-form=linkKey] button[type=submit]');
   await t.waitForSelector(`.ax-kid[data-gid="${sp.space.id}"]`);
-  assert.match(await t.textContent('.ax-mygroups'), /Топ аккаунтқа қосылды/);
+  assert.match(await t.textContent('.ax-mygroups'), /Аккаунтқа байланыстырылды/);
   ok('привязка по ключу: неверный ключ — сообщение; верный — группа в «Менің топтарым»');
   await t.click(`.ax-kid[data-gid="${sp.space.id}"] [data-act=openKeyGroup]`); await t.waitForSelector('.sp-hwbox');
   assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), null, 'ключ на устройство не записан');
@@ -95,7 +95,7 @@ const mock = http.createServer((req, res) => {
   /* ---- 2. «Мұғалімдерге» → «Аккаунтпен кіру» (телефон 360) ---- */
   const [c2, p2] = await mk(360, 740);
   await p2.click('#sndBtnM'); await p2.click('#sndp [data-space=teacher]');
-  await p2.waitForSelector('[data-act=toAccount]'); assert.equal((await p2.textContent('[data-act=toAccount]')).trim(), 'Аккаунтпен кіру');
+  await p2.waitForSelector('[data-act=toAccount]'); assert.match((await p2.textContent('[data-act=toAccount]')).trim(), /^Аккаунтпен кіру\s*кілт керек емес$/, 'первой кнопкой — аккаунт, «кілт керек емес»');
   await p2.click('[data-act=toAccount]'); await p2.waitForSelector('[data-form=login]');
   assert.equal(await p2.locator('#fbAns, #axAns, .ax-sum').count(), 0, 'примера для взрослых нет');
   await p2.fill('[name=email]', email); await p2.fill('[name=password]', 'correct-horse-9'); await p2.click('[data-form=login] button[type=submit]');
@@ -132,6 +132,29 @@ const mock = http.createServer((req, res) => {
   assert.match(await p3.textContent('.ax-err'), /Google арқылы кіру сәтсіз аяқталды/);
   ok('отказ на странице Google: «Google арқылы кіру сәтсіз аяқталды»');
   await c3.close();
+
+  /* ---- 4. семья по ключу → «Аккаунтқа байланыстыру» → регистрация родителя → семья в «Менің отбасым» (P5) ---- */
+  const fam = (await api('POST', '/api/space', { type: 'family', name: 'Сейітовтер' })).data;
+  const [c4, p4] = await mk(360, 740);
+  await p4.click('#sndBtnM'); await p4.click('#sndp [data-space=parent]'); await p4.waitForSelector('[data-act=toKey]');
+  assert.equal(await p4.locator('.sp-choices [data-act=toAccount]').count(), 1, 'и у родителей первой кнопкой — аккаунт');
+  assert.match(await p4.textContent('[data-act=toCreateF]'), /Тіркелусіз құру \(кілтпен\)/);
+  await p4.click('[data-act=toKey]'); await p4.fill('#spKeyIn', fam.key); await p4.press('#spKeyIn', 'Enter'); await p4.waitForSelector('[data-act=linkAcc]');
+  assert.equal((await p4.textContent('[data-act=linkAcc]')).trim(), 'Аккаунтпен кіріп, байланыстыру');
+  assert.match(await p4.textContent('.sp-linkbox'), /отбасы кабинетіне аккаунт арқылы кіресіз/);
+  await p4.click('[data-act=linkAcc]'); await p4.waitForSelector('[data-form=login]');
+  await p4.click('[data-act=toReg]');
+  await p4.fill('[name=email]', `f${Date.now()}@example.com`); await p4.fill('[name=password]', 'correct-horse-9');
+  await p4.check('[name=adult]'); await p4.check('[name=consent]'); await p4.click('[data-form=register] button[type=submit]');
+  await p4.waitForSelector('.sp-accnote, .sp-kid, .sp-name', { timeout: 20000 });
+  await p4.waitForFunction(() => /Аккаунтқа байланыстырылды/.test(document.querySelector('.sp').textContent));
+  assert.equal(await p4.evaluate(() => localStorage.getItem('tb-space-key')), null, 'ключ с устройства убран: вход через аккаунт');
+  assert.equal(await p4.locator('[data-act=linkAcc]').count(), 0);
+  await p4.click('.sp-top [data-act=back]'); await p4.waitForSelector('.ax-myfam');
+  assert.match(await p4.textContent('.ax-myfam'), /Менің отбасым.*Сейітовтер/s);
+  await noHScroll(p4, 'кабинет родителя 360');
+  ok('семья по ключу: «Аккаунтпен кіріп, байланыстыру» → регистрация → семья привязана, ключ убран, «Менің отбасым»');
+  await c4.close();
 
   mock.close();
   assert.deepEqual(errors, [], 'ошибки в консоли: ' + errors.join(' | '));

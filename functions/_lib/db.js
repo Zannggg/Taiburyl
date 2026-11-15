@@ -42,6 +42,12 @@ export function createDb(d1) {
         q('DELETE FROM puzzle_attempts WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
         q('DELETE FROM assessments WHERE child_id IN (SELECT id FROM children WHERE owner_id = ?)', userId),
         q('DELETE FROM homework WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
+        // дети групп аккаунта без родителя-владельца (добавлены в кабинете группы, P5) удаляются вместе с группой:
+        // отвязать их нельзя (ребёнок без группы и без владельца запрещён схемой)
+        ...['progress', 'puzzle_attempts', 'assessments', 'class_stars'].map((t) => q(`DELETE FROM ${t} WHERE child_id IN (SELECT id FROM children WHERE owner_id IS NULL AND group_id IN (SELECT id FROM groups WHERE teacher_id = ?))`, userId)),
+        q('DELETE FROM class_stars WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
+        q('DELETE FROM class_aul WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
+        q('DELETE FROM children WHERE owner_id IS NULL AND group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('DELETE FROM group_tokens WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('UPDATE children SET group_id = NULL WHERE group_id IN (SELECT id FROM groups WHERE teacher_id = ?)', userId),
         q('DELETE FROM children WHERE owner_id = ?', userId),

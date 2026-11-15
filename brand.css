@@ -84,3 +84,9 @@ html[data-view="tales"] .book h2,html[data-view="legends"] .book h2{font-family:
 @keyframes tb-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #app.tb-swap>*{animation:tb-in .2s ease-out}
 @media (prefers-reduced-motion:reduce){#app.tb-swap>*{animation:none}}
+
+/* ---------- кабинеты: вход через аккаунт, привязка, код для детей ---------- */
+.sp-acc{display:flex;flex-direction:column;align-items:center;gap:2px}
+.sp-acc small{font:700 .8rem var(--tb-font);opacity:.85}
+.sp-linkbox h3{margin:0 0 4px}
+.sp-accnote{margin:0}

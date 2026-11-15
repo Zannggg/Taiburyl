@@ -28,7 +28,10 @@ kz:{
   keyLabel:'Кілт',keyGo:'Кіру',keyBad:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',
   logout:'Шығу',logoutAsk:'Шықпас бұрын кілттің сақталғанына көз жеткізіңіз. Онсыз қайта кіру мүмкін емес',
   titleG:'Мұғалім кабинеті',titleF:'Отбасы кабинеті',rename:'Атауын өзгерту',
-  code:'Балаларға арналған код',codeHint:'Балалар осы кодпен «Кодпен кіру» арқылы кіреді.',copyParents:'Ата-аналарға мәтінді көшіру',
+  code:'Балаларға арналған код',codeHint:'Балалар осы кодпен кіреді: «Кодпен кіру» → код → өз аты. Кодты тек өз тобыңыздың балаларына беріңіз.',
+  accGroup:'Бұл топ сіздің аккаунтыңызда. Сіз аккаунт арқылы кіресіз, кілт керек емес.',linkT:'Аккаунтқа байланыстыру',
+  linkLead:'Байланыстырсаңыз, топқа аккаунт арқылы кіресіз, кілтті сақтаудың қажеті болмайды.',linkLeadF:'Байланыстырсаңыз, отбасы кабинетіне аккаунт арқылы кіресіз, кілтті сақтаудың қажеті болмайды.',
+  linkGo:'Аккаунтпен кіріп, байланыстыру',linkDone:'Аккаунтқа байланыстырылды',accNoKey:'кілт керек емес',createNoAcc:'Тіркелусіз құру (кілтпен)',copyParents:'Ата-аналарға мәтінді көшіру',
   parentText:c=>`Сәлеметсіз бе! Балалар «Тайбурылда» шахмат үйренеді. Үйде ойнау үшін: taiburyl.com → Баптаулар → «Кодпен кіру» → код: ${c}. Бала өз лақап атын таңдап, тоқтаған жерінен жалғастырады.`,
   newCode:'Жаңа код',newCodeAsk:'Жаңа код берейік пе? Ескі код жұмыс істемейді. Жаңа кодты балаларға беріңіз.',
   kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',
@@ -58,6 +61,7 @@ kz:{
   err:{
     INVALID_GROUP_NAME:'Атау 1 мен 40 таңба аралығында болуы керек.',INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
     BAD_REQUEST:'Деректерді өңдеу мүмкін болмады. Бетті жаңартып, қайта байқап көріңіз.',NOT_FOUND:'Табылмады. Мүмкін, ол бұрын өшірілген. Бетті жаңартыңыз.',
+    TEACHER_ONLY:'Бұл тек мұғалімге қолжетімді.',PARENT_ONLY:'Бұл тек ата-анаға қолжетімді.',GROUP_TAKEN:'Бұл топ басқа аккаунтқа байланыстырылған.',
     KEY_INVALID:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',GROUP_CODE_INVALID:'Мұндай код табылмады. Тексеріп, қайта енгізіңіз',
     GROUP_TOKEN_INVALID:'Код бойынша кіру аяқталды. Кодты қайта енгізіңіз.',CREATE_LIMIT:'Бүгін тым көп құрылды. Ертең қайталаңыз.',
     RATE_LIMITED:x=>`Әрекет тым көп. Шамамен ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. күтіп, қайталаңыз.`,
@@ -81,7 +85,10 @@ ru:{
   keyLabel:'Ключ',keyGo:'Войти',keyBad:'Такой ключ не найден. Проверьте и введите снова',
   logout:'Выйти',logoutAsk:'Перед выходом убедитесь, что ключ сохранён. Без него войти снова нельзя',
   titleG:'Кабинет учителя',titleF:'Кабинет семьи',rename:'Изменить название',
-  code:'Код для детей',codeHint:'По этому коду дети входят через «Вход по коду».',copyParents:'Скопировать текст для родителей',
+  code:'Код для детей',codeHint:'Дети входят по этому коду: «Вход по коду» → код → своё имя. Давайте код только детям своей группы.',
+  accGroup:'Эта группа в вашем аккаунте. Вы входите через аккаунт, ключ не нужен.',linkT:'Привязать к аккаунту',
+  linkLead:'После привязки вы входите через аккаунт, хранить ключ больше не нужно.',linkLeadF:'После привязки вы входите в кабинет семьи через аккаунт, хранить ключ больше не нужно.',
+  linkGo:'Войти и привязать',linkDone:'Привязано к аккаунту',accNoKey:'ключ не нужен',createNoAcc:'Создать без регистрации (с ключом)',copyParents:'Скопировать текст для родителей',
   parentText:c=>`Здравствуйте! Дети занимаются шахматами в «Тайбурыле». Чтобы играть дома: taiburyl.com → Настройки → «Вход по коду» → код: ${c}. Ребёнок выберет своё прозвище и продолжит с того места, где остановился.`,
   newCode:'Новый код',newCodeAsk:'Выдать новый код? Старый перестанет работать. Дайте новый код детям.',
   kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',
@@ -111,6 +118,7 @@ ru:{
   err:{
     INVALID_GROUP_NAME:'Название должно быть от 1 до 40 символов.',INVALID_NICKNAME:'Прозвище должно быть от 1 до 20 символов.',INVALID_AVATAR:'Выберите картинку из списка.',
     BAD_REQUEST:'Не удалось обработать данные. Обновите страницу и попробуйте ещё раз.',NOT_FOUND:'Не найдено. Возможно, это уже удалено. Обновите страницу.',
+    TEACHER_ONLY:'Это доступно только учителю.',PARENT_ONLY:'Это доступно только родителю.',GROUP_TAKEN:'Эта группа уже привязана к другому аккаунту.',
     KEY_INVALID:'Такой ключ не найден. Проверьте и введите снова',GROUP_CODE_INVALID:'Такой код не найден. Проверьте и введите снова',
     GROUP_TOKEN_INVALID:'Вход по коду закончился. Введите код ещё раз.',CREATE_LIMIT:'Сегодня создано слишком много. Попробуйте завтра.',
     RATE_LIMITED:x=>`Слишком много попыток. Подождите около ${Math.max(1,Math.ceil((x.retry_after||60)/60))} мин. и повторите.`,
@@ -201,9 +209,9 @@ function chooseHTML(){
   const T=tx(),fam=S.kind==='parent';
   return `<div class="sp-top">${backBtn('map')}</div><h1>${esc(titleOf(S.kind))}</h1>
    <div class="sp-choices">
-    <button type="button" class="btn btn-red sp-big" data-act="${fam?'toCreateF':'toCreateG'}">${esc(fam?T.createFamily:T.createGroup)}</button>
+    ${window.TBAuth&&TBAuth.enabled?`<button type="button" class="btn btn-red sp-big sp-acc" data-act="toAccount">${esc(TBAuth.text('accEntry'))}<small>${esc(T.accNoKey)}</small></button>`:''}
+    <button type="button" class="btn sp-big" data-act="${fam?'toCreateF':'toCreateG'}">${esc(T.createNoAcc)}</button>
     <button type="button" class="btn sp-big" data-act="toKey">${esc(T.byKey)}</button>
-    ${!fam&&window.TBAuth&&TBAuth.enabled?`<button type="button" class="btn sp-big" data-act="toAccount">${esc(TBAuth.text('accEntry'))}</button>`:''}
    </div>`;
 }
 function createHTML(){
@@ -340,6 +348,8 @@ function cabHTML(){
     <div class="row"><button type="button" class="btn" data-act="copyCode">${esc(T.copy)}</button>
     ${fam?'':`<button type="button" class="btn" data-act="copyParents">${esc(T.copyParents)}</button>`}
     <button type="button" class="btn btn-sm" data-act="newCode">${esc(T.newCode)}</button></div></div>
+   ${S.sid?(fam?'':`<p class="note sp-accnote">${esc(T.accGroup)}</p>`):window.TBAuth&&TBAuth.enabled?`<div class="box sp-linkbox"><h3>${esc(T.linkT)}</h3><p class="note">${esc(fam?T.linkLeadF:T.linkLead)}</p>
+     <button type="button" class="btn btn-red" data-act="linkAcc">${esc(window.TBAuth.user&&TBAuth.user()?T.linkT:T.linkGo)}</button></div>`:''}
    ${fam?'':`<div class="box sp-trackbox">${trackPicker(space.track||'tales')}</div>`}
    ${fam?'':space.track==='puzzles'?hwHTML()+`<div class="box"><button type="button" class="btn btn-red sp-big" data-act="classStart">${esc(T.classBtn)}</button></div>`
      :`<div class="box"><h3>${esc(T.classAuls)}</h3><div class="row sp-chips">${classList||`<span class="note">${esc(T.classNone)}</span>`}</div>
@@ -431,6 +441,7 @@ function onClick(e){
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act;
   if(a==='back'){const to=el.dataset.to;if(to==='map'){if(S.sid)toAccount();else app.go('map');}else go(to||'choose');return;}
+  if(a==='linkAcc'){linkAcc();return;}
   if(a==='toAccount'){if(window.TBAuth&&TBAuth.openAccount)TBAuth.openAccount();return;}
   if(a==='toCreateG'||a==='toCreateF'){go('create');return;}
   if(a==='toKey'){go('bykey');return;}
@@ -1003,6 +1014,18 @@ function init(bridge){
 }
 function toAccount(){S.sid=null;S.cab=null;S.msg=null;if(window.TBAuth&&TBAuth.openAccount)TBAuth.openAccount();else app.go('map');}
 /* кабинет группы, привязанной к аккаунту учителя (вход по сессии, без ключа) */
-function openAccountGroup(id){S.sid=String(id);S.kind='teacher';S.cab=null;S.cabErr='';S.msg=null;S.form={};S.hwForm=false;S.screen='cab';app.go('space');}
-window.TBSpace={init,render,chrome,open,openAccountGroup,wantsWho,version:1};
+/* «Аккаунтқа байланыстыру»: вошедший взрослый — сразу; иначе ключ ждёт в sessionStorage, после входа auth.js вызывает TBSpace.linked */
+function linkAcc(){
+  const key=getKey();if(!key)return;
+  const u=window.TBAuth&&TBAuth.user?TBAuth.user():null;
+  if(!u){SESS.set('tb-link-key',key);if(window.TBAuth&&TBAuth.openAccount)TBAuth.openAccount();return;}
+  run(async()=>{const r=await api('POST','/api/space/link',{key});linked(r.group,key);});
+}
+function linked(g,key){
+  if(!g)return;
+  if(getKey()===key){LOCAL.del(KEY_K);LOCAL.del(META_K);}   /* ключ на этом устройстве больше не нужен: вход через аккаунт */
+  openAccountGroup(g.id,g.type);setMsg(tx().linkDone,false);
+}
+function openAccountGroup(id,type){S.sid=String(id);S.kind=type==='family'?'parent':'teacher';S.cab=null;S.cabErr='';S.msg=null;S.form={};S.hwForm=false;S.screen='cab';app.go('space');}
+window.TBSpace={init,render,chrome,open,openAccountGroup,linked,wantsWho,version:1};
 })();

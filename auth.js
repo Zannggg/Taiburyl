@@ -20,9 +20,9 @@ const authParam=false;
 /* ================= тексты (kz / ru). Ошибки сервера: AT.*.err[код] ================= */
 const AT={
 ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти через Google',accOr:'или',accGoogleNote:'От Google получаем только email и имя',
-  accGoogleFail:'Не удалось войти через Google. Попробуйте ещё раз',accMyGroups:'Мои группы',accLink:'Привязать группу по ключу',
+  accGoogleFail:'Не удалось войти через Google. Попробуйте ещё раз',accMyGroups:'Мои группы',accLink:'Привязать группу по ключу',accMyFamily:'Моя семья',
   accLinkLead:'Введите ключ группы. Группа появится в аккаунте, ключ продолжит работать',accLinkGo:'Привязать',
-  accLinkDone:'Группа привязана к аккаунту',accLinkTaken:'Эта группа уже привязана к другому аккаунту',keyLabel:'Ключ',
+  accLinkDone:'Привязано к аккаунту',accLinkTaken:'Эта группа уже привязана к другому аккаунту',keyLabel:'Ключ',
 
   adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',whoNone:'Кто играет?',whoGuest:'Гость',
   homeGroup:'Вход для группы',homeGroupD:'Для занятий в центре',
@@ -65,7 +65,7 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
   delAccKeep:'Прогресс гостя на этом устройстве останется.',delAccPass:'Чтобы подтвердить, введите пароль',delAccGo:'Да, удалить всё',delAccNo:'Нет, оставить',
   accDeleted:'Аккаунт удалён.',loggedOut:'Вы вышли из аккаунта.',
   /* учитель */
-  groups:'Группы',groupsLead:`Создайте группу и дайте детям её код. Дети вводят код на странице «Вход для группы». Можно создать до ${MAX_GROUPS} групп.`,
+  groups:'Группы',groupsLead:'Группа сразу появится в вашем аккаунте. Детям дайте только код.',
   noGroups:'Групп пока нет.',groupName:'Название группы (до 40 символов)',addGroup:'Создать группу',kidsN:n=>`Детей: ${n}`,
   joinCode:'Код группы',codeHelp:'Дети вводят этот код на странице «Вход для группы». Не публикуйте код в открытом доступе.',
   rename:'Переименовать',newCode:'Новый код',newCodeT:'Выдать новый код?',newCodeD:'Старый код перестанет работать. Раздайте новый код детям.',
@@ -92,7 +92,7 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
     INVALID_GROUP_NAME:'Название группы должно быть от 1 до 40 символов.',
     BAD_REQUEST:'Не удалось обработать данные. Обновите страницу и попробуйте ещё раз.',
     KEY_INVALID:'Такой ключ не найден. Проверьте и введите снова',GROUP_TAKEN:'Эта группа уже привязана к другому аккаунту',UNAUTHORIZED:'Нужно войти в аккаунт.',BAD_CREDENTIALS:'Неверная почта или пароль.',WRONG_PASSWORD:'Неверный текущий пароль.',
-    TEACHER_ONLY:'Это доступно только учителю.',BAD_ORIGIN:'Запрос отклонён. Откройте сайт по обычному адресу и повторите.',
+    TEACHER_ONLY:'Это доступно только учителю.',PARENT_ONLY:'Это доступно только родителю.',GROUP_TAKEN:'Эта группа уже привязана к другому аккаунту.',BAD_ORIGIN:'Запрос отклонён. Откройте сайт по обычному адресу и повторите.',
     NOT_FOUND:'Не найдено. Возможно, это уже удалено. Обновите страницу.',EMAIL_TAKEN:'Эта почта уже зарегистрирована. Попробуйте войти.',
     CHILD_LIMIT:x=>`Можно добавить не больше ${x.max||MAX_CHILDREN} детей.`,GROUP_LIMIT:x=>`Можно создать не больше ${x.max||MAX_GROUPS} групп.`,
     PROGRESS_LIMIT:'Достигнут предел сохранённого прогресса для этого ребёнка.',
@@ -104,9 +104,9 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
   }
 },
 kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы кіру',accOr:'немесе',accGoogleNote:'Google-ден тек email мен атыңызды аламыз',
-  accGoogleFail:'Google арқылы кіру сәтсіз аяқталды. Қайталап көріңіз',accMyGroups:'Менің топтарым',accLink:'Топты кілтпен аккаунтқа қосу',
-  accLinkLead:'Топ кілтін енгізіңіз. Топ аккаунтыңызда пайда болады, кілт бұрынғыдай жұмыс істей береді',accLinkGo:'Аккаунтқа қосу',
-  accLinkDone:'Топ аккаунтқа қосылды',accLinkTaken:'Бұл топ басқа аккаунтқа қосылған',keyLabel:'Кілт',
+  accGoogleFail:'Google арқылы кіру сәтсіз аяқталды. Қайталап көріңіз',accMyGroups:'Менің топтарым',accLink:'Топты кілтпен аккаунтқа байланыстыру',accMyFamily:'Менің отбасым',
+  accLinkLead:'Топ кілтін енгізіңіз. Топ аккаунтыңызда пайда болады, кілт бұрынғыдай жұмыс істей береді',accLinkGo:'Байланыстыру',
+  accLinkDone:'Аккаунтқа байланыстырылды',accLinkTaken:'Бұл топ басқа аккаунтқа байланыстырылған',keyLabel:'Кілт',
 
   adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
   homeGroup:'Топқа кіру',homeGroupD:'Орталықтағы сабақ үшін',
@@ -143,7 +143,7 @@ kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы к
   delAccWarnT:'Бәрі өшіріледі: аккаунт, топтар, балалардың профильдері және олардың бүкіл прогресі. Мұны қайтару мүмкін емес.',
   delAccKeep:'Осы құрылғыдағы қонақ прогресі қалады.',delAccPass:'Растау үшін құпия сөзді енгізіңіз',delAccGo:'Иә, бәрін өшіру',delAccNo:'Жоқ, қалдыру',
   accDeleted:'Аккаунт өшірілді.',loggedOut:'Аккаунттан шықтыңыз.',
-  groups:'Топтар',groupsLead:`Топ жасап, балаларға оның кодын беріңіз. Балалар кодты «Топқа кіру» бетінде енгізеді. ${MAX_GROUPS} топқа дейін жасауға болады.`,
+  groups:'Топтар',groupsLead:'Топ бірден аккаунтыңызда пайда болады. Балаларға тек кодты беріңіз.',
   noGroups:'Топ әзірге жоқ.',groupName:'Топ атауы (40 таңбаға дейін)',addGroup:'Топ жасау',kidsN:n=>`Балалар: ${n}`,
   joinCode:'Топ коды',codeHelp:'Балалар бұл кодты «Топқа кіру» бетінде енгізеді. Кодты ашық жерге жарияламаңыз.',
   rename:'Атауын өзгерту',newCode:'Жаңа код',newCodeT:'Жаңа код берейік пе?',newCodeD:'Ескі код жұмыс істемейді. Жаңа кодты балаларға беріңіз.',
@@ -168,7 +168,7 @@ kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы к
     INVALID_GROUP_NAME:'Топ атауы 1 мен 40 таңба аралығында болуы керек.',
     BAD_REQUEST:'Деректерді өңдеу мүмкін болмады. Бетті жаңартып, қайта байқап көріңіз.',
     KEY_INVALID:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',GROUP_TAKEN:'Бұл топ басқа аккаунтқа қосылған',UNAUTHORIZED:'Аккаунтқа кіру керек.',BAD_CREDENTIALS:'Пошта немесе құпия сөз дұрыс емес.',WRONG_PASSWORD:'Қазіргі құпия сөз дұрыс емес.',
-    TEACHER_ONLY:'Бұл тек мұғалімге қолжетімді.',BAD_ORIGIN:'Сұраныс қабылданбады. Сайтты әдеттегі мекенжайымен ашып, қайталаңыз.',
+    TEACHER_ONLY:'Бұл тек мұғалімге қолжетімді.',PARENT_ONLY:'Бұл тек ата-анаға қолжетімді.',GROUP_TAKEN:'Бұл топ басқа аккаунтқа байланыстырылған.',BAD_ORIGIN:'Сұраныс қабылданбады. Сайтты әдеттегі мекенжайымен ашып, қайталаңыз.',
     NOT_FOUND:'Табылмады. Мүмкін, ол бұрын өшірілген. Бетті жаңартыңыз.',EMAIL_TAKEN:'Бұл пошта тіркелген. Кіріп көріңіз.',
     CHILD_LIMIT:x=>`${x.max||MAX_CHILDREN} баладан артық қосуға болмайды.`,GROUP_LIMIT:x=>`${x.max||MAX_GROUPS} топтан артық жасауға болмайды.`,
     PROGRESS_LIMIT:'Осы бала үшін сақталатын прогрестің шегіне жеттіңіз.',
@@ -452,7 +452,8 @@ async function loadUser(){
   try{
     const r=await api('GET','/api/auth/me');
     S.user=r.user;S.userKnown=true;LOCAL.set('tb-acct','1');
-    await Promise.all([(r.user.role==='teacher'?loadGroups():loadChildren()).catch(()=>{}),loadAccess().catch(()=>{})]);
+    await Promise.all([(r.user.role==='teacher'?loadGroups():Promise.all([loadChildren(),loadGroups()])).catch(()=>{}),loadAccess().catch(()=>{})]);
+    pendingLink();
     if(S.ctx&&S.ctx.needLogin){S.ctx.needLogin=false;flush(S.ctx);}
   }catch(e){
     if(e.code==='UNAUTHORIZED'){S.user=null;LOCAL.del('tb-acct');}
@@ -619,10 +620,11 @@ function renderCab(root){
     const guestN=app.guestRecords().length;
     body=`<div class="box"><h2 style="font-size:1.4rem">${esc(T.kids)}</h2><p class="note">${esc(T.kidsLead)}</p>
       ${S.children.length?`<div class="ax-kids">${S.children.map(childCard).join('')}</div>`:`<p class="lead">${esc(T.noKids)}</p>${guestN?`<p class="note">${esc(T.guestHas(guestN))}</p>`:''}`}
-      ${S.children.length>=MAX_CHILDREN?`<p class="note">${esc(T.kidLimit)}</p>`:S.adding?addKidForm():`<button type="button" class="btn" data-act="addKid">+ ${esc(T.addKid)}</button>`}</div>`;
+      ${S.children.length>=MAX_CHILDREN?`<p class="note">${esc(T.kidLimit)}</p>`:S.adding?addKidForm():`<button type="button" class="btn" data-act="addKid">+ ${esc(T.addKid)}</button>`}</div>
+      ${S.groups.length?`<div class="box ax-myfam"><h2 style="font-size:1.4rem">${esc(T.accMyFamily)}</h2>${msgHTML('link')}<div class="ax-kids">${S.groups.map(g=>`<div class="ax-kid" data-gid="${esc(g.id)}"><div class="ax-kidm"><b>${esc(g.name)}</b><small>${esc(T.kidsN(g.children_count))}</small></div><div class="ax-kida"><button type="button" class="btn btn-red" data-act="openKeyGroup" data-id="${esc(g.id)}">${esc(T.open)}</button></div></div>`).join('')}</div></div>`:''}`;
   }else{
     body=`<div class="box ax-mygroups"><h2 style="font-size:1.4rem">${esc(T.accMyGroups)}</h2><p class="note">${esc(T.groupsLead)}</p>
-      ${!S.groups.length&&S.groupsLoaded?`<p class="lead">${esc(T.noGroups)}</p>`:`<div class="ax-kids">${S.groups.map(g=>`<div class="ax-kid" data-gid="${esc(g.id)}"><div class="ax-kidm"><b>${esc(g.name)}</b><small>${esc(T.kidsN(g.children_count))}</small></div><div class="ax-kida"><button type="button" class="btn btn-red" data-act="${g.by_key?'openKeyGroup':'openGroup'}" data-id="${esc(g.id)}">${esc(T.open)}</button></div></div>`).join('')}</div>`}
+      ${!S.groups.length&&S.groupsLoaded?`<p class="lead">${esc(T.noGroups)}</p>`:`<div class="ax-kids">${S.groups.map(g=>`<div class="ax-kid" data-gid="${esc(g.id)}"><div class="ax-kidm"><b>${esc(g.name)}</b><small>${esc(T.kidsN(g.children_count))}</small></div><div class="ax-kida"><button type="button" class="btn btn-red" data-act="openKeyGroup" data-id="${esc(g.id)}">${esc(T.open)}</button></div></div>`).join('')}</div>`}
       ${S.linking?`<form class="box ax-form ax-link" data-form="linkKey" novalidate><p class="note">${esc(T.accLinkLead)}</p>${msgHTML('link')}
         <label class="ax-f"><span>${esc(T.keyLabel)}</span><input name="lkey" placeholder="TAY-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${val('lkey')}"></label>
         <div class="row"><button type="submit" class="btn btn-red">${esc(T.accLinkGo)}</button><button type="button" class="btn btn-sm" data-act="cancelLink">${esc(T.cancel)}</button></div></form>`
@@ -731,11 +733,20 @@ async function run(btn,fn){
   }finally{S.busy=false;if(btn)btn.disabled=false;rerender();}
 }
 function sessionLost(){LOCAL.del('tb-acct');S.user=null;S.children=[];S.groups=[];S.cabReady=false;S.screen='login';setMsg(tx().err.UNAUTHORIZED,true,'form');}
+/* «Аккаунтқа байланыстыру» из кабинета по ключу (space.js): ключ ждёт в sessionStorage, пока взрослый войдёт */
+async function pendingLink(){
+  let key=null;try{key=sessionStorage.getItem('tb-link-key');sessionStorage.removeItem('tb-link-key');}catch(e){}
+  if(!key||!S.user)return;
+  try{const r=await api('POST','/api/space/link',{key});await loadGroups().catch(()=>{});
+    if(window.TBSpace&&TBSpace.linked)TBSpace.linked(r.group,key);}
+  catch(e){setMsg(errText(e),true,'link');rerender();}
+}
 async function afterLogin(user){
   S.user=user;S.userKnown=true;LOCAL.set('tb-acct','1');S.form={};setMsg('');S.screen='cab';S.edit=null;S.adding=false;
-  if(user.role==='parent'){try{await loadChildren();}catch(e){}}
+  if(user.role==='parent'){try{await loadChildren();await loadGroups();}catch(e){}}
   else{try{await loadGroups();}catch(e){}}
   S.cabReady=true;
+  pendingLink();
   loadAccess().catch(()=>{});
   if(S.ctx&&S.ctx.needLogin){S.ctx.needLogin=false;flush(S.ctx);}
   chrome();
@@ -799,8 +810,9 @@ const FORMS={
   async addGroup(){
     const name=String(S.form.gname||'').trim();
     if(!name){setMsg(tx().err.INVALID_GROUP_NAME,true);return;}
-    await api('POST','/api/groups',{name});
+    const r=await api('POST','/api/groups',{name});
     S.form={};setMsg('');await loadGroups();
+    if(r&&r.group&&window.TBSpace&&TBSpace.openAccountGroup)TBSpace.openAccountGroup(r.group.id);   /* P5: группа аккаунта — в новом кабинете, без ключа */
   },
   async renameGroup(){
     const name=String(S.form.gname2||'').trim();
@@ -1011,5 +1023,5 @@ function init(bridge){
 }
 /* вход в аккаунт из «Мұғалімдерге» (родительская проверка там уже пройдена) */
 function openAccount(){S.form={};setMsg('');S.screen=S.user?'cab':'login';app.go('adult');}
-window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
+window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,user:()=>S.user||null,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
 })();
