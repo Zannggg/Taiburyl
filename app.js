@@ -1965,6 +1965,8 @@ const track=()=>trackForced||trackPref;
 const PT_VIEWS=['ptrain','play','intro','space','adult','group','parent','teacher'];
 const PT_VIEWS_GROUP=PT_VIEWS.filter(v=>v!=='play'); /* ребёнок группы «играющих»: только тренажёр и задания */
 function setTrack(k){trackPref=k==='puzzles'?'puzzles':'tales';try{localStorage.setItem('tb-track',trackPref);}catch(e){}
+  /* смена трека: шапка и меню на месте, содержимое плавно появляется (brand.css → .tb-swap) */
+  const ap=$('app');if(ap){ap.classList.add('tb-swap');setTimeout(()=>ap.classList.remove('tb-swap'),400);}
   clearTimers();view=track()==='puzzles'?'ptrain':'map';if(window.TBTrainer&&view==='ptrain'){TBTrainer.home();return;}render();window.scrollTo({top:0});}
 if(!location.hash)view=TBR.isNewVisitor()?'intro':track()==='puzzles'?'ptrain':mode==='aldar'?'amap':'map';
 if(window.TBSpace&&TBSpace.wantsWho())view='space'; /* устройство вошло по коду группы/семьи: каждый раз сначала «Кім ойнайды?» */

@@ -32,6 +32,8 @@
   Cache-Control: no-cache
 /pz.css
   Cache-Control: no-cache
+/brand.css
+  Cache-Control: no-cache
 /vendor/*
   Cache-Control: no-cache
 /fonts/*
