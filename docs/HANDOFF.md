@@ -115,6 +115,30 @@ SELECT
  (SELECT COUNT(*) FROM users) AS users_n;
 ```
 
+## Роль «Өзім үшін / Для себя» (ветка `feature/self-learner`, 15.11.2026) — не смержено
+План и утверждённые тексты — `docs/SELF_PLAN.md`; API — `docs/API.md` («Роль «для себя»»).
+- **Хранение (миграция 0007, только добавление столбцов):** `users.self_learner`, `children.is_self` и уникальный индекс «один свой профиль на аккаунт». В базе роль `parent` + признак; API отдаёт `role: 'self'`. Прогресс, попытки и тесты пишутся на скрытый «свой профиль» (`children.is_self = 1`) в существующие таблицы. Без 0007 код работает как раньше, «для себя» → 503 `NOT_AVAILABLE` (`tests/self_guard.test.js`).
+- **Сайт (`auth.js`):** третья роль при регистрации (и при Google); ru «Учитель» вместо «Мұғалім». После входа устройство работает от «своего профиля»: задачи и дебюты — `/api/progress`; дни серии — записи `st.days/d<день>` (серия видна на любом устройстве); отчёты теста и итоги задач — очереди `tb-sq:<id>` / `tb-sa:<id>` → `/api/self/*` (надстройка тренажёра `SELF_EXTRA`); история теста приходит с `/api/self`. Первый вход на устройстве переключает на трек «Ойнай аламын» (`tb-self-trk:<id>`). Гостевой прогресс (задачи, дебюты, тесты, серия) — окно «Прогресті аккаунтқа көшіру керек пе?» один раз (`tb-self-tr:<id>`), молча не переносим.
+- **«Менің прогресім»** вместо кабинета и пункт меню с тем же названием: уровень и график, слабые темы с «Бастау», решено · точность, история тестов; аккаунт (смена роли, выход, удаление со своим текстом). Тон — «сіз / вы»; приветствие «Сәлем, {имя из Google}!» или просто «Сәлем!». «Рөлді өзгерту» есть у всех ролей; учителю с группами — «Рөлді өзгерту үшін алдымен топтарды өшіріңіз.»
+- **Политика v6** — только черновик `docs/PRIVACY_V6_DRAFT.md`, в `privacy.html` не опубликована, `CONSENT_VERSION` прежний (`2026-11-v5`).
+- **Миграцию 0007 владелец применяет сам** (сначала `taiburyl-preview`, потом `taiburyl`): файл `migrations/console/0007_self_learner.sql`
+  ```sql
+  ALTER TABLE users ADD COLUMN self_learner INTEGER NOT NULL DEFAULT 0 CHECK (self_learner IN (0,1));
+  ALTER TABLE children ADD COLUMN is_self INTEGER NOT NULL DEFAULT 0 CHECK (is_self IN (0,1));
+  CREATE UNIQUE INDEX idx_children_self ON children(owner_id) WHERE is_self = 1;
+  ```
+  Проверка (ожидаем `users_col`=1, `children_col`=1, `self_idx`=1, `users_n` и `children_n` как до миграции, `self_n`=0):
+  ```sql
+  SELECT
+   (SELECT COUNT(*) FROM pragma_table_info('users') WHERE name='self_learner') AS users_col,
+   (SELECT COUNT(*) FROM pragma_table_info('children') WHERE name='is_self') AS children_col,
+   (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_children_self') AS self_idx,
+   (SELECT COUNT(*) FROM users) AS users_n, (SELECT COUNT(*) FROM children) AS children_n,
+   (SELECT COUNT(*) FROM children WHERE is_self=1) AS self_n;
+  ```
+- **Тесты:** `npm test` 61/61 (`self.test.js`, `self_guard.test.js`, 0007 в `migration.test.js`). e2e `node tests/e2e/self.e2e.cjs` (10): регистрация «для себя», перенос, два устройства (1920 и 360), тест с Б виден на А, смена роли, Google с ролью, удаление; бэкенд — как для `accounts.e2e.cjs`, в `.e2e-state` нужна 0007. Остальные e2e зелёные: map 51, trail 30, feedback 28, prod 16, trainer 16, openings 7, assess 8, polish 4, layout 51, space 28, auth 35, accounts 11, homework 8, trainer-sync 5, coach 6, contrast 5.
+- Нижнее меню телефона: подписи до двух строк (длинная «Менің прогресім»).
+
 ## После P5: тёмная тема и игра без персонажей (15.11.2026)
 - **Боты трека «играющих»:** «Бот · 1–5-деңгей», рейтинг ≈400/800/1100/1400/1800 (`BOTS_PZ` в `app.js`; сила — как у прежних ботов + уровень 5: Stockfish skill 10, 800 мс). У сказок боты-персонажи остаются (проверяет `trainer.e2e`).
 - **Разбор в треке:** без выбора героя и реплик — точность, метка хода («Үздік», «Қателік», «Өрескел қателік»…), лучший ход словами и стрелкой, причина ошибки (`revBuildPz`). Конец партии без картинки, «шагов батыра» и «как ты себя чувствуешь»; тост «Батыр жолы» в треке не показывается.

@@ -16,6 +16,9 @@
 | `BAD_CREDENTIALS` | 401 | неверный email или пароль |
 | `WRONG_PASSWORD` | 403 | неверный текущий пароль (смена пароля, удаление) |
 | `TEACHER_ONLY` | 403 | только для преподавателя |
+| `PARENT_ONLY` | 403 | только родителю (роль «для себя» не добавляет детей) |
+| `ROLE_HAS_GROUPS` | 409 | смена роли учителя, пока у него есть группы |
+| `NOT_AVAILABLE` | 503 | роль «для себя» до миграции 0007 |
 | `BAD_ORIGIN` | 403 | запрос с чужого домена |
 | `NOT_FOUND` | 404 | нет такого или чужой объект |
 | `EMAIL_TAKEN` | 409 | email уже есть |
@@ -31,12 +34,20 @@
 | `INTERNAL` | 500 | сбой сервера |
 
 ## Взрослые
-- `POST /api/auth/register` `{ email, password, role: "parent"|"teacher", lang: "kk"|"ru", consent_version, adult_confirmed: true }` → 201 `{ user }` + cookie (сразу вошли). Лимит: 10/час с IP, 3/час на email.
+- `POST /api/auth/register` `{ email, password, role: "parent"|"teacher"|"self", lang: "kk"|"ru", consent_version, adult_confirmed: true }` → 201 `{ user }` + cookie (сразу вошли). Лимит: 10/час с IP, 3/час на email.
 - `POST /api/auth/login` `{ email, password }` → `{ user }` + cookie. Лимит: 30/15 мин с IP, 10/15 мин на email.
 - `POST /api/auth/logout` → `{ ok }`.
-- `GET /api/auth/me` → `{ user: { id, email, role, lang, consent_version, created_at } }` или 401.
+- `GET /api/auth/me` → `{ user: { id, email, role, lang, consent_version, created_at, name, google, has_password, self_child_id? } }` или 401. `self_child_id` — «свой профиль» роли «для себя» (после 0007).
+- `PUT /api/auth/role` `{ role: "parent"|"teacher"|"self" }` → `{ user }`. Прогресс «своего профиля» не удаляется: при возврате к «для себя» он на месте. Учитель с группами — 409 `ROLE_HAS_GROUPS`.
 - `POST /api/auth/change-password` `{ current_password, new_password }` → `{ ok }`; остальные сессии закрываются.
 - `DELETE /api/auth/account` `{ password }` → `{ ok }`; удаляет всё (дети, прогресс, группы, сессии).
+
+## Роль «для себя» (миграция 0007)
+В базе: `users.role = 'parent'`, `users.self_learner = 1`; API показывает `role: "self"`. У аккаунта один скрытый «свой профиль» — запись `children` с `is_self = 1` (в списках детей и лимите не видна). Прогресс задач и дебютов — обычный `PUT/GET /api/progress` с `child_id = self_child_id`; дни серии — записи `aul_id = st.days`, `task_id = d<номер дня UTC>`.
+- `GET /api/self` → `{ child_id, assessments: [{ rating, solved, total, themes, created_at }] (до 20, новые первыми), themes: [{ theme, n, clean }] }`.
+- `POST /api/self/assessment` `{ rating, solved, total, themes }` → `{ ok }` — отчёт теста «Талдау».
+- `POST /api/self/attempt` `{ items: [{ puzzle_id, theme, level, solved, errors, hints }] }` → `{ ok }` — итоги задач для слабых тем.
+- До миграции 0007 эти запросы и регистрация с `role: "self"` отвечают 503 `NOT_AVAILABLE`; родители и учителя работают как раньше.
 
 ## Дети
 Поля ребёнка: `{ id, nickname (1–20), avatar, group_id, created_at, owned }`. Аватары: `tulpar, samuryk, burkit, at, tura, uazir, pil, patsha` (список — `AVATARS` в `functions/_lib/validate.js`). Других полей нет, лишние поля в запросе игнорируются.
