@@ -29,6 +29,7 @@ kz:{
   oppMove:'Қарсылас жүрді. Енді сенің кезегің',more:'Дұрыс! Жалғастыр',done:'Есеп шешілді!',altMate:'Бұл да мат. Есепке алынды!',
   wrong:'Бұл жүріс әлсіз. Қарсылас былай жауап береді',tryAgain:'Қайта байқап көру',next:'Келесі есеп',
   setDone:'Осы деңгейдің барлық есебі шешілді!',nextLevel:'Келесі деңгей',toThemes:'Тақырыптарға',toHome:'Басты бетке',moves:'Жүрістер',
+  sd:{title:'Жиынтық аяқталды!',solved:(n,m)=>`Шешілді: ${n} / ${m}`,clean:p=>`Қатесіз: ${p}%`,time:t=>`Уақыты: ${t}`,retry:'Қателерді қайталау',other:'Басқа тақырып'},
   hint:'Көмек',hint2:'Артығын алып тастау',hint2msg:'Шешімге қатыспайтын фигуралар күңгірттенді',hint3:'Бірінші жүрісті көрсету',hintsUsed:n=>`Көмек: ${n}`,
   why:{
     mateIn1:'Мат: патшаға шах берілген, қашар шаршы да, қорғаныс та жоқ',
@@ -66,6 +67,7 @@ ru:{
   oppMove:'Соперник сделал ход. Теперь твоя очередь',more:'Верно! Продолжай',done:'Задача решена!',altMate:'Это тоже мат. Засчитано!',
   wrong:'Этот ход слабее. Соперник ответит так',tryAgain:'Попробовать ещё раз',next:'Следующая задача',
   setDone:'Все задачи этого уровня решены!',nextLevel:'Следующий уровень',toThemes:'К темам',toHome:'На главную',moves:'Ходы',
+  sd:{title:'Набор пройден!',solved:(n,m)=>`Решено: ${n} из ${m}`,clean:p=>`Без ошибок: ${p}%`,time:t=>`Время: ${t}`,retry:'Повторить ошибки',other:'Другая тема'},
   hint:'Подсказка',hint2:'Убрать лишнее',hint2msg:'Фигуры, которые не участвуют в решении, стали бледнее',hint3:'Показать первый ход',hintsUsed:n=>`Подсказки: ${n}`,
   why:{
     mateIn1:'Мат: королю шах, уйти некуда и защититься нечем',
@@ -262,7 +264,7 @@ function openSet(key,opt){
   const k=opt&&opt.list?{key,theme:opt.theme||'',level:opt.level||0}:parseKey(key);if(!k)return;
   A.sfCancel();
   const from=screen==='solve'?(S&&S.from)||'themes':screen;
-  S={from,key:k.key,theme:k.theme,level:k.level,opt:opt||null,list:null,err:false,i:0,tok:0};
+  S={t1:Date.now(),from,key:k.key,theme:k.theme,level:k.level,opt:opt||null,list:null,err:false,i:0,tok:0};
   screen='solve';
   if(!visible()){A.go('ptrain');return;}
   renderSolve();window.scrollTo({top:0});
@@ -423,6 +425,8 @@ function fill(){
       <button type="button" class="btn btn-sm" id="ptNext">${esc(T.next)} →</button>`;
   }else if(s.phase==='wrong'){
     btns=`<button type="button" class="btn btn-red btn-sm" id="ptAgain">↺ ${esc(T.tryAgain)}</button>`;
+  }else if(all&&!s.opt){
+    btns='';
   }else if(all){
     btns=`${s.level<3&&!(s.opt&&(s.opt.ids||s.opt.list))?`<button type="button" class="btn btn-red btn-sm" id="ptLevel">${esc(T.nextLevel)} →</button>`:''}<button type="button" class="btn btn-sm" id="ptHome">${esc(T.toThemes)}</button>`;
   }else{
@@ -434,7 +438,7 @@ function fill(){
    <p class="lead pt-goal"><b id="ptSide">${esc(s.me==='w'?T.youW:T.youB)}</b>. ${esc(mate?T.th[s.theme]:T.goal)}</p>
    <div class="msg pt-msg${s.phase==='wrong'?' bad':s.phase==='done'?' good':''}" id="msg">${esc(s.msg)}</div>
    ${s.why&&!test?`<p class="lead pt-why" id="ptWhy">${esc(s.why)}</p>`:''}
-   ${all?`<p class="lead pt-all" id="ptAll"><b>${esc(s.opt&&s.opt.doneText||T.setDone)}</b></p>`:''}
+   ${all&&!s.opt?setDoneHTML(s):all?`<p class="lead pt-all" id="ptAll"><b>${esc(s.opt&&s.opt.doneText||T.setDone)}</b></p>`:''}
    <div class="row pt-btns">${btns}</div>
    ${s.hintsUsed?`<p class="note pt-hn" id="ptHints">${esc(T.hintsUsed(s.hintsUsed))}</p>`:''}
    ${movesHTML(s)}
@@ -446,6 +450,8 @@ function fill(){
   if($('ptHome'))$('ptHome').onclick=toHome;
   if($('ptLevel'))$('ptLevel').onclick=()=>openSet(s.theme+'-'+(s.level+1));
   if($('ptTNext'))$('ptTNext').onclick=()=>{if(s.opt.next)s.opt.next();};
+  if($('sdRetry'))$('sdRetry').onclick=()=>{const d=done[s.key]||{},ids=s.list.filter(p=>(d[p[0]]||0)<3).map(p=>p[0]);openSet(s.key,{tag:T.sd.retry,theme:s.theme,level:s.level,list:s.list.filter(p=>ids.includes(p[0])),title:T.th[s.theme],backText:T.toThemes,store:{get:()=>0,set:(id,st)=>{const dd=done[s.key]=done[s.key]||{};dd[id]=Math.max(dd[id]||0,st);save();}}});};
+  if($('sdOther'))$('sdOther').onclick=()=>{S=null;screen='themes';A.go('ptrain');};
   if(s.opt&&s.opt.wire)s.opt.wire(p,s);
   if(extra&&extra.wireBar)extra.wireBar(p,s);
 }
@@ -455,6 +461,14 @@ function movesHTML(s){
   const f=s.list[s.i][1].split(' ');let no=+f[5]||1,w=f[1]==='w',out='';
   h.forEach((m,i)=>{if(w)out+=`<span class="pt-mn">${no}.</span>`;else if(i===0)out+=`<span class="pt-mn">${no}…</span>`;out+=`<span class="pt-mv${i===h.length-1?' on':''}">${esc(m)}</span>`;if(!w)no++;w=!w;});
   return `<div class="pt-moves"><h3>${esc(tx().moves)}</h3><p>${out}</p></div>`;
+}
+function setDoneHTML(s){
+  const T=tx(),d=done[s.key]||{},ids=s.list.map(p=>p[0]),n=ids.filter(id=>d[id]).length,m=ids.length;
+  const st=ids.reduce((a,id)=>a+(d[id]||0),0),clean=n?Math.round(ids.filter(id=>d[id]>=3).length*100/n):0,miss=ids.some(id=>(d[id]||0)<3);
+  const t=Math.round((Date.now()-(s.t1||s.t0))/1000),tt=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+  return `<section class="pz-setdone" id="ptAll"><div class="pz-empty">${TAI()}<div><h2>${esc(T.sd.title)}</h2>
+     <p>${esc(T.sd.solved(n,m))} · ${esc(T.sd.clean(clean))} · ★ ${st}/${m*3}${s.t1?` · ${esc(T.sd.time(tt))}`:''}</p></div></div>
+    <div class="row pt-btns">${s.level<3?`<button type="button" class="btn btn-red btn-sm" id="ptLevel">${esc(T.nextLevel)} →</button>`:''}${miss?`<button type="button" class="btn btn-sm" id="sdRetry">↺ ${esc(T.sd.retry)}</button>`:''}<button type="button" class="btn btn-sm" id="sdOther">${esc(T.sd.other)}</button></div></section>`;
 }
 function hint(){
   const s=S,T=tx();if(!s||s.phase!=='play'||s.hint>=3)return;
@@ -490,7 +504,7 @@ function move(from,to){
   if(uci===exp){
     s.idx++;
     if(s.idx>=s.moves.length){solved(false,mv);return;}
-    s.phase='opp';s.msg=T.more;fill();slide(mv);
+    s.phase='opp';s.msg=T.more;fill();slide(mv);okFlash(mv.to);
     const tok=s.tok;
     A.later(()=>{
       if(S!==s||s.tok!==tok||!$('pcs'))return;
@@ -516,6 +530,21 @@ function move(from,to){
     },Math.max(0,(A.RM?200:600)-(Date.now()-t0)));
   }).catch(()=>{});
 }
+/* обратная связь: зелёная вспышка клетки верного хода; над доской звёзды и всплеск частиц бренда, когда задача решена */
+function okFlash(q){
+  const hl=$('hl');if(!hl||A.RM)return;const c=A.TB.s/8,[x,y]=disp(q);
+  const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  r.setAttribute('class','pt-okf');r.setAttribute('x',A.TB.x+x*c);r.setAttribute('y',A.TB.y+y*c);r.setAttribute('width',c);r.setAttribute('height',c);
+  hl.appendChild(r);setTimeout(()=>r.remove(),500);
+}
+function burst(stars){
+  const sc=$('scene');if(!sc)return;
+  const el=document.createElement('div');el.className='pz-burst';el.setAttribute('aria-hidden','true');
+  el.innerHTML=`<div class="pz-stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}">★</span>`).join('')}</div>`+(A.RM?'':[...Array(12)].map((_,i)=>`<i style="--a:${i*30}deg;--d:${60+(i%3)*22}px"></i>`).join(''));
+  sc.appendChild(el);setTimeout(()=>el.remove(),A.RM?900:1100);
+}
+/* «Қатарынан N күн!» — при первой решённой задаче дня */
+const streakText=n=>A.lang()==='ru'?`Серия: ${n} ${n%10===1&&n%100!==11?'день':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'дня':'дней'} подряд!`:`Қатарынан ${n} күн!`;
 function solved(alt,mv){
   const s=S,T=tx(),id=s.list[s.i][0];
   const stars=s.errors===0&&s.hintsUsed===0?3:(s.errors<=1&&s.hintsUsed<=1?2:1);
@@ -523,9 +552,13 @@ function solved(alt,mv){
   if(s.opt&&s.opt.store)s.opt.store.set(id,stars);else{const d=done[s.key]=done[s.key]||{};d[id]=Math.max(d[id]||0,stars);save();}
   if(s.opt&&s.opt.onResult&&!s.resulted){s.resulted=true;s.opt.onResult({id,solved:true,errors:s.errors,hints:s.hintsUsed,rating:s.list[s.i][3]});}
   s.phase='done';s.msg=alt?T.altMate:T.done;s.why='';
+  const sb=A.streak?A.streak():0,lastDay=A.streakInfo?A.streakInfo().last:null;
   A.fx('ok');if(A.mv)A.later(()=>A.mv('solve'),160);if(first)A.onSolve();
+  const sa=A.streak?A.streak():0,dayNow=A.streakInfo?A.streakInfo().last:null;
+  if(first&&sa&&(sa!==sb||dayNow!==lastDay))A.toast(streakText(sa));
   report(true);
-  fill();slide(mv);
+  if(!s.opt&&allSolved()&&!s.setDone)s.setDone=true;
+  fill();slide(mv);burst(stars);
 }
 
 function init(bridge){
@@ -538,7 +571,7 @@ window.TBTrainer={init,render,records,guestRecords,addRecord,open:openSet,home()
   /* свои экраны трека (дебюты, тест) рисуются в #app, пока view = ptrain */
   show(name,fn){S=null;screen=name;custom[name]=fn;A.go('ptrain');},
   replaceTest(list,opt){A.sfCancel();S=null;screen='solve';openSet('test',Object.assign({},opt,{list}));},
-  bridge:()=>A,extra:()=>extra,
+  bridge:()=>A,extra:()=>extra,levelChart,tai:TAI,
   themes:()=>THEMES.slice(),sections:()=>SECTIONS.map(s=>[s[0],s[1].slice()]),themeName:th=>tx().th[th]||th,levelName:n=>tx().level(n),text:k=>tx()[k],
   loadSet,parseKey,solvedIn,solvedIds:key=>Object.assign({},done[key]||{}),goto(i){if(S&&S.list&&S.list[i])start(i);},
   debug:()=>S?{key:S.key,i:S.i,id:S.list&&S.list[S.i]&&S.list[S.i][0],phase:S.phase,idx:S.idx,moves:S.moves,me:S.me,flip:S.flip,fen:S.g&&S.g.fen(),hint:S.hint,errors:S.errors,hintsUsed:S.hintsUsed,n:S.list?S.list.length:0}:null};

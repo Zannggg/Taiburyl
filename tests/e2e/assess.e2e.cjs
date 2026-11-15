@@ -82,6 +82,8 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   await runTest(p1, 12);
   assert.match(await p1.textContent('.ts-hero'), /Өткен тестпен салыстырғанда \+\d+/);
   assert.equal(await p1.locator('.ts-hist li').count(), 2);
+  assert.equal(await p1.locator('.ts-hero .pz-delta.up').count(), 1, 'изменение уровня со стрелкой'); assert.equal(await p1.locator('.ts-hero .pz-chart circle').count(), 2, 'график по двум тестам');
+  assert.ok(await p1.locator('.ts-th .pz-bar').count() >= 1, 'темы полосками');
   ok('второй тест: «Өткен тестпен салыстырғанда +N», в истории 2 теста');
   await p1.click('#tsAgain'); await phase(p1, 'play');
   await p1.click('#tsQuit'); await p1.click('#tsQuitYes'); await p1.waitForSelector('#tsStart');

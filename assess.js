@@ -133,17 +133,17 @@ function histHTML(h){
 function wireHist(root){root.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{view='report';shown=+b.dataset.rep;render();});}
 let shown=-1;
 function renderReport(){
-  const T=tx(),root=$('app'),rep=hist[shown>=0&&hist[shown]?shown:hist.length-1];
+  const T=tx(),root=$('app'),idx=shown>=0&&hist[shown]?shown:hist.length-1,rep=hist[idx];
   if(!rep){view='intro';return renderIntro();}
   const D=TR().text('th')||{},ths=Object.keys(rep.th);
   const strong=ths.filter(t=>rep.th[t]===1),weak=ths.filter(t=>rep.th[t]===0).map(t=>({t,p:themeAcc(t,0)})).sort((a,b)=>a.p-b.p);
   const recs=weak.slice(0,3).map(w=>w.t+'-'+levelOf(rep.r));
   const ex=extraX(),kid=ex&&ex.who&&ex.who();
   root.innerHTML=`<div class="pz-page ts-page ts-rep"><section class="pz-card ts-hero"><div class="pz-orn" aria-hidden="true"></div>
-      <h2>${esc(T.rTitle)} · ${esc(fmtDate(rep.t))}</h2><div class="ts-lv"><span class="pz-sl">${esc(T.level)}</span><b class="ts-num">≈${rep.r}</b></div>
-      <p>${esc(rep.d==null?T.first:T.delta(sign(rep.d)))}</p><p class="pz-note">${esc(T.solved(rep.n,rep.m,mmss(rep.ms)))}</p>${rep.up?`<p class="pz-note">${esc(T.timeUp)}</p>`:''}${kid?`<p class="pz-note">${esc(T.coach)}</p>`:''}</section>
-    <div class="pz-cols"><section class="pz-card"><h2>${esc(T.weak)}</h2>${weak.length?`<ul class="ts-th">${weak.map(w=>`<li><span>${esc(D[w.t]||w.t)}</span><b class="ts-bad">${esc(T.acc(w.p))}</b></li>`).join('')}</ul>`:`<p class="pz-note">${esc(T.none)}</p>`}</section>
-      <section class="pz-card"><h2>${esc(T.strong)}</h2>${strong.length?`<ul class="ts-th">${strong.map(t=>`<li><span>${esc(D[t]||t)}</span><b class="ts-ok">${esc(T.acc(themeAcc(t,1)))}</b></li>`).join('')}</ul>`:`<p class="pz-note">${esc(T.none)}</p>`}</section></div>
+      <h2>${esc(T.rTitle)} · ${esc(fmtDate(rep.t))}</h2><div class="ts-lv"><span class="pz-sl">${esc(T.level)}</span><b class="ts-num">≈${rep.r}</b>${rep.d!=null?`<span class="pz-delta ${rep.d>=0?'up':'down'}">${rep.d>=0?'▲':'▼'} ${Math.abs(rep.d)}</span>`:''}</div>
+      <p>${esc(rep.d==null?T.first:T.delta(sign(rep.d)))}</p>${hist.length>1&&TR().levelChart?TR().levelChart(hist.slice(Math.max(0,idx-7),idx+1)):''}<p class="pz-note">${esc(T.solved(rep.n,rep.m,mmss(rep.ms)))}</p>${rep.up?`<p class="pz-note">${esc(T.timeUp)}</p>`:''}${kid?`<p class="pz-note">${esc(T.coach)}</p>`:''}</section>
+    <div class="pz-cols"><section class="pz-card"><h2>${esc(T.weak)}</h2>${weak.length?`<ul class="ts-th">${weak.map(w=>`<li><span>${esc(D[w.t]||w.t)}</span><b class="ts-bad">${esc(T.acc(w.p))}</b><span class="pz-bar ts-bar-w"><i style="width:${Math.max(2,w.p)}%"></i></span></li>`).join('')}</ul>`:`<p class="pz-note">${esc(T.none)}</p>`}</section>
+      <section class="pz-card"><h2>${esc(T.strong)}</h2>${strong.length?`<ul class="ts-th">${strong.map(t=>`<li><span>${esc(D[t]||t)}</span><b class="ts-ok">${esc(T.acc(themeAcc(t,1)))}</b><span class="pz-bar ts-bar-s"><i style="width:${themeAcc(t,1)}%"></i></span></li>`).join('')}</ul>`:`<p class="pz-note">${esc(T.none)}</p>`}</section></div>
     ${recs.length?`<section class="pz-card pz-rec"><h2>${esc(T.rec)}</h2><div class="pz-recs">${recs.map(k=>{const [th,l]=k.split('-');return `<div class="pz-ri"><b>${esc(D[th]||th)}</b><span class="pz-rl">${esc(TR().levelName(+l))}</span><small>${esc(T.acc(themeAcc(th,0)))}</small><button type="button" class="pz-btn pz-btn-s" data-set="${k}">${esc(T.start)}</button></div>`;}).join('')}</div></section>`:''}
     <div class="row pt-btns"><button type="button" class="pz-btn" id="tsAgain">${esc(T.again)}</button><button type="button" class="pz-lnk" id="tsHome">${esc(T.toHome)} →</button></div>
     <p class="pz-note">${esc(T.againSoon)} ${esc(T.note)}</p>

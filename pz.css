@@ -356,3 +356,27 @@ html.trk-pz .pt-moves p{margin:0;display:flex;flex-wrap:wrap;gap:4px 6px;font-va
 html.trk-pz .pt-mn{color:var(--pz-mute);font-size:.9rem}
 html.trk-pz .pt-mv{font-weight:800;padding:1px 5px;border-radius:5px}
 html.trk-pz .pt-mv.on{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
+
+/* ---------- обратная связь P5 ---------- */
+html.trk-pz .pt-okf{fill:#3C8A49;fill-opacity:0;animation:pz-okf .45s ease-out}
+@keyframes pz-okf{0%{fill-opacity:.55}100%{fill-opacity:0}}
+html.trk-pz .scene{position:relative}
+.pz-burst{position:absolute;left:50%;top:42%;width:0;height:0;pointer-events:none;z-index:5}
+.pz-burst .pz-stars{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);display:flex;gap:6px;font-size:44px;line-height:1;animation:pz-pop 1s ease-out forwards;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.pz-burst .pz-stars span{color:rgba(255,255,255,.55)}
+.pz-burst .pz-stars span.on{color:#F0C766}
+.pz-burst i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:2px;background:#D9A53A;transform:rotate(var(--a)) translateY(0);animation:pz-fly .9s ease-out forwards}
+.pz-burst i:nth-child(odd){background:#B93A2B}
+@keyframes pz-pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+@keyframes pz-fly{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d) * -1))}}
+@media (prefers-reduced-motion:reduce){.pz-burst .pz-stars{animation:none;opacity:1}.pz-burst i{display:none}html.trk-pz .pt-okf{animation:none}}
+html.trk-pz .pz-setdone{border:1px solid var(--pz-line);border-radius:var(--tb-r-card);padding:14px;display:flex;flex-direction:column;gap:12px;background:color-mix(in srgb,var(--pz-gold) 10%,var(--pz-card))}
+html.trk-pz .pz-setdone h2{margin:0 0 4px;font:900 1.2rem var(--pz-font);text-transform:none;letter-spacing:0;color:var(--pz-text)}
+html.trk-pz .pz-setdone p{margin:0;font-weight:700}
+html.trk-pz .pz-setdone .pz-tai img{width:64px;height:64px}
+html.trk-pz .ts-th li{flex-wrap:wrap}
+html.trk-pz .ts-th li .pz-bar{flex:1 0 100%;height:6px}
+html.trk-pz .ts-bar-w i{background:linear-gradient(90deg,var(--pz-acc),var(--pz-gold))}
+html.trk-pz .ts-bar-s i{background:linear-gradient(90deg,var(--pz-gold),var(--pz-ok))}
+html.trk-pz .ts-hero .pz-chart{max-width:520px}
+html.trk-pz .ts-lv .pz-delta{align-self:center}
