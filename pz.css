@@ -349,3 +349,10 @@ html.trk-pz .pz-tiles .pz-tile{min-height:112px}
   html.trk-pz .pz-new{flex-direction:column;align-items:flex-start}
   html.trk-pz .pz-tai img{width:72px;height:72px}
 }
+
+/* ---------- доска P5: список ходов, стрелка подсказки ---------- */
+html.trk-pz .pt-moves h3{margin:4px 0 6px;font:800 .76rem var(--pz-font);letter-spacing:.08em;text-transform:uppercase;color:var(--pz-mute)}
+html.trk-pz .pt-moves p{margin:0;display:flex;flex-wrap:wrap;gap:4px 6px;font-variant-numeric:tabular-nums;align-items:baseline}
+html.trk-pz .pt-mn{color:var(--pz-mute);font-size:.9rem}
+html.trk-pz .pt-mv{font-weight:800;padding:1px 5px;border-radius:5px}
+html.trk-pz .pt-mv.on{background:var(--pz-acc-bg);color:var(--pz-acc-t)}

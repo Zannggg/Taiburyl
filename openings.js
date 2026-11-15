@@ -208,10 +208,11 @@ function fill(){
   if($('opAgain'))$('opAgain').onclick=()=>{reset();fill();draw();if(V.phase==='opp')oppMove();};
   if($('opPz'))$('opPz').onclick=()=>openPuzzles(o);
 }
+const snd=mv=>{if(mv&&A.mv)A.mv(V&&V.g&&V.g.inCheck()?'check':mv.captured?'capture':'move');};
 function oppMove(){
   const o=byId(V.id),tok=V.tok;
-  A.later(()=>{if(!V||V.tok!==tok||!V.g||V.phase!=='opp'||!$('pcs'))return;V.last=V.g.move(o.san[V.k]);V.k++;
-    if(V.k>=o.san.length){finish();return;}V.phase='me';V.msg='';fill();draw();},A.RM?200:550);
+  A.later(()=>{if(!V||V.tok!==tok||!V.g||V.phase!=='opp'||!$('pcs'))return;V.last=V.g.move(o.san[V.k]);V.k++;snd(V.last);
+    if(V.k>=o.san.length){finish();return;}V.phase='me';V.msg='';fill();draw();A.anim&&A.anim(V.last,disp);},A.RM?200:550);
 }
 function click(e){
   if(!V||!V.g||V.phase!=='me')return;
@@ -224,9 +225,9 @@ function move(from,to){
   const T=tx(),o=byId(V.id),exp=o.uci[V.k];V.sel=null;
   const legal=V.g.moves({square:from,verbose:true}).filter(m=>m.to===to);if(!legal.length)return;
   if(from+to===exp.slice(0,4)){
-    V.last=V.g.move({from,to,promotion:exp[4]||'q'});V.k++;V.hint=false;
+    V.last=V.g.move({from,to,promotion:exp[4]||'q'});V.k++;V.hint=false;snd(V.last);
     if(V.k>=o.san.length){finish();return;}
-    V.phase='opp';V.msg='';fill();draw();oppMove();return;
+    V.phase='opp';V.msg='';fill();draw();A.anim&&A.anim(V.last,disp);oppMove();return;
   }
   V.errs++;
   if(V.errAt===V.k){   /* вторая ошибка на том же ходу — ход делается сам */
@@ -234,7 +235,7 @@ function move(from,to){
     if(V.k>=o.san.length){finish();return;}
     V.phase='opp';fill();draw();oppMove();return;
   }
-  V.errAt=V.k;V.result='bad';V.msg=T.wrong(words(o.san[V.k]));A.fx&&A.fx('no');fill();draw();
+  V.errAt=V.k;V.result='bad';V.msg=T.wrong(words(o.san[V.k]));A.fx&&A.fx('no');A.mv&&A.mv('err');fill();draw();
 }
 function finish(){
   const T=tx(),o=byId(V.id),r=rec(o.id),clean=!V.errs&&!V.hints;
@@ -246,7 +247,7 @@ function finish(){
     else if(r.L&&V.mode==='repeat'&&r.d<=today()){r.s=Math.min(3,r.s+1);r.d=today()+INTERVALS[r.s];note=' '+T.learnedNow(INTERVALS[r.s]);}
   }else{r.c=0;if(r.L){r.s=0;r.d=today()+INTERVALS[0];}}
   save();
-  V.msg=T.done+note;A.fx&&A.fx(clean?'ok':'no');
+  V.msg=T.done+note;A.fx&&A.fx(clean?'ok':'no');if(clean&&A.mv)A.later(()=>A.mv('solve'),200);
   fill();draw();
 }
 function openPuzzles(o){

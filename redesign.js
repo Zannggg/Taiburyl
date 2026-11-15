@@ -65,6 +65,26 @@ document.addEventListener('pointerdown',unlock,{once:false,passive:true});
 document.addEventListener('keydown',unlock,{passive:true});
 document.addEventListener('visibilitychange',syncMusic);
 /* короткие звуки игры: тон ×громкость канала «Ойын дыбыстары» */
+/* звуки ходов трека «играющих»: свои, не зависят от общего звука сайта; «Баптаулар → Жүріс дыбыстары» (tb-mvsnd, по умолчанию вкл.),
+   громкость — ползунок эффектов. Синтез WebAudio, файлов нет */
+let MVC=null;
+const mvOn=()=>lget('tb-mvsnd')!=='0';
+function mvfx(kind){
+  if(!X||X.track()!=='puzzles'||!mvOn())return;
+  try{if(!MVC)MVC=new (window.AudioContext||window.webkitAudioContext)();if(MVC.state==='suspended')MVC.resume();}catch(e){return;}
+  const c=MVC,now=c.currentTime,vol=.28*(SND.vol.f==null?.7:SND.vol.f);if(!vol)return;
+  const tone=(f,d,dur,type,v)=>{const o=c.createOscillator(),g=c.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,now+d);
+    g.gain.setValueAtTime(0,now+d);g.gain.linearRampToValueAtTime(vol*(v||1),now+d+.006);g.gain.exponentialRampToValueAtTime(.0005,now+d+dur);
+    o.connect(g);g.connect(c.destination);o.start(now+d);o.stop(now+d+dur+.03);};
+  const knock=(d,f,v)=>{const n=Math.floor(c.sampleRate*.05),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
+    const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=b;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=1.4;g.gain.value=vol*1.6*(v||1);
+    s.connect(bp);bp.connect(g);g.connect(c.destination);s.start(now+d);};
+  if(kind==='move')knock(0,900);
+  else if(kind==='capture'){knock(0,700,1.2);knock(.045,1300,.8);}
+  else if(kind==='check'){knock(0,900);tone(880,.03,.16,'sine',.6);}
+  else if(kind==='err')tone(196,0,.22,'triangle',.9);
+  else if(kind==='solve'){tone(523,0,.14,'sine',.7);tone(659,.09,.14,'sine',.7);tone(784,.18,.22,'sine',.7);}
+}
 function fx(kind){
   if(!SND.on||!SND.ctx||SND.vol.f===0)return;
   const c=SND.ctx,now=c.currentTime;
@@ -695,6 +715,7 @@ function sndPanelHTML(){
    <div class="sl lg"><span class="lgl">${esc(tr('snd.lang'))}</span><div class="lgb lgb-big" role="group" aria-label="${esc(tr('snd.lang'))}"><button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div></div>
    ${X.trackLocked()?'':`<div class="sl lg sl-trk"><span class="lgl">${esc(tr('set.track'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.track'))}"><button type="button" data-trk="tales" aria-pressed="${X.track()==='tales'}">${esc(tr('set.trackNew'))}</button><button type="button" data-trk="puzzles" aria-pressed="${X.track()==='puzzles'}">${esc(tr('set.trackPlay'))}</button></div></div>`}
    ${X.track()==='puzzles'?`<div class="sl lg sl-pzth"><span class="lgl">${esc(tr('set.pzTheme'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.pzTheme'))}">${['auto','dark','light'].map(k=>`<button type="button" data-pzth="${k}" aria-pressed="${pzTheme()===k}">${esc(tr('set.pz'+k[0].toUpperCase()+k.slice(1)))}</button>`).join('')}</div></div>
+   <div class="sl lg sl-mvs"><span class="lgl">${esc(tr('set.mvSound'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.mvSound'))}"><button type="button" data-mvs="1" aria-pressed="${mvOn()}">${esc(tr('set.on'))}</button><button type="button" data-mvs="0" aria-pressed="${!mvOn()}">${esc(tr('set.off'))}</button></div></div>
    <div class="sl lg sl-pcs"><span class="lgl">${esc(tr('set.pieces'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.pieces'))}">${[['classic','set.piecesClassic'],['tale','set.piecesTale']].map(([k,l])=>`<button type="button" data-pcs="${k}" aria-pressed="${(lget('tb-pcs')==='tale'?'tale':'classic')===k}">${esc(tr(l))}</button>`).join('')}</div></div>`:''}
    <div class="sp-h sp-sub"><h3>${esc(tr('snd.title'))}</h3><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
    ${sl('m',tr('snd.music'))}${sl('v',tr('snd.voice'),`<small class="sp-soon">${esc(tr('snd.voiceSoon'))}</small>`)}${sl('f',tr('snd.fx'))}
@@ -715,6 +736,7 @@ function ensurePanel(){
       const sp=e.target.closest('[data-space]');if(sp){e.preventDefault();closeSndPanel();if(window.TBSpace)TBSpace.open(sp.dataset.space);return;}
       if(e.target.closest('#spOnOff')){toggleSound();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const lg=e.target.closest('[data-lg]');if(lg){X.setLang(lg.dataset.lg);return;}
+      const ms=e.target.closest('[data-mvs]');if(ms){lset('tb-mvsnd',ms.dataset.mvs);p.innerHTML=sndPanelHTML();mountPanelExtras(p);if(ms.dataset.mvs==='1')mvfx('move');return;}
       const pc=e.target.closest('[data-pcs]');if(pc){lset('tb-pcs',pc.dataset.pcs);p.innerHTML=sndPanelHTML();mountPanelExtras(p);X.render();return;}
       const pt=e.target.closest('[data-pzth]');if(pt){lset('tb-pzth',pt.dataset.pzth);applyPz();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const tk=e.target.closest('[data-trk]');if(tk){if(tk.dataset.trk!==X.track()){closeSndPanel();X.setTrack(tk.dataset.trk);}return;}
@@ -907,6 +929,6 @@ function guardLayout(){
 }
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
-window.TBR={pzCab(on){pzForce=!!on;applyPz();},aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
+window.TBR={mvfx,pzCab(on){pzForce=!!on;applyPz();},aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
   markIntroSeen(){lset('tb-intro','1');}};
 })();

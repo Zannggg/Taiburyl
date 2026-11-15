@@ -117,11 +117,16 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   await p1.click('#ptBack'); await p1.waitForSelector('.pt-home');
   await p1.click('.pt-lvb[data-set="mateIn2-1"]'); await phase(p1, 'play');
   const m2 = await dbg(p1); assert.ok(m2.moves.length >= 4);
+  await p1.evaluate(() => { window.__mv = []; const o = window.TBR.mvfx; window.TBR.mvfx = (k) => { window.__mv.push(k); o(k); }; });
   await play(p1, m2.moves[1]);
   await p1.waitForFunction(() => { const x = window.TBTrainer.debug(); return x.phase === 'play' && x.idx === 3; }, null, { timeout: 15000 });
   await solve(p1);
   assert.equal(await p1.textContent('#msg'), 'Есеп шешілді!');
-  ok('мат в 2 хода: после верного хода отвечает соперник, задача решается до конца');
+  await p1.waitForFunction(() => window.__mv.includes('solve'));
+  const mvs = await p1.evaluate(() => window.__mv); assert.ok(mvs.filter((k) => k === 'move' || k === 'capture' || k === 'check').length >= 3, 'звук на каждый ход: ' + mvs.join(','));
+  assert.ok(await p1.locator('.pt-moves .pt-mv').count() >= 4, 'список ходов'); assert.equal(await p1.locator('.pt-moves .pt-mv.on').count(), 1);
+  assert.equal(await p1.evaluate(() => localStorage.getItem('tb-mvsnd')), null, 'звуки ходов по умолчанию включены');
+  ok('мат в 2 хода: после верного хода отвечает соперник, задача решается до конца; звук ходов и «решено», список ходов');
 
   /* ---------- 6. подсказки ступеньками ---------- */
   await p1.click('#ptBack'); await p1.click('.pt-lvb[data-set="fork-1"]'); await phase(p1, 'play');
@@ -191,7 +196,9 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   assert.notEqual(await p1.evaluate(() => getComputedStyle(document.body).backgroundColor), bgD);
   assert.equal(await p1.evaluate(() => localStorage.getItem('tb-pzth')), 'light');
   await p1.click('#sndp [data-pzth=auto]'); await p1.keyboard.press('Escape'); await p1.mouse.click(5, 300);
-  ok('«Баптаулар» → «Безендіру»: тёмное и светлое оформление переключаются и запоминаются');
+  await p1.click('#sndBtnM'); await p1.click('#sndp [data-mvs="0"]'); assert.equal(await p1.evaluate(() => localStorage.getItem('tb-mvsnd')), '0');
+  await p1.click('#sndp [data-mvs="1"]'); assert.equal(await p1.evaluate(() => localStorage.getItem('tb-mvsnd')), '1'); await p1.mouse.click(5, 300);
+  ok('«Баптаулар» → «Безендіру»: тёмное и светлое оформление переключаются и запоминаются; «Жүріс дыбыстары» вкл/выкл');
 
   /* ---------- 9. «Баптаулар»: смена трека туда и обратно ---------- */
   await p1.click('#sndBtnM'); await p1.waitForSelector('#sndp [data-trk]');

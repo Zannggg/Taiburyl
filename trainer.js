@@ -28,7 +28,7 @@ kz:{
   youW:'Сен ақтармен ойнайсың',youB:'Сен қаралармен ойнайсың',goal:'Ең жақсы жүрісті тап',
   oppMove:'Қарсылас жүрді. Енді сенің кезегің',more:'Дұрыс! Жалғастыр',done:'Есеп шешілді!',altMate:'Бұл да мат. Есепке алынды!',
   wrong:'Бұл жүріс әлсіз. Қарсылас былай жауап береді',tryAgain:'Қайта байқап көру',next:'Келесі есеп',
-  setDone:'Осы деңгейдің барлық есебі шешілді!',nextLevel:'Келесі деңгей',toThemes:'Тақырыптарға',toHome:'Басты бетке',
+  setDone:'Осы деңгейдің барлық есебі шешілді!',nextLevel:'Келесі деңгей',toThemes:'Тақырыптарға',toHome:'Басты бетке',moves:'Жүрістер',
   hint:'Көмек',hint2:'Артығын алып тастау',hint2msg:'Шешімге қатыспайтын фигуралар күңгірттенді',hint3:'Бірінші жүрісті көрсету',hintsUsed:n=>`Көмек: ${n}`,
   why:{
     mateIn1:'Мат: патшаға шах берілген, қашар шаршы да, қорғаныс та жоқ',
@@ -65,7 +65,7 @@ ru:{
   youW:'Ты играешь белыми',youB:'Ты играешь чёрными',goal:'Найди лучший ход',
   oppMove:'Соперник сделал ход. Теперь твоя очередь',more:'Верно! Продолжай',done:'Задача решена!',altMate:'Это тоже мат. Засчитано!',
   wrong:'Этот ход слабее. Соперник ответит так',tryAgain:'Попробовать ещё раз',next:'Следующая задача',
-  setDone:'Все задачи этого уровня решены!',nextLevel:'Следующий уровень',toThemes:'К темам',toHome:'На главную',
+  setDone:'Все задачи этого уровня решены!',nextLevel:'Следующий уровень',toThemes:'К темам',toHome:'На главную',moves:'Ходы',
   hint:'Подсказка',hint2:'Убрать лишнее',hint2msg:'Фигуры, которые не участвуют в решении, стали бледнее',hint3:'Показать первый ход',hintsUsed:n=>`Подсказки: ${n}`,
   why:{
     mateIn1:'Мат: королю шах, уйти некуда и защититься нечем',
@@ -379,7 +379,9 @@ function draw(){
   if(s.phase==='play'){
     const exp=s.moves[s.idx];
     if(s.hint>=1&&exp)h+=rect(exp.slice(0,2),`fill="none" stroke="${C.goldL}" stroke-width="4" data-hint="1"`,'pulse');
-    if(s.show)h+=rect(s.show[1],`fill="${C.goldL}" fill-opacity=".45" stroke="${C.red}" stroke-width="4" data-hint="3"`,'pulse');
+    if(s.show){const [x1,y1]=disp(s.show[0]),[x2,y2]=disp(s.show[1]),ax=TB.x+x1*c+c/2,ay=TB.y+y1*c+c/2,bx=TB.x+x2*c+c/2,by=TB.y+y2*c+c/2;
+      const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L,ex=bx-ux*14,ey=by-uy*14;   /* третья подсказка — стрелка первого хода */
+      h+=`<g class="pt-arrow pulse" data-hint="3" opacity=".85"><line x1="${ax}" y1="${ay}" x2="${ex}" y2="${ey}" stroke="${C.red}" stroke-width="9" stroke-linecap="round"/><polygon points="${bx},${by} ${ex-uy*13},${ey+ux*13} ${ex+uy*13},${ey-ux*13}" fill="${C.red}"/></g>`;}
     if(s.sel){
       h+=rect(s.sel,`fill="#7FD6C9" fill-opacity=".55" stroke="${C.teal}" stroke-width="3"`);
       if(A.hints())g.moves({square:s.sel,verbose:true}).forEach(m=>{const [x,y]=disp(m.to);h+=A.dndRing(x,y,TB.x,TB.y,c,!!m.captured);});
@@ -394,8 +396,9 @@ function draw(){
   });
 }
 /* ход на доске: фигура уже стоит на новой клетке, едет к ней от старой */
+const moveSnd=mv=>{if(!mv||!A.mv)return;A.mv(S&&S.g&&S.g.inCheck()?'check':mv.captured?'capture':'move');};
 function slide(mv){
-  draw();
+  draw();moveSnd(mv);
   if(!mv||A.RM)return;
   const [fc,fr]=disp(mv.from),[tc,tr]=disp(mv.to),el=$('pcs').querySelector(`.pcg[data-c="${tc}"][data-r="${tr}"]`);
   if(!el)return;
@@ -434,6 +437,7 @@ function fill(){
    ${all?`<p class="lead pt-all" id="ptAll"><b>${esc(s.opt&&s.opt.doneText||T.setDone)}</b></p>`:''}
    <div class="row pt-btns">${btns}</div>
    ${s.hintsUsed?`<p class="note pt-hn" id="ptHints">${esc(T.hintsUsed(s.hintsUsed))}</p>`:''}
+   ${movesHTML(s)}
    ${extra&&extra.bar?extra.bar(s):''}`;
   wireCommon();
   if($('ptHint'))$('ptHint').onclick=hint;
@@ -444,6 +448,13 @@ function fill(){
   if($('ptTNext'))$('ptTNext').onclick=()=>{if(s.opt.next)s.opt.next();};
   if(s.opt&&s.opt.wire)s.opt.wire(p,s);
   if(extra&&extra.wireBar)extra.wireBar(p,s);
+}
+/* «Жүрістер»: ходы на доске от позиции задачи, с номерами (нотация — только здесь) */
+function movesHTML(s){
+  if(!s.g||!s.g.history)return '';const h=s.g.history();if(!h.length)return '';
+  const f=s.list[s.i][1].split(' ');let no=+f[5]||1,w=f[1]==='w',out='';
+  h.forEach((m,i)=>{if(w)out+=`<span class="pt-mn">${no}.</span>`;else if(i===0)out+=`<span class="pt-mn">${no}…</span>`;out+=`<span class="pt-mv${i===h.length-1?' on':''}">${esc(m)}</span>`;if(!w)no++;w=!w;});
+  return `<div class="pt-moves"><h3>${esc(tx().moves)}</h3><p>${out}</p></div>`;
 }
 function hint(){
   const s=S,T=tx();if(!s||s.phase!=='play'||s.hint>=3)return;
@@ -492,7 +503,7 @@ function move(from,to){
   /* ошибка: объяснение по теме и ответ соперника (один ход Stockfish) */
   s.errors++;s.phase='wrong';s.back=before;s.msg=s.opt&&s.opt.wrongText?s.opt.wrongText(s):T.wrong;s.why=T.why[s.theme]||'';
   if(s.opt&&s.opt.onResult&&!s.resulted){s.resulted=true;s.opt.onResult({id:s.list[s.i][0],solved:false,errors:s.errors,hints:s.hintsUsed,rating:s.list[s.i][3]});}
-  fill();slide(mv);
+  fill();slide(mv);if(A.mv)A.later(()=>A.mv('err'),140);
   if(s.g.isGameOver())return;
   const tok=++s.tok,t0=Date.now();
   A.sfBest(s.g.fen(),20,'go movetime 400').then(u=>{
@@ -512,7 +523,7 @@ function solved(alt,mv){
   if(s.opt&&s.opt.store)s.opt.store.set(id,stars);else{const d=done[s.key]=done[s.key]||{};d[id]=Math.max(d[id]||0,stars);save();}
   if(s.opt&&s.opt.onResult&&!s.resulted){s.resulted=true;s.opt.onResult({id,solved:true,errors:s.errors,hints:s.hintsUsed,rating:s.list[s.i][3]});}
   s.phase='done';s.msg=alt?T.altMate:T.done;s.why='';
-  A.fx('ok');if(first)A.onSolve();
+  A.fx('ok');if(A.mv)A.later(()=>A.mv('solve'),160);if(first)A.onSolve();
   report(true);
   fill();slide(mv);
 }

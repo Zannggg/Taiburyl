@@ -4032,9 +4032,20 @@ function plClick(e){
   }
   PL.sel=at&&at.color===g.turn()?s:null;plDraw();
 }
+/* плавный ход фигуры: группа уже стоит на новой клетке, едет к ней от старой (disp: клетка → [c, r] на экране) */
+function animMove(mv,disp){
+  if(!mv||RM||!$('pcs'))return;
+  const [fc,fr]=disp(mv.from),[tc,tr]=disp(mv.to),el=$('pcs').querySelector(`.pcg[data-c="${tc}"][data-r="${tr}"]`);if(!el)return;
+  const c=TB.s/8,dx=(fc-tc)*c,dy=(fr-tr)*c,t0=performance.now(),D=280;
+  el.parentNode.appendChild(el);el.setAttribute('transform',`translate(${dx},${dy})`);
+  const f=t=>{if(!el.isConnected)return;const k=Math.min(1,(t-t0)/D),q=1-(1-k)*(1-k);if(k>=1)el.removeAttribute('transform');else{el.setAttribute('transform',`translate(${dx*(1-q)},${dy*(1-q)})`);requestAnimationFrame(f);}};
+  requestAnimationFrame(f);
+}
 function plMove(m){
   let mv;try{mv=PL.g.move(m);}catch(e){return;}
   PL.last=mv;PL.sel=null;plFill();plDraw();
+  animMove(mv,q=>{const [cc,rr]=sq(q);return plPos(cc,rr);});
+  if(TBR.mvfx)TBR.mvfx(PL.g.inCheck()?'check':mv.captured?'capture':'move');
   if(PL.g.isGameOver()&&!PL.over){PL.over=true;setTimeout(plEnd,RM?50:600);}
   else plBotTurn();
 }
@@ -4534,7 +4545,7 @@ const TBAPP={
 };
 if(window.TBTrainer)window.TBTrainer.init({C,TB,RM,LS,RELOAD,PNAME,IC_BULB,t,lang:()=>L,view:()=>view,hints:()=>hints,
   boardSVG,pieceArt,enableDrag,setFlip,sq,dndRing,sfBest,sfCancel,toast:m=>toast(m),
-  fx:k=>TBR.fx(k),onSolve(){touchStreak();TBR.onSolve();},streak:()=>streakShown(),streakInfo:()=>({n:streakShown(),last:streak.last?dayNum(streak.last):null}),trackLocked:()=>!!trackForced,
+  fx:k=>TBR.fx(k),onSolve(){touchStreak();TBR.onSolve();},mv:k=>TBR.mvfx&&TBR.mvfx(k),anim:(mv,disp)=>animMove(mv,disp),streak:()=>streakShown(),streakInfo:()=>({n:streakShown(),last:streak.last?dayNum(streak.last):null}),trackLocked:()=>!!trackForced,
   later(f,ms){const id=setTimeout(f,ms);timers.push(id);return id;},
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});}});
 if(window.TBOpenings)window.TBOpenings.init();
