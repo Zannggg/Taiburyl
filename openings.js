@@ -265,6 +265,7 @@ function render(){
 }
 function init(){if(!bridge())return;A.RELOAD.push(()=>{load();V=null;});load();}
 window.TBOpenings={init,render,open(){bridge();V=null;TBTrainer.show('openings',render);},openOp,records:()=>toRecords(st),
+  due:()=>Object.keys(st).filter(id=>status(id)==='due').map(id=>({id,name:(bridge()?tx():TX.kz).names[id]||id})),
   guestRecords(){let raw=null;try{raw=localStorage.getItem(KEY);}catch(e){}return toRecords(parse(raw));},addRecord,stats,words,
   debug:()=>V?{id:V.id,mode:V.mode,k:V.k,phase:V.phase,errs:V.errs,fen:V.g&&V.g.fen(),st:st[V.id]||null}:null};
 })();

@@ -303,3 +303,49 @@ html.trk-pz .opts .btn[aria-pressed="true"]{background:var(--pz-acc-bg);border-c
 html.trk-pz .op-nav{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px}
 html.trk-pz .op-nav .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:420px){html.trk-pz .op-nav{grid-template-columns:auto minmax(0,1fr)}html.trk-pz .op-nav [data-nav="1"]{grid-column:1/-1}}
+
+/* ---------- главный экран P5: Бүгін, уровень, карта тем, неделя, Тайбурыл ---------- */
+html.trk-pz .pz-tai{display:block;flex:none}
+html.trk-pz .pz-tai img{width:88px;height:88px;object-fit:contain;display:block}
+html.trk-pz .pz-empty{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+html.trk-pz .pz-empty p{margin:0;font-weight:700;flex:1 1 160px}
+html.trk-pz .pz-new{display:flex;align-items:center;gap:20px}
+html.trk-pz .pz-new>div:first-of-type{flex:1 1 auto}
+html.trk-pz .pz-week{display:flex;gap:5px;margin-top:8px}
+html.trk-pz .pz-week i{width:12px;height:12px;border-radius:50%;background:var(--pz-track);display:block}
+html.trk-pz .pz-week i.on{background:var(--pz-gold)}
+html.trk-pz .pz-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html.trk-pz .pz-todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+html.trk-pz .pz-todo li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--pz-line);font-weight:700}
+html.trk-pz .pz-todo li:first-child{border-top:0}
+html.trk-pz .pz-today .pz-hw{margin-bottom:8px}
+html.trk-pz .pz-lvrow{display:flex;align-items:baseline;gap:12px}
+html.trk-pz .pz-big{font:900 2.6rem/1 var(--pz-font);letter-spacing:-.02em}
+html.trk-pz .pz-delta{font-weight:900;padding:3px 8px;border-radius:999px;font-size:.95rem}
+html.trk-pz .pz-delta.up{color:var(--pz-ok);background:color-mix(in srgb,var(--pz-ok) 13%,transparent)}
+html.trk-pz .pz-delta.down{color:var(--pz-acc-t);background:var(--pz-acc-bg)}
+html.trk-pz .pz-chart{width:100%;height:auto;margin-top:8px;color:var(--pz-acc)}
+html.trk-pz .pz-chart circle{fill:var(--pz-card);stroke:var(--pz-acc);stroke-width:2.5}
+html.trk-pz .pz-chart circle.cur{fill:var(--pz-acc)}
+html.trk-pz .pz-chart text{font:800 10px var(--pz-font);fill:var(--pz-mute)}
+html.trk-pz .pz-maph{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+html.trk-pz .pz-maph h2{margin:0}
+html.trk-pz .pz-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.82rem;color:var(--pz-mute)}
+html.trk-pz .pz-legend span{display:inline-flex;align-items:center;gap:5px}
+html.trk-pz .pz-legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--pz-line2)}
+html.trk-pz .pz-mapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+html.trk-pz .pz-mt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:var(--tb-r-btn);border:1px solid transparent;text-align:left;cursor:pointer;font-family:var(--pz-font);color:var(--pz-text);min-height:72px}
+html.trk-pz .pz-mt b{font-size:.92rem;line-height:1.2}
+html.trk-pz .pz-mt small{font-size:.78rem;color:var(--pz-mute)}
+html.trk-pz .pz-m-good{background:color-mix(in srgb,var(--pz-ok) 22%,var(--pz-card));border-left:4px solid var(--pz-ok)!important}
+html.trk-pz .pz-m-mid{background:color-mix(in srgb,var(--pz-gold) 28%,var(--pz-card));border-left:4px solid var(--pz-gold)!important}
+html.trk-pz .pz-m-weak{background:color-mix(in srgb,var(--pz-acc) 20%,var(--pz-card));border-left:4px solid var(--pz-acc)!important}
+html.trk-pz .pz-m-new{background:var(--pz-card);border-color:var(--pz-line)!important}
+html.trk-pz .pz-mt:hover{border-color:var(--pz-acc-t)}
+html.trk-pz .pz-tiles .pz-tile{min-height:112px}
+@media (max-width:759px){
+  html.trk-pz .pz-cols{grid-template-columns:minmax(0,1fr)}
+  html.trk-pz .pz-mapg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.trk-pz .pz-new{flex-direction:column;align-items:flex-start}
+  html.trk-pz .pz-tai img{width:72px;height:72px}
+}
