@@ -96,3 +96,20 @@ test('миграция 0006 (отчёты теста) на данных 0001–0
   assert.ok(!/--/.test(readFileSync(join(ROOT, 'migrations/console/0006_assessments.sql'), 'utf8')));
   rmSync(STATE2, { recursive: true, force: true });
 });
+
+test('миграция 0007 (роль «для себя») на данных 0001–0006: пользователи и дети на месте, «свой профиль» — один на аккаунт; копия для консоли та же', () => {
+  for (const f of ['migrations/0007_self_learner.sql', 'migrations/console/0007_self_learner.sql']) {
+    rmSync(STATE2, { recursive: true, force: true });
+    for (const m of ['0001_init', '0002_support', '0003_spaces', '0004_homework', '0005_accounts', '0006_assessments']) file(`migrations/${m}.sql`);
+    run(['--command', `INSERT INTO users (id,email,password_hash,role,lang,consent_at,consent_version,adult_confirmed,created_at) VALUES ('u1','p@example.com','h','parent','kk',1,'v',1,1)`]);
+    run(['--command', `INSERT INTO children (id,owner_id,nickname,avatar,created_at) VALUES ('c1','u1','Аян','at',1)`]);
+    file(f);
+    assert.deepEqual(q(`SELECT self_learner FROM users`), [{ self_learner: 0 }]);
+    assert.deepEqual(q(`SELECT is_self FROM children`), [{ is_self: 0 }]);
+    run(['--command', `INSERT INTO children (id,owner_id,nickname,avatar,created_at,is_self) VALUES ('s1','u1','self','tulpar',1,1)`]);
+    assert.throws(() => run(['--command', `INSERT INTO children (id,owner_id,nickname,avatar,created_at,is_self) VALUES ('s2','u1','self','tulpar',1,1)`]), 'второй «свой профиль» запрещён');
+    assert.throws(() => run(['--command', `UPDATE users SET self_learner = 2`]), 'CHECK self_learner');
+  }
+  assert.ok(!/--/.test(readFileSync(join(ROOT, 'migrations/console/0007_self_learner.sql'), 'utf8')));
+  rmSync(STATE2, { recursive: true, force: true });
+});

@@ -5,6 +5,8 @@ export const onRequest = route({
   async GET(ctx) {
     const user = await currentUser(ctx);
     if (!user) throw new ApiError(401, 'UNAUTHORIZED');
-    return json({ user: publicUser(user) });
+    const out = publicUser(user);
+    if (await ctx.db.selfReady()) out.self_child_id = await ctx.db.getSelfChildId(user.id);   // «свой профиль» (роль «для себя» или бывшая)
+    return json({ user: out });
   },
 });

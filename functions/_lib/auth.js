@@ -30,7 +30,7 @@ export async function requireTeacher(ctx) {
 // NO_PASSWORD — у вошедших через Google пароля нет (такой хеш не проходит проверку)
 export const NO_PASSWORD = '!';
 export const publicUser = (u) => ({
-  id: u.id, email: u.email, role: u.role, lang: u.lang, consent_version: u.consent_version, created_at: u.created_at,
+  id: u.id, email: u.email, role: u.self_learner ? 'self' : u.role, lang: u.lang, consent_version: u.consent_version, created_at: u.created_at,
   name: u.name || null, google: !!u.google_sub, has_password: u.password_hash !== NO_PASSWORD,
 });
 

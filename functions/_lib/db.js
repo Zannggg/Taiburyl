@@ -10,6 +10,9 @@ export const SPACE_TTL = 60 * 86400;
 
 export const isUniqueViolation = (err) => /UNIQUE constraint failed|SQLITE_CONSTRAINT/i.test(String((err && err.message) || ''));
 
+// кэш проверки схемы 0007 (на изолят); true не перепроверяется, false — раз в минуту
+const SELF = { ok: null, at: 0 };
+
 export function createDb(d1) {
   const q = (sql, ...args) => d1.prepare(sql).bind(...args);
   const one = (sql, ...args) => q(sql, ...args).first();
@@ -18,8 +21,18 @@ export function createDb(d1) {
 
   return {
     // ---------- users ----------
+    // u.self — роль «для себя» (миграция 0007): в базе role = 'parent', self_learner = 1, плюс скрытый «свой профиль»
     async createUser(u) {
       const id = newId();
+      if (u.self) {
+        await d1.batch([
+          q(`INSERT INTO users (id, email, password_hash, role, lang, consent_at, consent_version, adult_confirmed, created_at, name, google_sub, self_learner)
+             VALUES (?, ?, ?, 'parent', ?, ?, ?, 1, ?, ?, ?, 1)`,
+            id, u.email, u.password_hash, u.lang, u.now, u.consent_version, u.now, u.name || null, u.google_sub || null),
+          q(`INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at, is_self) VALUES (?, ?, 'self', 'tulpar', NULL, ?, 1)`, newId(), id, u.now),
+        ]);
+        return id;
+      }
       await run(
         `INSERT INTO users (id, email, password_hash, role, lang, consent_at, consent_version, adult_confirmed, created_at, name, google_sub)
          VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
@@ -27,6 +40,30 @@ export function createDb(d1) {
       );
       return id;
     },
+    // Миграция 0007 применена? До неё запросы не трогают self_learner / is_self, а роль «для себя» недоступна
+    async selfReady() {
+      const now = Date.now();
+      if (SELF.ok === true || (SELF.ok === false && now - SELF.at < 60000)) return SELF.ok;
+      const r = await one(`SELECT (SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = 'self_learner')
+        + (SELECT COUNT(*) FROM pragma_table_info('children') WHERE name = 'is_self') AS n`);
+      SELF.ok = r.n === 2; SELF.at = now;
+      return SELF.ok;
+    },
+    getSelfChildId: async (userId) => ((await one('SELECT id FROM children WHERE owner_id = ? AND is_self = 1', userId)) || {}).id || null,
+    async ensureSelfChild(userId, now) {
+      const id = await this.getSelfChildId(userId);
+      if (id) return id;
+      const nid = newId();
+      await run(`INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at, is_self) VALUES (?, ?, 'self', 'tulpar', NULL, ?, 1)`, nid, userId, now);
+      return nid;
+    },
+    setUserRole: (id, role, self) => run('UPDATE users SET role = ?, self_learner = ? WHERE id = ?', role, self ? 1 : 0, id),
+    setUserRole0: (id, role) => run('UPDATE users SET role = ? WHERE id = ?', role, id),   // до миграции 0007
+    listAssessmentsOf: (childId) => all(
+      'SELECT rating, solved, total, themes, created_at FROM assessments WHERE child_id = ? ORDER BY created_at DESC, id DESC', childId),
+    themeStatsOf: (childId) => all(
+      `SELECT theme, COUNT(*) AS n, SUM(CASE WHEN solved = 1 AND errors = 0 THEN 1 ELSE 0 END) AS clean
+       FROM puzzle_attempts WHERE child_id = ? GROUP BY theme`, childId),
     getUserByGoogleSub: (sub) => one('SELECT * FROM users WHERE google_sub = ?', sub),
     setUserGoogle: (id, sub, name) => run('UPDATE users SET google_sub = ?, name = COALESCE(?, name) WHERE id = ?', sub, name || null, id),
     getUserByEmail: (email) => one('SELECT * FROM users WHERE email = ?', email),
@@ -100,7 +137,11 @@ export function createDb(d1) {
     },
 
     // ---------- children ----------
-    countChildren: async (ownerId) => (await one('SELECT COUNT(*) AS n FROM children WHERE owner_id = ?', ownerId)).n,
+    // «свой профиль» (is_self) не ребёнок: не считается в лимите и не показывается в списках
+    async countChildren(ownerId) {
+      const self = await this.selfReady();
+      return (await one(`SELECT COUNT(*) AS n FROM children WHERE owner_id = ?${self ? ' AND is_self = 0' : ''}`, ownerId)).n;
+    },
     async createChild(ownerId, nickname, avatar, groupId, now) {
       const id = newId();
       await run('INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -112,10 +153,13 @@ export function createDb(d1) {
       `SELECT c.id, c.owner_id, c.nickname, c.avatar, c.group_id, c.created_at, g.teacher_id AS group_teacher_id
        FROM children c LEFT JOIN groups g ON g.id = c.group_id WHERE c.id = ?`, id),
     // Свои дети + дети своих групп
-    listChildrenVisible: (userId) => all(
-      `SELECT c.id, c.owner_id, c.nickname, c.avatar, c.group_id, c.created_at, g.teacher_id AS group_teacher_id
-       FROM children c LEFT JOIN groups g ON g.id = c.group_id
-       WHERE c.owner_id = ?1 OR g.teacher_id = ?1 ORDER BY c.created_at, c.id`, userId),
+    async listChildrenVisible(userId) {
+      const self = await this.selfReady();
+      return all(
+        `SELECT c.id, c.owner_id, c.nickname, c.avatar, c.group_id, c.created_at, g.teacher_id AS group_teacher_id
+         FROM children c LEFT JOIN groups g ON g.id = c.group_id
+         WHERE (c.owner_id = ?1 OR g.teacher_id = ?1)${self ? ' AND c.is_self = 0' : ''} ORDER BY c.created_at, c.id`, userId);
+    },
     listChildrenOfGroup: (groupId) => all(
       'SELECT id, nickname, avatar FROM children WHERE group_id = ? ORDER BY nickname, id', groupId),
     updateChild: (id, nickname, avatar, groupId) =>

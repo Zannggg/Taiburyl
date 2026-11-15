@@ -3,6 +3,8 @@ import { ApiError } from './http.js';
 
 export const AVATARS = ['tulpar', 'samuryk', 'burkit', 'at', 'tura', 'uazir', 'pil', 'patsha'];
 export const ROLES = ['parent', 'teacher'];
+// роли при регистрации и смене роли; 'self' — взрослый учится сам (в базе role = 'parent' + self_learner = 1, миграция 0007)
+export const REG_ROLES = ['parent', 'teacher', 'self'];
 export const LANGS = ['kk', 'ru'];
 export const PLANS = ['family_month', 'family_lifetime', 'center_month'];
 export const PLAN_SECONDS = { family_month: 30 * 86400, center_month: 30 * 86400, family_lifetime: null };

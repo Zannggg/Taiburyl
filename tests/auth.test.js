@@ -396,7 +396,8 @@ test('экспорт: все таблицы, данные на месте, де�
     ['access_codes', 'assessments', 'children', 'class_aul', 'class_stars', 'group_tokens', 'groups', 'homework', 'progress', 'puzzle_attempts', 'rate_limits', 'sessions', 'users']);
   const u = dump.tables.users.find((x) => x.email === email);
   assert.match(u.password_hash, /^pbkdf2-sha256\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
-  assert.deepEqual(Object.keys(dump.tables.children[0]).sort(), ['avatar', 'created_at', 'group_id', 'id', 'last_place', 'last_seen_at', 'nickname', 'owner_id']);
+  assert.deepEqual(Object.keys(dump.tables.children[0]).sort(), ['avatar', 'created_at', 'group_id', 'id', 'is_self', 'last_place', 'last_seen_at', 'nickname', 'owner_id']);
+  assert.equal(u.self_learner, 0, 'признак роли «для себя» (0007) выгружается');
   assert.ok(dump.tables.children.some((x) => x.nickname === 'Экспорт'));
   assert.equal(dump.counts.users, dump.tables.users.length);
 });
