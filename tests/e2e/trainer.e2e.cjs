@@ -256,13 +256,16 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   await p4.evaluate(() => localStorage.setItem('tb-pcs', 'classic'));
   await p4.click('#nav [data-v=play]'); await p4.waitForSelector('#pcs .pcg', { timeout: 30000 });
   assert.equal(await p4.locator('#pcs .pcc, svg.pzb').count(), 0, 'в сказках сказочные фигуры и прежняя доска');
+  await p4.click('[data-pm=bot]'); await p4.waitForSelector('.botcard');
+  assert.deepEqual(await p4.$$eval('.botcard b', (a) => a.map((e) => e.textContent)), ['Алдар Көсе', 'Ер Төстік', 'Қобыланды'], 'в сказках боты — персонажи');
+  assert.equal(await p4.locator('.botcard svg').count(), 3, 'с картинками');
   assert.equal(await p4.evaluate(() => document.documentElement.classList.contains('trk-pz')), false);
   await c4.close();
   const [c5, p5] = await mk(390, 844);
   await p5.waitForSelector('#iStart'); await p5.click('#iStart'); await p5.waitForSelector('#tutSkip'); await p5.click('#tutSkip'); await p5.waitForSelector('.mapview');
   assert.equal(await p5.evaluate(() => localStorage.getItem('tb-track')), 'tales');
   await c5.close();
-  ok('трек «сказки»: карта, прежнее меню, сказочные фигуры в игре, туториал, без запросов к задачам и /api');
+  ok('трек «сказки»: карта, прежнее меню, сказочные фигуры и боты-персонажи в игре, туториал, без запросов к задачам и /api');
 
   assert.deepEqual(errors, [], 'ошибки в консоли: ' + errors.join(' | '));
   ok('в консоли нет ошибок');

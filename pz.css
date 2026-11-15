@@ -4,15 +4,15 @@
 
 html.trk-pz{
   /* светлая тема — тёплая кремовая из brand.css; тёмная — графит с коричневым оттенком */
-  --pz-bg:var(--tb-bg);--pz-card:var(--tb-card);--pz-head:var(--tb-head);--pz-line:var(--tb-line);--pz-line2:#D9CCB0;--pz-text:var(--tb-text);--pz-mute:var(--tb-mute);
-  --pz-acc:var(--tb-red);--pz-acc-h:#9E2F22;--pz-acc-t:var(--tb-red);--pz-acc-bg:rgba(185,58,43,.08);--pz-ok:#2E7D46;--pz-gold:#A87A1E;--pz-track:#EFE7D6;
+  --pz-bg:var(--tb-bg);--pz-card:var(--tb-card);--pz-head:var(--tb-head);--pz-line:var(--tb-line);--pz-line2:#D9CCB0;--pz-text:var(--tb-text);--pz-mute:#665640;
+  --pz-acc:var(--tb-red);--pz-acc-h:#9E2F22;--pz-acc-t:#A93424;--pz-acc-bg:rgba(185,58,43,.08);--pz-ok:#256B3A;--pz-gold:#A87A1E;--pz-track:#EFE7D6;
   --pz-orn:rgba(185,58,43,.55);--pz-shadow:0 10px 30px rgba(42,30,26,.16);
   --pz-font:var(--tb-font);--body:var(--tb-font);--display:var(--tb-font);
   color-scheme:light;
 }
 html.trk-pz[data-pz="dark"]{
   --pz-bg:#17130F;--pz-card:#221C16;--pz-line:#352B22;--pz-line2:#463A2D;--pz-text:#F4E6C8;--pz-mute:#B7A68B;
-  --pz-acc:#B93A2B;--pz-acc-h:#CC4535;--pz-acc-t:#E0705F;--pz-acc-bg:rgba(224,112,95,.13);--pz-ok:#62B072;--pz-gold:#E3B23C;--pz-track:#30271F;
+  --pz-acc:#B93A2B;--pz-acc-h:#CC4535;--pz-acc-t:#EC8676;--pz-acc-bg:rgba(224,112,95,.13);--pz-ok:#62B072;--pz-gold:#E3B23C;--pz-track:#30271F;
   --pz-orn:rgba(224,112,95,.5);--pz-shadow:0 12px 32px rgba(0,0,0,.5);
   color-scheme:dark;
 }
@@ -386,3 +386,54 @@ html.trk-pz .sp-hwr{border-top:1px solid var(--pz-line)}
 html.trk-pz .sp-hwform select,html.trk-pz .sp-hwform input[type=date]{border:1px solid var(--pz-line2);border-radius:var(--tb-r-btn);background:var(--pz-card);color:var(--pz-text)}
 html.trk-pz .sp-weak li{color:var(--pz-text)}
 html.trk-pz .sp-kid .ax-av{border-color:var(--pz-line2)}
+
+/* ---------- тёмная и светлая тема: базовые переменные сказочного трека → токены бренда ----------
+   Компоненты из styles.css/redesign.css (разбор, окна, тосты, подсказки, переключатели) берут цвета из этих
+   переменных, поэтому в треке «играющих» они автоматически следуют теме. */
+html.trk-pz{
+  --ink:var(--pz-text);--muted:var(--pz-mute);--felt:var(--pz-text);--felt-deep:var(--pz-text);--felt-line:var(--pz-line2);
+  --paper:var(--pz-card);--paper-2:var(--pz-track);--line:var(--pz-line);--cream:var(--pz-bg);--cream-2:var(--pz-card);
+  --indigo:var(--tb-head);--indigo-2:var(--tb-head);--teal:var(--pz-acc-t);--teal-l:var(--pz-acc-bg);--gold-l:var(--pz-acc-bg);
+  /* разбор партии: категории ходов (фон метки / текст), график, шкала оценки, стрелки */
+  --rv-best:#17803D;--rv-best-t:#fff;--rv-excellent:#14736A;--rv-excellent-t:#fff;--rv-good:#55704A;--rv-good-t:#fff;
+  --rv-inacc:#E3B400;--rv-inacc-t:#2A2100;--rv-mistake:#B4530D;--rv-mistake-t:#fff;--rv-blunder:#B93A2B;--rv-blunder-t:#fff;--rv-missed:#7A3AA0;--rv-missed-t:#fff;
+  --rv-g-bg:#2B2622;--rv-g-w:#F4EFE6;--rv-g-mid:#8C8478;--rv-g-cur:var(--pz-acc);--rv-ev-b:#2B2622;--rv-ev-w:#F4EFE6;--rv-ev-line:var(--pz-line2);
+  --rv-ar-g:#1E9A4A;--rv-ar-r:#D43A2C;--rv-ar-b:#2E6FB0;
+}
+html.trk-pz .ovc{background:var(--pz-card);color:var(--pz-text);border:1px solid var(--pz-line);box-shadow:var(--pz-shadow);border-radius:var(--tb-r-card)}
+html.trk-pz .ovc h2{color:var(--pz-text);font-family:var(--pz-font);font-weight:900;font-size:1.8rem!important}
+html.trk-pz .ov{background:rgba(10,8,6,.62)}
+html.trk-pz .toast{background:var(--tb-head);color:var(--tb-head-t);border:1px solid var(--tb-gold)}
+html.trk-pz .sqref{background:var(--pz-acc-bg);color:var(--pz-acc-t);border-color:var(--pz-acc-t)}
+html.trk-pz .bar{background:var(--pz-track);border:0}
+html.trk-pz .bar span{background:var(--pz-acc)}
+html.trk-pz .tally{color:var(--pz-acc-t)}
+html.trk-pz .note{color:var(--pz-mute)}
+html.trk-pz .rvdet,html.trk-pz .cbub,html.trk-pz .rvsum{background:var(--pz-track);color:var(--pz-text);border:1px solid var(--pz-line);border-radius:var(--tb-r-card);box-shadow:none}
+html.trk-pz .rvsum{padding:12px 14px;font-weight:700;line-height:1.45}
+html.trk-pz .rvac,html.trk-pz .rvlist{background:var(--pz-card);border:1px solid var(--pz-line);border-radius:var(--tb-r-btn)}
+html.trk-pz .rvac b{color:var(--pz-text)}
+html.trk-pz .rvm{color:var(--pz-text)}
+html.trk-pz .rvm[aria-current="true"]{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-text)}
+html.trk-pz .rvgraph svg{border:1px solid var(--pz-line)}
+html.trk-pz .rvtab th,html.trk-pz .rvtab td{border-bottom-color:var(--pz-line);color:var(--pz-text)}
+html.trk-pz .rvtab thead th{color:var(--pz-mute)}
+html.trk-pz [data-d][aria-pressed="true"],html.trk-pz [data-pc][aria-pressed="true"]{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-text);box-shadow:none}
+html.trk-pz .botlv span{gap:4px}
+html.trk-pz .botlv b{font:900 1.02rem var(--pz-font)}
+html.trk-pz .botlv small{color:var(--pz-mute)}
+html.trk-pz .botlv em{color:var(--pz-acc-t)}
+html.trk-pz .msg{background:var(--pz-track);color:var(--pz-text)}
+html.trk-pz .sndp .sl label,html.trk-pz .sndp .lgl,html.trk-pz .sndp .sp-soon{color:var(--pz-text)}
+html.trk-pz .sndp .sp-soon{color:var(--pz-mute)}
+html.trk-pz .rvac i{border:2px solid var(--pz-line2)!important}
+
+/* контраст (axe, WCAG AA): цвета, которые раньше были заданы жёстко в styles.css / redesign.css */
+html.trk-pz .foot,html.trk-pz .foot a{color:var(--pz-mute)}
+html.trk-pz .pbtn.dark{background:var(--pz-track);color:var(--pz-text);border-color:var(--pz-line2)}
+html.trk-pz .pz-mt small{color:var(--pz-text)}
+html.trk-pz .pt-hwh b{color:var(--pz-acc-t);font-family:var(--pz-font);font-weight:900}
+html.trk-pz .sp-keybox small,html.trk-pz .sp-codebox small,html.trk-pz .sp-hwhd,html.trk-pz .sp-hwns{color:var(--pz-mute)}
+html.trk-pz .ax-avb{background:var(--pz-card);color:var(--pz-text);border-color:var(--pz-line)}
+html.trk-pz .ax-avb.on{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);box-shadow:none}
+html.trk-pz .ax-avb small{color:var(--pz-text)}
