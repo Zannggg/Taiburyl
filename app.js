@@ -4574,6 +4574,7 @@ const AV_ART={
 const brAvatar=id=>AV_ART[id]?`<svg viewBox="${AV_ART[id][0]}" aria-hidden="true">${AV_ART[id][1]()}</svg>`:'';
 const TBAPP={
   lang:()=>L,view:()=>view,setLang:l=>setLang(l),
+  setTrackQuiet(k){trackPref=k==='puzzles'?'puzzles':'tales';try{localStorage.setItem('tb-track',trackPref);}catch(e){}},   /* v2: сменить трек, не уходя с экрана аккаунта */
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});},
   render:()=>render(),
   softRender(){if(['home','map','tumar','parent','amap','tasks','legends','korkyt'].includes(view))render();},

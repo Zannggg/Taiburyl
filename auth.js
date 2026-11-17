@@ -19,7 +19,24 @@ const authParam=false;
 
 /* ================= тексты (kz / ru). Ошибки сервера: AT.*.err[код] ================= */
 const AT={
-ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти через Google',accOr:'или',accGoogleNote:'От Google получаем только email и имя',
+ru:{
+  /* v2: регистрация в 3 шага, онбординг, профиль, ник из списка */
+  regWho:'Для кого аккаунт?',regWhoLead:'Выберите тип аккаунта. Его можно сменить позже в профиле.',
+  whoSelf:'Для себя',whoSelfD:'С 16 лет. Задачи, дебюты, тест уровня и личный план.',
+  whoParent:'Для ребёнка',whoParentD:'Аккаунт родителя: дети добавляются по нику, у каждого свой прогресс.',
+  whoTeacher:'Я учитель',whoTeacherD:'Группы, прогресс учеников, домашние задания и режим класса.',
+  step:n=>`Шаг ${n} из 3`,regMail:'Email и пароль',age16:'Мне есть 16 лет',
+  regDoneT:'Аккаунт создан',regDoneD:'Ещё пара вопросов — и начнём.',regDoneDOther:'Можно начинать.',regDoneGo:'Продолжить',
+  goalT:'Какая у вас цель?',goalLead:'План составим под неё.',
+  goalZero:'Учиться с нуля',goalZeroD:'Начнём с того, как ходят фигуры.',
+  goalBetter:'Играть сильнее',goalBetterD:'Найдём слабые места и потренируем их.',
+  goalTour:'Готовиться к турниру',goalTourD:'Тактика, дебюты и регулярная практика.',
+  testT:'Тест уровня, 10 минут',testD:'12 задач. Тест определит уровень и слабые темы и соберёт план.',testGo:'Начать тест',later:'Позже',
+  basicsT:'Курс «Основы»',basicsSoon:'Курс скоро откроется. А пока начните с задач для начинающих.',basicsGo:'Начать задачи',soonTag:'Скоро',
+  nickPick:'Выберите ник из списка. Настоящее имя не сохраняется.',nickTaken:'Этот ник уже есть, добавим номер.',
+  profT:'Профиль',stLevel:'Уровень',stSolved:'Решено',stAcc:'Точность',stStreak:'Подряд',stDays:n=>`${n} дн.`,
+  themesT:'Прогресс по темам',settingsT:'Настройки',uiLang:'Язык интерфейса',uiTheme:'Тема',thLight:'Светлая',thDark:'Тёмная',
+  accEntry:'Войти с аккаунтом',accGoogle:'Войти через Google',accOr:'или',accGoogleNote:'От Google получаем только email и имя',
   accGoogleFail:'Не удалось войти через Google. Попробуйте ещё раз',accMyGroups:'Мои группы',accLink:'Привязать группу по ключу',accMyFamily:'Моя семья',
   accLinkLead:'Введите ключ группы. Группа появится в аккаунте, ключ продолжит работать',accLinkGo:'Привязать',
   accLinkDone:'Привязано к аккаунту',accLinkTaken:'Эта группа уже привязана к другому аккаунту',keyLabel:'Ключ',
@@ -109,7 +126,24 @@ ru:{  accEntry:'Войти с аккаунтом',accGoogle:'Войти чере
     NOT_AVAILABLE:'Эта возможность пока недоступна. Попробуйте позже.',ROLE_HAS_GROUPS:'Чтобы сменить роль, сначала удалите группы.'
   }
 },
-kz:{  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы кіру',accOr:'немесе',accGoogleNote:'Google-ден тек email мен атыңызды аламыз',
+kz:{
+  /* v2: тіркелу 3 қадамда, онбординг, профиль, тізімнен лақап ат */
+  regWho:'Аккаунт кім үшін?',regWhoLead:'Аккаунт түрін таңдаңыз. Кейін профильде өзгертуге болады.',
+  whoSelf:'Өзім үшін',whoSelfD:'16 жастан бастап. Есептер, дебюттер, деңгей тесті және жеке жоспар.',
+  whoParent:'Балам үшін',whoParentD:'Ата-ана аккаунты: балалар лақап атпен қосылады, әрқайсысының прогресі бөлек.',
+  whoTeacher:'Мен мұғаліммін',whoTeacherD:'Топтар, оқушылардың прогресі, үй тапсырмасы және сынып режимі.',
+  step:n=>`${n}-қадам, барлығы 3`,regMail:'Email және құпия сөз',age16:'Маған 16 жас толды',
+  regDoneT:'Аккаунт ашылды',regDoneD:'Тағы екі сұрақ — сосын бастаймыз.',regDoneDOther:'Бастауға болады.',regDoneGo:'Жалғастыру',
+  goalT:'Мақсатыңыз қандай?',goalLead:'Жоспарды соған қарай құрамыз.',
+  goalZero:'Нөлден үйрену',goalZeroD:'Фигуралардың қалай жүретінінен бастаймыз.',
+  goalBetter:'Ойынымды жақсарту',goalBetterD:'Әлсіз тұстарыңызды тауып, соларды жаттықтырамыз.',
+  goalTour:'Турнирге дайындалу',goalTourD:'Тактика, дебюттер және тұрақты жаттығу.',
+  testT:'Деңгей тесті, 10 минут',testD:'12 есеп. Тест деңгейіңізді, әлсіз тақырыптарыңызды анықтап, жоспар құрады.',testGo:'Тестті бастау',later:'Кейін',
+  basicsT:'«Негіздер» курсы',basicsSoon:'Курс жақында ашылады. Әзірге бастаушыларға арналған есептерден бастаңыз.',basicsGo:'Есептерді бастау',soonTag:'Жақында',
+  nickPick:'Тізімнен лақап ат таңдаңыз. Баланың нақты аты сақталмайды.',nickTaken:'Бұл лақап ат бар, соңына нөмір қосамыз.',
+  profT:'Профиль',stLevel:'Деңгей',stSolved:'Шешілді',stAcc:'Дәлдік',stStreak:'Қатарынан',stDays:n=>`${n} күн`,
+  themesT:'Тақырыптар бойынша прогресс',settingsT:'Баптаулар',uiLang:'Интерфейс тілі',uiTheme:'Безендіру',thLight:'Ашық',thDark:'Қараңғы',
+  accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы кіру',accOr:'немесе',accGoogleNote:'Google-ден тек email мен атыңызды аламыз',
   accGoogleFail:'Google арқылы кіру сәтсіз аяқталды. Қайталап көріңіз',accMyGroups:'Менің топтарым',accLink:'Топты кілтпен аккаунтқа байланыстыру',accMyFamily:'Менің отбасым',
   accLinkLead:'Топ кілтін енгізіңіз. Топ аккаунтыңызда пайда болады, кілт бұрынғыдай жұмыс істей береді',accLinkGo:'Байланыстыру',
   accLinkDone:'Аккаунтқа байланыстырылды',accLinkTaken:'Бұл топ басқа аккаунтқа байланыстырылған',keyLabel:'Кілт',
@@ -426,7 +460,7 @@ function startSelf(){
   if(!(S.ctx&&S.ctx.child.id===c.id))activate(c,'parent');
   else{S.ctx.self=true;S.ctx.child.self=true;S.child.self=true;persistActive();}
   setSelfExtra(true);
-  if(LOCAL.get('tb-self-trk:'+c.id)!=='1'){LOCAL.set('tb-self-trk:'+c.id,'1');if(app.track()!=='puzzles'){app.setTrack('puzzles');if(!needAdultView())app.render();}}
+  if(LOCAL.get('tb-self-trk:'+c.id)!=='1'){LOCAL.set('tb-self-trk:'+c.id,'1');if(app.track()!=='puzzles'){if(needAdultView()&&app.setTrackQuiet)app.setTrackQuiet('puzzles');else app.setTrack('puzzles');}}
   loadSelf();flushSelf();
   offerSelfTransfer(c);
 }
@@ -610,8 +644,11 @@ function render(root){
   const sc=S.screen;
   if(S.user&&!S.cabReady){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;return;}
   if(!S.user&&!['login','register'].includes(sc))S.screen='login';
-  if(S.user&&['login','register'].includes(S.screen))S.screen='cab';
+  if(S.user&&['login','register'].includes(S.screen))S.screen=S.regJust?'regdone':'cab';
+  if(S.user&&S.screen==='cab'&&isSelf()&&isNewAccount(S.user)&&!LOCAL.get('tb-goal:'+S.user.id)){S.screen='regdone';}   /* новый аккаунт (в т. ч. после Google) — онбординг */
   switch(S.screen){
+    case 'regdone':return renderRegDone(root);
+    case 'onboard':return renderOnboard(root);
     case 'login':return renderLogin(root);
     case 'register':return renderRegister(root);
     case 'password':return renderPassword(root);
@@ -634,6 +671,12 @@ function passField(name,label,id){
   const T=tx();
   return `<label class="ax-f"><span>${esc(label)}</span><span class="ax-pw"><input type="password" name="${name}" id="${id}" autocomplete="${name==='password'||name==='cur'?'current-password':'new-password'}" value="${val(name)}"><button type="button" class="btn btn-sm" data-act="pw" data-for="${id}" aria-pressed="false">${esc(T.show)}</button></span></label>`;
 }
+/* v2: ник ребёнка только из списка (nicks.js), занятый — с номером */
+function nickPicker(sel,name){
+  const T=tx(),L=window.TB_NICKS||[];
+  return `<fieldset class="ax-fs"><legend>${esc(T.nick.replace(/\s*\(.*\)$/,''))}</legend><p class="note">${esc(T.nickPick)}</p><div class="ax-nicks" role="radiogroup" aria-label="${esc(T.nick)}">${L.map(n=>`<button type="button" role="radio" aria-checked="${n===sel}" class="ax-nick ${n===sel?'on':''}" data-act="nick" data-name="${name}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div></fieldset>`;
+}
+const nickFor=(base,list,exceptId)=>window.TB_NICK_NEXT?TB_NICK_NEXT(base,list.filter(c=>c.id!==exceptId).map(c=>c.nickname)):base;
 function avatarPicker(sel,name){
   const T=tx();
   return `<div class="ax-avs" role="radiogroup" aria-label="${esc(T.avatar)}">${AVATARS.map(a=>`<button type="button" role="radio" aria-checked="${a===sel}" class="ax-avb ${a===sel?'on':''}" data-act="av" data-name="${name}" data-av="${a}" aria-label="${esc(T.avatars[a])}"><span class="ax-av">${app.avatar(a)}</span><small>${esc(T.avatars[a])}</small></button>`).join('')}</div>`;
@@ -652,26 +695,54 @@ function renderLogin(root){
     <p class="note">${esc(T.guestNote)}</p>
     <div class="row"><span class="note">${esc(T.noAcc)}</span><button type="button" class="btn" data-act="toReg">${esc(T.toReg)}</button></div></div>`;
 }
+/* v2: регистрация в 3 шага. 1 — «Кім үшін?» (три карточки), 2 — email и пароль или Google, 3 — «Дайын» → онбординг.
+   Язык аккаунта берётся из языка сайта (меняется в профиле). Личный аккаунт — с 16 лет, родитель и мұғалім — с 18. */
+function stepBar(n){const T=tx();return `<p class="v-eyebrow ax-step">${esc(T.step(n))}</p><div class="v-segs ax-steps" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;}
 function renderRegister(root){
-  const T=tx();
-  if(S.form.role==null)S.form.role='parent';
-  if(S.form.lang==null)S.form.lang=app.lang()==='ru'?'ru':'kk';
-  const lk=app.lang()==='ru'?'ru':'kk';
-  root.innerHTML=`<div class="sheet paper ax">${topBar()}<h1>${esc(T.regT)}</h1><p class="lead">${esc(T.regLead)}</p>
+  const T=tx(),f=S.form;
+  f.lang=app.lang()==='ru'?'ru':'kk';
+  const lk=f.lang;
+  if(!f.step||!f.role)f.step=1;
+  if(f.step===1){
+    const card=(v,t,d,ico)=>`<button type="button" class="ax-who" data-act="regRole" data-v="${v}"><span class="ax-whoi">${window.TBI?TBI(ico):''}</span><span class="ax-whot"><b>${esc(t)}</b><small>${esc(d)}</small></span>${window.TBI?TBI('chevron-right','ax-whoc'):''}</button>`;
+    root.innerHTML=`<div class="sheet ax ax-v2">${topBar()}${stepBar(1)}<h1>${esc(T.regWho)}</h1><p class="lead">${esc(T.regWhoLead)}</p>
+      <div class="ax-whos">${card('self',T.whoSelf,T.whoSelfD,'user')}${card('parent',T.whoParent,T.whoParentD,'users')}${card('teacher',T.whoTeacher,T.whoTeacherD,'graduation-cap')}</div>
+      <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn btn-sm" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
+    return;
+  }
+  const who=f.role==='self'?T.whoSelf:f.role==='teacher'?T.whoTeacher:T.whoParent;
+  root.innerHTML=`<div class="sheet ax ax-v2"><div class="ax-top"><button type="button" class="btn btn-sm" data-act="regBack">← ${esc(T.back)}</button></div>${stepBar(2)}
+    <h1>${esc(T.regT)}</h1><p class="lead"><span class="v-chip">${esc(who)}</span></p>
     <form class="box ax-form" data-form="register" novalidate>${msgHTML('form')}
       <label class="ax-f"><span>${esc(T.email)}</span><input type="email" name="email" id="axEmail" autocomplete="email" inputmode="email" autocapitalize="off" value="${val('email')}"></label>
       ${passField('password',T.password,'axPass')}<p class="note" style="margin-top:-6px">${esc(T.passMin(MIN_PASS))}</p>
-      <fieldset class="ax-fs"><legend>${esc(T.role)}</legend><div class="ax-seg ax-seg3" role="radiogroup">
-        ${[['parent',T.roleParent],['teacher',T.roleTeacher],['self',T.roleSelf]].map(([v,l])=>`<button type="button" role="radio" aria-checked="${S.form.role===v}" class="ax-segb ${S.form.role===v?'on':''}" data-act="seg" data-name="role" data-v="${v}">${esc(l)}</button>`).join('')}</div>
-        ${S.form.role==='self'?`<p class="note ax-rolehint">${esc(T.roleSelfD)}</p>`:''}</fieldset>
-      <fieldset class="ax-fs"><legend>${esc(T.lang)}</legend><div class="ax-seg" role="radiogroup">
-        ${[['kk',T.langKz],['ru',T.langRu]].map(([v,l])=>`<button type="button" role="radio" aria-checked="${S.form.lang===v}" class="ax-segb ${S.form.lang===v?'on':''}" data-act="seg" data-name="lang" data-v="${v}">${esc(l)}</button>`).join('')}</div></fieldset>
-      <label class="ax-chk"><input type="checkbox" name="adult" ${S.form.adult?'checked':''}><span>${esc(T.adultChk)}</span></label>
-      <label class="ax-chk"><input type="checkbox" name="consent" ${S.form.consent?'checked':''}><span>${esc(T.privChk)} <a href="privacy.html#${lk}" target="_blank" rel="noopener">${esc(T.privLink)}</a></span></label>
+      <label class="ax-chk"><input type="checkbox" name="adult" ${f.adult?'checked':''}><span>${esc(f.role==='self'?T.age16:T.adultChk)}</span></label>
+      <label class="ax-chk"><input type="checkbox" name="consent" ${f.consent?'checked':''}><span>${esc(T.privChk)} <a href="privacy.html#${lk}" target="_blank" rel="noopener">${esc(T.privLink)}</a></span></label>
       <button type="submit" class="btn btn-red ax-big">${esc(T.regGo)}</button>
       ${googleBox(true)}
     </form>
-    <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
+    <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn btn-sm" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
+}
+/* шаг 3 и онбординг */
+const isNewAccount=u=>u&&u.created_at&&(Date.now()/1000-u.created_at)<1800;
+function renderRegDone(root){
+  const T=tx(),self=isSelf();
+  root.innerHTML=`<div class="sheet ax ax-v2">${stepBar(3)}<div class="ax-done">${window.TBI?TBI('circle-check','ax-doneic'):''}<h1>${esc(T.regDoneT)}</h1><p class="lead">${esc(self?T.regDoneD:T.regDoneDOther)}</p>
+    <p class="note">${esc(T.signedAs)}: ${esc(S.user.email)}</p><button type="button" class="btn btn-red ax-big" data-act="regNext">${esc(T.regDoneGo)}</button></div></div>`;
+}
+function renderOnboard(root){
+  const T=tx(),o=S.onb||'goal';
+  if(o==='goal'){
+    const g=(v,t,d,ico)=>`<button type="button" class="ax-who" data-act="goal" data-v="${v}"><span class="ax-whoi">${window.TBI?TBI(ico):''}</span><span class="ax-whot"><b>${esc(t)}</b><small>${esc(d)}</small></span>${window.TBI?TBI('chevron-right','ax-whoc'):''}</button>`;
+    root.innerHTML=`<div class="sheet ax ax-v2"><h1>${esc(T.goalT)}</h1><p class="lead">${esc(T.goalLead)}</p>
+      <div class="ax-whos">${g('zero',T.goalZero,T.goalZeroD,'lightbulb')}${g('better',T.goalBetter,T.goalBetterD,'target')}${g('tour',T.goalTour,T.goalTourD,'trophy')}</div></div>`;
+  }else if(o==='basics'){
+    root.innerHTML=`<div class="sheet ax ax-v2"><div class="box ax-basics"><span class="v-chip">${esc(T.soonTag)}</span><h1>${esc(T.basicsT)}</h1><p class="lead">${esc(T.basicsSoon)}</p>
+      <div class="row"><button type="button" class="btn btn-red ax-big" data-act="basicsGo">${esc(T.basicsGo)}</button><button type="button" class="btn" data-act="onbLater">${esc(T.later)}</button></div></div></div>`;
+  }else{
+    root.innerHTML=`<div class="sheet ax ax-v2"><div class="box ax-basics">${window.TBI?TBI('clock','ax-doneic'):''}<h1>${esc(T.testT)}</h1><p class="lead">${esc(T.testD)}</p>
+      <div class="row"><button type="button" class="btn btn-red ax-big" data-act="onbTest">${esc(T.testGo)}</button><button type="button" class="btn" data-act="onbLater">${esc(T.later)}</button></div></div></div>`;
+  }
 }
 /* «Google арқылы кіру»: при регистрации нужны роль, язык и обе галочки (их сервер запомнит до возврата с Google) */
 /* кнопка Google — только если на сервере заданы GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET (GET /api/auth/config).
@@ -715,7 +786,7 @@ function editPanel(c){
   if(f.enick==null){f.enick=c.nickname;f.eav=c.avatar;}
   const guestN=app.guestRecords().length;
   return `<form class="box ax-form ax-edit" data-form="editKid" data-id="${esc(c.id)}" novalidate>${msgHTML('kid')}
-    <label class="ax-f"><span>${esc(T.nick)}</span><input name="enick" maxlength="20" autocomplete="off" value="${val('enick')}"></label>
+    ${nickPicker(String(f.enick||'').replace(/ \d+$/,''),'enick')}
     ${avatarPicker(f.eav,'eav')}
     <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn btn-sm" data-act="cancelEdit">${esc(T.cancel)}</button></div>
     ${guestN?`<button type="button" class="btn btn-sm" data-act="transfer" data-id="${esc(c.id)}">${esc(T.trBtn(guestN))}</button>`:''}
@@ -728,8 +799,7 @@ function addKidForm(){
   const T=tx(),f=S.form;
   if(f.av==null)f.av=AVATARS[0];
   return `<form class="box ax-form" data-form="addKid" novalidate><h3>${esc(T.addKid)}</h3>${msgHTML('add')}
-    <label class="ax-f"><span>${esc(T.nick)}</span><input name="nick" maxlength="20" autocomplete="off" value="${val('nick')}"></label>
-    <p class="note" style="margin-top:-6px">${esc(T.nickHint)}</p>
+    ${nickPicker(f.nick,'nick')}
     ${avatarPicker(f.av,'av')}
     <div class="row"><button type="submit" class="btn btn-red ax-big">${esc(T.add)}</button>${S.children.length?`<button type="button" class="btn btn-sm" data-act="cancelAdd">${esc(T.cancel)}</button>`:''}</div></form>`;
 }
@@ -775,12 +845,26 @@ function renderSelfCab(root){
     :`<p class="note">${esc(T.meNoWeak)}</p>`;
   const hist=st.hist.length?`<ul class="ax-plans ax-mehist">${st.hist.slice().reverse().map(h=>`<li><b>${esc(fmtDate(h.created_at))}</b> · ≈${h.rating} · ${h.solved}/${h.total}</li>`).join('')}</ul>`
     :`<p class="note">${esc(ta&&ta.text?ta.text('histEmpty'):T.meNoTest)}</p>`;
-  root.innerHTML=`<div class="sheet paper ax ax-me">${topBar()}${msgHTML('top')}<div><h1>${esc(T.meProg)}</h1><p class="lead" style="margin-top:6px">${esc(T.meHello(nm))}</p><p class="note">${esc(T.meSync)}</p></div>
-    <div class="box ax-melvl"><h2 style="font-size:1.4rem">${esc(T.meLvl)}</h2>${lvl}</div>
-    <div class="box"><h2 style="font-size:1.4rem">${esc(T.meWeak)}</h2>${weak}</div>
-    <div class="box"><h2 style="font-size:1.4rem">${esc(T.meSolved)}</h2><p class="pz-big ax-mesolved">${st.solved}${st.acc==null?'':` · ${st.acc}%`}</p></div>
-    <div class="box"><h2 style="font-size:1.4rem">${esc(T.meHist)}</h2>${hist}</div>
-    ${redeemBox()}${accountBox()}</div>`;
+  const tb=tr&&tr.bridge?tr.bridge():null,streak=tb&&tb.streak?tb.streak():0;
+  const stat=(l,v)=>`<div class="ax-st"><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
+  const stats=`<div class="ax-stats">${stat(T.stLevel,st.last?'≈'+st.last.rating:'—')}${stat(T.stSolved,String(st.solved))}${stat(T.stAcc,st.acc==null?'—':st.acc+'%')}${stat(T.stStreak,T.stDays(streak))}</div>`;
+  const themes=tr&&tr.themeStat?`<ul class="ax-thl">${tr.themes().map(th=>{const x=tr.themeStat(th);const pc=x.m?Math.round(Math.min(1,x.n/x.m)*100):0;
+    return `<li><span class="ax-thn">${esc(tr.themeName(th))}</span><span class="ax-thb" role="img" aria-label="${x.n}/${x.m||'…'}"><i style="width:${pc}%"></i></span><span class="ax-thv">${x.n}/${x.m||'…'}</span></li>`;}).join('')}</ul>`:'';
+  root.innerHTML=`<div class="sheet ax ax-me ax-v2">${topBar()}${msgHTML('top')}<div class="ax-meh"><span class="ax-meav" aria-hidden="true">${esc(String(u.name||u.email||'?').trim()[0].toUpperCase())}</span><div><h1>${esc(T.profT)}</h1><p class="lead" style="margin-top:4px">${esc(T.meHello(nm))}</p><p class="note">${esc(u.email)} · ${esc(T.meSync)}</p></div></div>
+    ${stats}
+    <div class="box ax-melvl"><h2>${esc(T.meLvl)}</h2>${lvl}</div>
+    <div class="box"><h2>${esc(T.meWeak)}</h2>${weak}</div>
+    <div class="box"><h2>${esc(T.themesT)}</h2>${themes}</div>
+    <div class="box"><h2>${esc(T.meHist)}</h2>${hist}</div>
+    ${settingsBox()}${redeemBox()}${accountBox()}</div>`;
+}
+/* v2: настройки в профиле — язык интерфейса и тема (по умолчанию светлая) */
+function settingsBox(){
+  const T=tx(),lg=app.lang()==='ru'?'ru':'kk',th=window.TBR&&TBR.theme?TBR.theme():'light';
+  const seg=(act,list,cur)=>`<div class="ax-seg" role="radiogroup">${list.map(([v,l])=>`<button type="button" role="radio" aria-checked="${cur===v}" class="ax-segb ${cur===v?'on':''}" data-act="${act}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="box ax-set"><h2>${esc(T.settingsT)}</h2>
+    <div class="ax-setr"><span>${esc(T.uiLang)}</span>${seg('uiLang',[['kk',T.langKz],['ru',T.langRu]],lg)}</div>
+    <div class="ax-setr"><span>${esc(T.uiTheme)}</span>${seg('uiTheme',[['light',T.thLight],['dark',T.thDark]],th==='dark'?'dark':'light')}</div></div>`;
 }
 function renderCab(root){
   if(isSelf())return renderSelfCab(root);
@@ -804,7 +888,7 @@ function renderCab(root){
       ${msgHTML('groups')}</div>`;
   }
   root.innerHTML=`<div class="sheet paper ax">${topBar()}${msgHTML('top')}<div><h1>${esc(teacher?T.cabTeaT:T.cabParT)}</h1><p class="note" style="margin-top:6px">${esc(T.signedAs)}: ${esc(u.email)}</p></div>
-    ${body}${redeemBox()}${accountBox()}<p class="note">${esc(T.guestKept)}</p></div>`;
+    ${body}${settingsBox()}${redeemBox()}${accountBox()}<p class="note">${esc(T.guestKept)}</p></div>`;
 }
 
 /* --- группа (учитель) --- */
@@ -843,8 +927,7 @@ function renderGroupDetail(root){
     ${msgHTML('top')}
     <div class="box"><h2 style="font-size:1.4rem">${esc(T.kidsInGroup)}</h2><p class="note">${esc(T.summary)}</p>${kids}</div>
     <form class="box ax-form" data-form="addKidGroup" novalidate><h3>${esc(T.addKidGroup)}</h3>${msgHTML('add')}
-      <label class="ax-f"><span>${esc(T.nick)}</span><input name="nick" maxlength="20" autocomplete="off" value="${val('nick')}"></label>
-      <p class="note" style="margin-top:-6px">${esc(T.nickHint)}</p>${avatarPicker(f.av,'av')}
+      ${nickPicker(f.nick,'nick')}${avatarPicker(f.av,'av')}
       <button type="submit" class="btn btn-red ax-big">${esc(T.add)}</button></form>
     <div class="box ax-form"><h3>${esc(T.rename)}</h3>${msgHTML('rename')}<form class="ax-inline" data-form="renameGroup" novalidate><input name="gname2" maxlength="40" autocomplete="off" aria-label="${esc(T.groupName)}" value="${esc(f.gname2==null?g.name:f.gname2)}"><button type="submit" class="btn">${esc(T.save)}</button></form>
       <div class="row"><button type="button" class="btn btn-sm" data-act="newCode">${esc(T.newCode)}</button><button type="button" class="btn btn-sm ax-danger" data-act="delGroup">${esc(T.del)}</button></div></div></div>`;
@@ -853,7 +936,7 @@ function editPanelGroup(c){
   const T=tx(),f=S.form;
   if(f.enick==null){f.enick=c.nickname;f.eav=c.avatar;}
   return `<form class="box ax-form ax-edit" data-form="editKid" data-id="${esc(c.id)}" novalidate>${msgHTML('kid')}
-    <label class="ax-f"><span>${esc(T.nick)}</span><input name="enick" maxlength="20" autocomplete="off" value="${val('enick')}"></label>${avatarPicker(f.eav,'eav')}
+    ${nickPicker(String(f.enick||'').replace(/ \d+$/,''),'enick')}${avatarPicker(f.eav,'eav')}
     <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn btn-sm" data-act="cancelEdit">${esc(T.cancel)}</button><button type="button" class="btn btn-sm ax-danger" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></form>`;
 }
 
@@ -951,13 +1034,13 @@ const FORMS={
     if(String(f.password).length<MIN_PASS){setMsg(T.err.WEAK_PASSWORD({min:MIN_PASS}),true);return;}
     if(!f.adult||!f.consent){setMsg(T.chkNeed,true);return;}
     const r=await api('POST','/api/auth/register',{email:String(f.email).trim(),password:String(f.password),role:f.role,lang:f.lang,consent_version:CONSENT_VERSION,adult_confirmed:true});
-    await afterLogin(r.user);
+    await afterLogin(r.user);S.screen='regdone';
   },
   async addKid(){
     const f=S.form,T=tx();
     if(!String(f.nick||'').trim()){setMsg(T.err.INVALID_NICKNAME,true);return;}
     const first=!S.children.length;
-    const r=await api('POST','/api/children',{nickname:String(f.nick).trim(),avatar:f.av||AVATARS[0]});
+    const r=await api('POST','/api/children',{nickname:nickFor(String(f.nick).trim(),S.children),avatar:f.av||AVATARS[0]});
     S.form={};setMsg('');S.adding=false;
     await loadChildren();
     const n=app.guestRecords().length;
@@ -966,14 +1049,16 @@ const FORMS={
   async addKidGroup(){
     const f=S.form,T=tx();
     if(!String(f.nick||'').trim()){setMsg(T.err.INVALID_NICKNAME,true);return;}
-    await api('POST','/api/children',{nickname:String(f.nick).trim(),avatar:f.av||AVATARS[0],group_id:S.gd.id});
+    await api('POST','/api/children',{nickname:nickFor(String(f.nick).trim(),S.gd.children||[]),avatar:f.av||AVATARS[0],group_id:S.gd.id});
     S.form={};setMsg('');
     await openGroupQuiet();
   },
   async editKid(){
     const f=S.form,id=S.edit;
     if(!String(f.enick||'').trim()){setMsg(tx().err.INVALID_NICKNAME,true);return;}
-    const r=await api('PUT','/api/children/'+encodeURIComponent(id),{nickname:String(f.enick).trim(),avatar:f.eav});
+    const list=S.screen==='group'&&S.gd?S.gd.children:S.children,cur=(list.find(c=>c.id===id)||{}).nickname;
+    const nn=String(f.enick).trim(),nickname=nn===cur||nn===String(cur||'').replace(/ \d+$/,'')?cur:nickFor(nn,list,id);
+    const r=await api('PUT','/api/children/'+encodeURIComponent(id),{nickname,avatar:f.eav});
     if(S.child&&S.child.id===id){S.child.nickname=r.child.nickname;S.child.avatar=r.child.avatar;persistActive();}
     S.edit=null;S.form={};setMsg('');
     if(S.screen==='group')await openGroupQuiet();else await loadChildren();
@@ -1073,6 +1158,16 @@ async function copyText(txt){
 
 const ACTS={
   exit(){leaveZone();},
+  regRole(btn){S.form.role=btn.dataset.v;S.form.step=2;setMsg('');rerender();window.scrollTo({top:0});},
+  regBack(){S.form.step=1;setMsg('');rerender();},
+  regNext(){S.regJust=false;if(isSelf()){S.screen='onboard';S.onb='goal';}else S.screen='cab';rerender();window.scrollTo({top:0});},
+  goal(btn){const g=btn.dataset.v;LOCAL.set('tb-goal:'+S.user.id,g);S.onb=g==='zero'?'basics':'test';rerender();},
+  basicsGo(){leaveZone();if(window.TBTrainer){try{localStorage.setItem('tb-plan',JSON.stringify({themes:['mateIn1','hangingPiece','fork','pin','backRankMate'],t:Date.now(),src:'zero'}));}catch(e){}TBTrainer.open('mateIn1-1');}},
+  onbTest(){leaveZone();if(window.TBAssess)TBAssess.open();},
+  onbLater(){leaveZone();if(window.TBTrainer)TBTrainer.home();},
+  nick(btn){S.form[btn.dataset.name]=btn.dataset.v;rerender();},
+  uiLang(btn){app.setLang(btn.dataset.v==='ru'?'ru':'kz');},
+  uiTheme(btn){if(window.TBR&&TBR.setTheme)TBR.setTheme(btn.dataset.v);rerender();},
   toReg(){S.screen='register';S.form={};setMsg('');rerender();},
   toLogin(){S.screen='login';S.form={};setMsg('');rerender();},
   toCab(){S.screen='cab';S.form={};setMsg('');S.edit=null;S.gd=null;rerender();},
@@ -1137,6 +1232,7 @@ const ACTS={
       if(!f.adult||!f.consent){S.scope='form';setMsg(tx().chkNeed,true,'form');rerender();return;}
       q.set('role',f.role||'parent');q.set('lang',f.lang||'kk');q.set('consent',CONSENT_VERSION);q.set('adult','1');
     }else q.set('lang',app.lang()==='ru'?'ru':'kk');
+    if(reg){try{sessionStorage.setItem('tb-reg-google','1');}catch(e){}}
     location.href='/api/auth/google/start?'+q.toString();
   },
   async copyCode(btn){const ok=await copyText(btn.dataset.code);if(ok){const o=btn.textContent;btn.textContent=tx().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}else{const c=$('.ax-joincode');if(c){const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);}}},
@@ -1216,5 +1312,10 @@ function init(bridge){
 }
 /* вход в аккаунт из «Мұғалімдерге» (родительская проверка там уже пройдена) */
 function openAccount(){S.form={};setMsg('');S.screen=S.user?'cab':'login';app.go('adult');}
-window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,user:()=>S.user||null,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
+/* v2: «Тегін бастау» / «Мен мұғаліммін» с лендинга: регистрация, шаг 1 (или сразу 2, если роль уже выбрана) */
+function openRegister(role){
+  if(S.user){openAccount();return;}
+  S.form=role?{role,step:2}:{step:1};setMsg('');S.screen='register';app.go('adult');
+}
+window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,openRegister,user:()=>S.user||null,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
 })();

@@ -106,6 +106,10 @@ function finish(timeUp){
   const rep={t:Math.floor(Date.now()/1000),r:Math.round(r.est/10)*10,n:r.solved,m:r.done,ms:Math.round((Date.now()-r.t0)/1000),th:r.res,up:timeUp?1:0};
   const prev=last();rep.d=prev?rep.r-prev.r:null;
   hist.push(rep);save();
+  /* v2: план на главной — 2–3 слабые темы теста первыми, затем ещё не начатые до 5 тем */
+  try{const all=TR().themes?TR().themes():Object.keys(rep.th),weak=Object.keys(rep.th).filter(t=>rep.th[t]===0);
+    const rest=all.filter(t=>!weak.includes(t)&&rep.th[t]!==1).concat(all.filter(t=>rep.th[t]===1&&!weak.includes(t)));
+    A.LS.setItem('tb-plan',JSON.stringify({themes:weak.slice(0,3).concat(rest).slice(0,5),t:Date.now(),src:'test',r:rep.r}));}catch(e){}
   const extra=extraX();if(extra&&extra.onAssessment)try{extra.onAssessment({rating:rep.r,solved:rep.n,total:rep.m,themes:rep.th});}catch(e){}
   A.onSolve();
   R=null;view='report';TR().show('test',render);
