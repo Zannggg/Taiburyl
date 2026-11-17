@@ -801,19 +801,23 @@ function shell(){
   sh.dataset.track=pz?'puzzles':'tales';
   applyPz();
   let sel=SEL[v]||(pz?'trainer':'path');
-  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'||sc==='test'?'trainer':sc==='openings'?'openings':'puzzles';}
+  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'?'trainer':sc==='test'?'test':sc==='openings'?'openings':'puzzles';}
   const lockPz=pz&&X.trackLocked();
-  const pzItems=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')],['openings',tr('nav.openings')]].concat(lockPz?[]:[['play',tr('nav.play')]]);
+  /* v2: меню трека — Басты · Есептер · Дебюттер · Талдау (+ Ойын в верхнем меню компьютера) */
+  const pzBase=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')],['openings',tr('nav.openings')],['test',tr('nav.test')]];
+  const pzItems=pzBase.concat(lockPz?[]:[['play',tr('nav.play')]]);
   const items=pz?pzItems
     :[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
-  $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
+  const icoOf=k=>pz&&PZI[k]&&window.TBI?TBI(PZI[k]):ICO[k];
+  $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${icoOf(k)}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
   const meU=window.TBAuth&&TBAuth.user&&TBAuth.user(),me=!!(meU&&meU.role==='self');   /* роль «Өзім үшін»: пункт ведёт на «Менің прогресім» */
   const b4=adults?['adults',me?TBAuth.text('meProg'):tr('nav.adults')]:['tumars',tr('nav.tumars')];
-  const bi=pz?pzItems.concat(adults?[b4]:[])
+  const bi=pz?pzBase
     :[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
-  $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
+  $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${icoOf(k)}<span>${esc(l)}</span></button>`).join('');
+  pzHeader(pz);
   $('bnav').setAttribute('aria-label',tr('aria.menuBottom'));
   /* шапка телефона */
   const done=doneCount();
@@ -827,11 +831,29 @@ function shell(){
   sh.classList.toggle('has-adults',adults);
   syncMusic();
 }
+/* v2: иконки Lucide для трека задач */
+const PZI={trainer:'house',puzzles:'puzzle',openings:'book-open',test:'chart-line',play:'swords',adults:'user'};
+/* v2: шапка трека задач — плашка уровня (последний тест) и круглая аватарка с буквой (вход/профиль) */
+function pzHeader(pz){
+  const mt=$('mtop'),sh=$('shell');if(!mt)return;
+  sh.classList.toggle('v2-pz',pz);
+  let rate=$('rateM'),av=$('avM');
+  if(!rate){rate=document.createElement('span');rate.id='rateM';rate.className='v-chip v2-rate';mt.insertBefore(rate,$('sndBtnM'));}
+  if(!av){av=document.createElement('button');av.type='button';av.id='avM';av.className='v2-av';mt.appendChild(av);
+    av.onclick=()=>{if(window.TBAuth)TBAuth.openAccount();};}
+  const h=window.TBAssess?TBAssess.history():[],last=h.length?h[h.length-1]:null;
+  rate.hidden=!pz||!last;if(last){rate.textContent=String(last.r);rate.setAttribute('aria-label',tr('nav.level')+': '+last.r);}
+  const u=window.TBAuth&&TBAuth.user&&TBAuth.user();
+  const letter=u?String((u.name||u.email||'?').trim()[0]||'?').toUpperCase():'';
+  av.hidden=!pz;av.innerHTML=letter?`<span>${esc(letter)}</span>`:(window.TBI?TBI('user'):'');
+  av.setAttribute('aria-label',u?tr('nav.profile'):tr('nav.login'));
+}
 function navClick(e){
   const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;unlock();
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
   if(k==='puzzles'&&window.TBTrainer){X.setMode('chess');TBTrainer.showThemes();return;}
   if(k==='trainer'&&window.TBTrainer){TBTrainer.home();return;}
+  if(k==='test'&&window.TBAssess){X.setMode('chess');TBAssess.open();return;}
   if(k==='openings'&&window.TBOpenings){X.setMode('chess');TBOpenings.open();return;}
   if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path'&&k!=='trainer')X.setMode('chess');
   X.go(GO[k]);

@@ -53,6 +53,9 @@ kz:{
     newMeta:'12 есеп · 10 минут',lastTest:d=>`Соңғы тест: ${d}`,
     today:'Бүгін',todayOp:n=>`Дебютті қайталау: ${n}`,todayRec:(t,l)=>`Ұсынылған жиынтық: ${t}, ${l}`,todayDone:'Бүгінгі жоспар орындалды!',week:'Соңғы 7 күн',
     streakKeep:'Бүгін бір есеп шеш — серия үзілмейді',chart:'Деңгей өзгерісі',chartOne:'Тағы бір тест — өзгерісті көресің',chartNone:'Тест өткен соң мұнда деңгейіңнің графигі шығады',
+    cont:'Жалғастырайық',next:'Келесі есеп',solve:'Шешу',moveW:'Ақтардың жүрісі',moveB:'Қаралардың жүрісі',findBest:'Ең жақсы жүрісті тап.',
+    goalT:'Бүгінгі мақсат',goalN:(n,m)=>`${n} / ${m} есеп`,goalDone:'Бүгінгі мақсат орындалды.',planT:'Сенің жоспарың',
+    stDone:'орындалды',stPart:'басталды',stNone:'басталмаған',allThemes:'Барлық тақырыптар',boardAria:'Келесі есептің позициясы',
     map:'Тақырыптар картасы',mapGood:'Жақсы',mapMid:'Орташа',mapWeak:'Әлсіз',mapNew:'Әлі басталмаған',up:d=>`▲ ${d}`,down:d=>`▼ ${d}`,newBtn:'Тестті бастау',newOr:'немесе бірден есептерге көш'}
 },
 ru:{
@@ -90,6 +93,9 @@ ru:{
     newMeta:'12 задач · 10 минут',lastTest:d=>`Последний тест: ${d}`,
     today:'Сегодня',todayOp:n=>`Повторить дебют: ${n}`,todayRec:(t,l)=>`Рекомендованный набор: ${t}, ${l}`,todayDone:'План на сегодня выполнен!',week:'Последние 7 дней',
     streakKeep:'Реши задачу сегодня — серия не прервётся',chart:'Как меняется уровень',chartOne:'Ещё один тест — и увидишь изменения',chartNone:'После теста здесь появится график уровня',
+    cont:'Продолжим',next:'Следующая задача',solve:'Решить',moveW:'Ход белых',moveB:'Ход чёрных',findBest:'Найди лучший ход.',
+    goalT:'Цель на сегодня',goalN:(n,m)=>`${n} / ${m} задач`,goalDone:'Цель на сегодня выполнена.',planT:'Твой план',
+    stDone:'выполнено',stPart:'начато',stNone:'не начато',allThemes:'Все темы',boardAria:'Позиция следующей задачи',
     map:'Карта тем',mapGood:'Хорошо',mapMid:'Средне',mapWeak:'Слабо',mapNew:'Не начато',up:d=>`▲ ${d}`,down:d=>`▼ ${d}`,newBtn:'Начать тест',newOr:'или сразу перейди к задачам'}
 }};
 
@@ -184,45 +190,79 @@ function levelChart(hist){
     ${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===pts.length-1?5:3.5}" class="${i===pts.length-1?'cur':''}"/><text x="${p[0].toFixed(1)}" y="${(p[1]-9).toFixed(1)}" text-anchor="middle">${rs[i]}</text>`).join('')}</svg>`;
 }
 const accClass=s=>!s.n?'new':s.acc>=80?'good':s.acc>=50?'mid':'weak';
+/* ===== v2: главная ученика =====
+   Приветствие по времени суток, «следующая задача» с мини-доской, цель дня (5 задач), план по темам со статусами.
+   План: tb-plan (онбординг и тест уровня, auth.js / assess.js) или рекомендация по слабым и не начатым темам. */
+const DAY_KEY='tb-pday',GOAL=5,PLAN_TARGET=12;
+const dayNum=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);};
+function today(){try{const o=JSON.parse(A.LS.getItem(DAY_KEY)||'null');if(o&&o.d===dayNum())return o.n|0;}catch(e){}return 0;}
+function bumpToday(){try{A.LS.setItem(DAY_KEY,JSON.stringify({d:dayNum(),n:today()+1}));}catch(e){}}
+function planThemes(stats){
+  let p=null;try{p=JSON.parse(A.LS.getItem('tb-plan')||'null');}catch(e){}
+  const list=p&&Array.isArray(p.themes)?p.themes.filter(t=>THEMES.includes(t)):[];
+  if(list.length)return list.slice(0,6);
+  const rec=recommend(stats).map(r=>r.s.th);
+  ['mateIn1','fork','pin','hangingPiece','mateIn2'].forEach(t=>{if(rec.length<5&&!rec.includes(t))rec.push(t);});
+  return rec.slice(0,5);
+}
+const secOf=th=>(SECTIONS.find(x=>x[1].includes(th))||['tactics'])[0];
+const shortTh=th=>String(tx().th[th]||th).replace(/\s*\(.*\)$/,'');
+let nextP=null;   /* {key, id, fen} — следующая нерешённая задача первой темы плана */
+function pickNext(themes){
+  const th=themes.find(t=>themeStat(t).n<PLAN_TARGET)||themes[0]||'mateIn1',key=firstLevel(th);
+  if(nextP&&nextP.key===key&&!(done[key]&&done[key][nextP.id]))return;
+  nextP={key,th,id:null,fen:null};
+  loadSet(key).then(list=>{
+    const p=list.find(q=>!(done[key]&&done[key][q[0]]))||list[0];
+    if(!nextP||nextP.key!==key)return;
+    nextP.id=p[0];nextP.fen=p[1];
+    if(visible()&&screen==='home'){const b=$('pzNextB');if(b)b.innerHTML=nextBoard();}
+  },()=>{});
+}
+function nextBoard(){
+  if(!nextP||!nextP.fen)return '<div class="hm-bph" aria-hidden="true"></div>';
+  const blackToSolve=nextP.fen.split(' ')[1]==='w';   /* в FEN ход соперника */
+  return window.TBV2?TBV2.board(nextP.fen,{flip:blackToSolve,label:tx().d.boardAria}):'';
+}
 function renderHome(){
-  const T=tx(),D=T.d,root=$('app');
+  const T=tx(),D=T.d,root=$('app'),V=window.TBV2;
   loadIndex();
-  const stats=THEMES.map(themeStat),tot=stats.reduce((a,s)=>({n:a.n+s.n,c:a.c+s.c,m:a.m+s.m}),{n:0,c:0,m:0});
-  const accAll=tot.n?Math.round(tot.c*100/tot.n):null,streak=A.streak?A.streak():0,who=extra&&extra.who?extra.who():'';
-  const hist=window.TBAssess?TBAssess.history():[],lastT=hist.length?hist[hist.length-1]:null;
-  const fresh=!tot.n&&!lastT,locked=A.trackLocked&&A.trackLocked();
-  const stat=(lbl,val,sub,cls,more)=>`<div class="pz-stat${cls?' '+cls:''}"><span class="pz-sl">${esc(lbl)}</span><b class="pz-sv">${esc(val)}</b>${sub?`<small>${esc(sub)}</small>`:''}${more||''}</div>`;
-  const tile=(id,ico,t,sub)=>`<button type="button" class="pz-tile" data-tile="${id}">${ICON[ico]}<b>${esc(t)}</b><small>${esc(sub)}</small></button>`;
-  const week=weekDots();
-  const dots=`<span class="pz-week" role="img" aria-label="${esc(D.week)}">${week.map(on=>`<i class="${on?'on':''}"></i>`).join('')}</span>`;
-  /* «Бүгін»: задание тренера (карточки space.js), дебют на повтор, рекомендованный набор */
+  const stats=THEMES.map(themeStat);
+  const hist=window.TBAssess?TBAssess.history():[],lastT=hist.length?hist[hist.length-1]:null,locked=A.trackLocked&&A.trackLocked();
+  const plan=planThemes(stats);pickNext(plan);
+  const nTh=nextP?nextP.th:plan[0];
+  const solverBlack=nextP&&nextP.fen?nextP.fen.split(' ')[1]==='w':false;
   const hw=extra&&extra.homeTop?extra.homeTop():'';
-  const dueOps=window.TBOpenings&&TBOpenings.due?TBOpenings.due():[];
-  const rec=recommend(stats)[0];
-  const rows=[];
-  dueOps.slice(0,1).forEach(o=>rows.push(`<li><span>${esc(D.todayOp(o.name))}</span><button type="button" class="pz-btn pz-btn-s" data-op="${esc(o.id)}">${esc(D.start)}</button></li>`));
-  if(rec)rows.push(`<li><span>${esc(D.todayRec(T.th[rec.s.th],T.level(parseKey(rec.key).level)))}</span><button type="button" class="pz-btn pz-btn-s" data-set="${rec.key}">${esc(D.start)}</button></li>`);
-  const today=`<section class="pz-card pz-today"><h2>${esc(D.today)}</h2>${hw?`<div class="pz-hw">${hw}</div>`:''}
-    ${rows.length?`<ul class="pz-todo">${rows.join('')}</ul>`:hw?'':`<div class="pz-empty">${TAI()}<p>${esc(D.todayDone)}</p></div>`}</section>`;
-  const delta=lastT&&lastT.d!=null?`<span class="pz-delta ${lastT.d>=0?'up':'down'}">${esc(lastT.d>=0?D.up(lastT.d):D.down(-lastT.d))}</span>`:'';
-  const level=`<section class="pz-card pz-level"><h2>${esc(D.chart)}</h2>
-    ${hist.length?`<div class="pz-lvrow"><b class="pz-big">≈${lastT.r}</b>${delta}</div>${levelChart(hist.slice(-8))}${hist.length===1?`<p class="pz-note">${esc(D.chartOne)}</p>`:''}`
-      :`<div class="pz-empty">${TAI()}<p>${esc(D.chartNone)}</p><button type="button" class="pz-btn" data-tile="test">${esc(D.newBtn)}</button></div>`}</section>`;
-  const map=`<section class="pz-card pz-map"><div class="pz-maph"><h2>${esc(D.map)}</h2><span class="pz-legend">${[['good',D.mapGood],['mid',D.mapMid],['weak',D.mapWeak],['new',D.mapNew]].map(([k,l])=>`<span><i class="pz-m-${k}"></i>${esc(l)}</span>`).join('')}</span></div>
-    <div class="pz-mapg">${stats.map(st=>`<button type="button" class="pz-mt pz-m-${accClass(st)}" data-set="${firstLevel(st.th)}" data-th="${st.th}"><b>${esc(T.th[st.th])}</b><small>${st.n?esc(D.progRow(st.n,st.acc)):esc(D.mapNew)}</small></button>`).join('')}</div>
-    <p class="pz-note">${esc(D.progHint)}</p></section>`;
-  root.innerHTML=`<div class="pz-page pz-dash">
-    <div class="pz-hello"><h1>${esc(D.hello(who))}</h1><p>${esc(streak?D.sub:D.streakKeep)}</p></div>
-    <div class="pz-stats">${lastT?stat(D.level,'≈'+lastT.r,D.lastTest(fmtD(lastT.t))):stat(D.level,'—',D.levelNone,'pz-lvl')}${stat(D.solvedAll,String(tot.n),index?`/ ${tot.m}`:'')}${stat(D.acc,accAll==null?'—':accAll+'%','')}${stat(D.streak,D.days(streak),'',streak?'pz-fire':'',dots)}</div>
+  const dueOp=(window.TBOpenings&&TBOpenings.due?TBOpenings.due():[])[0]||null;   /* дебют на повтор (P5) остаётся */
+  const n=Math.min(today(),GOAL);
+  const segs=`<div class="v-segs" role="img" aria-label="${esc(D.goalN(n,GOAL))}">${[...Array(GOAL)].map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+  const items=plan.map(th=>{const st=themeStat(th),k=Math.min(st.n,PLAN_TARGET),state=k>=PLAN_TARGET?'done':k>0?'part':'none';
+    return `<li><button type="button" class="hm-pi" data-set="${firstLevel(th)}">${V?V.stIcon(state,D['st'+state[0].toUpperCase()+state.slice(1)]):''}
+      <span class="hm-pt"><b>${esc(shortTh(th))}</b><small>${esc(T.sec[secOf(th)])}</small></span><span class="hm-pc">${k}/${PLAN_TARGET}</span>${V?V.icon('chevron-right','hm-chev'):''}</button></li>`;}).join('');
+  const lang=A.lang()==='ru'?'ru':'kz';
+  const tile=(id,ico,t,sub)=>`<button type="button" class="hm-tile" data-tile="${id}">${V?V.icon(ico):''}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span></button>`;
+  root.innerHTML=`<div class="pz-page hm">
+    <h1 class="hm-h1">${esc(V?V.greet(lang==='ru'?'ru':'kk'):'')} <em class="acc">${esc(D.cont)}</em>.</h1>
     ${indexErr?`<div class="msg pt-err">${esc(T.loadErr)} <button type="button" class="btn btn-sm" id="ptRetry">${esc(T.retry)}</button></div>`:''}
-    ${fresh?`<section class="pz-card pz-new">${TAI()}<div><h2>${esc(D.newT)}</h2><p>${esc(D.newText)}</p><small>${esc(D.newMeta)}</small></div>
-       <div class="pz-newb"><button type="button" class="pz-btn" data-tile="test">${esc(D.newBtn)}</button><button type="button" class="pz-lnk" data-tile="puzzles">${esc(D.newOr)} →</button></div></section>${hw?today:''}`
-      :`<div class="pz-cols">${today}${level}</div>`}
-    ${map}
-    <div class="pz-tiles">${tile('test','test',D.tTest,lastT?D.lastTest(fmtD(lastT.t)):D.tTestSub)}${tile('puzzles','puzzles',D.tPz,D.tPzSub(THEMES.length,tot.n,tot.m||'…'))}${tile('openings','openings',D.tOp,D.tOpSub(window.TBOpenings?TBOpenings.stats():{n:12,learned:0}))}${locked?'':tile('play','play',D.tPlay,D.tPlaySub)}</div>
+    ${hw?`<div class="pz-hw hm-hw">${hw}</div>`:''}
+    ${dueOp?`<div class="v-card hm-due"><span>${V?V.icon('refresh-cw'):''}${esc(D.todayOp(dueOp.name))}</span><button type="button" class="v-btn v-btn--sm" data-op="${esc(dueOp.id)}">${esc(D.start)}</button></div>`:''}
+    <section class="v-card hm-next" aria-labelledby="hmNextT">
+      <div class="hm-nb" id="pzNextB">${nextBoard()}</div>
+      <div class="hm-nt"><span class="v-eyebrow" id="hmNextT">${esc(T.sec[secOf(nTh)])} · ${esc(shortTh(nTh))}</span>
+        <p><b>${esc(solverBlack?D.moveB:D.moveW)}.</b> ${esc(D.findBest)}</p>
+        <button type="button" class="v-btn v-btn--primary" data-next="1">${esc(D.solve)}</button></div>
+    </section>
+    <div class="hm-cols">
+    <section class="v-card hm-goal" aria-labelledby="hmGoalT"><div class="hm-row"><h2 id="hmGoalT">${esc(D.goalT)}</h2><span class="hm-gn">${esc(D.goalN(n,GOAL))}</span></div>${segs}
+      ${n>=GOAL?`<p class="v-muted hm-gd">${esc(D.goalDone)}</p>`:''}</section>
+    <section class="v-card hm-plan" aria-labelledby="hmPlanT"><div class="hm-row"><h2 id="hmPlanT">${esc(D.planT)}</h2><button type="button" class="v-link" data-tile="puzzles">${esc(D.allThemes)}</button></div>
+      <ul class="hm-pl">${items}</ul></section>
+    </div>
+    <div class="hm-tiles">${tile('test','chart-line',D.tTest,lastT?'≈'+lastT.r+' · '+D.lastTest(fmtD(lastT.t)):D.tTestSub)}${tile('openings','book-open',D.tOp,D.tOpSub(window.TBOpenings?TBOpenings.stats():{n:12,learned:0}))}${locked?'':tile('play','swords',D.tPlay,D.tPlaySub)}</div>
   </div>`;
-  root.querySelector('.pz-dash').onclick=e=>{
+  root.querySelector('.hm').onclick=e=>{
     if(e.target.closest('#ptRetry')){loadIndex();return;}
+    if(e.target.closest('[data-next]')){const p=nextP;if(p&&p.id)openSet(p.key,{startId:p.id});else openSet(firstLevel(plan[0]||'mateIn1'));return;}
     const t=e.target.closest('[data-tile]');
     if(t){const k=t.dataset.tile;if(k==='puzzles')showThemes();else if(k==='play')A.go('play');else if(k==='openings'&&window.TBOpenings)TBOpenings.open();else if(k==='test'&&window.TBAssess)TBAssess.open();return;}
     const op=e.target.closest('[data-op]');if(op&&window.TBOpenings){TBOpenings.openOp(op.dataset.op,'repeat');return;}
@@ -554,7 +594,7 @@ function solved(alt,mv){
   if(s.opt&&s.opt.onResult&&!s.resulted){s.resulted=true;s.opt.onResult({id,solved:true,errors:s.errors,hints:s.hintsUsed,rating:s.list[s.i][3]});}
   s.phase='done';s.msg=alt?T.altMate:T.done;s.why='';
   const sb=A.streak?A.streak():0,lastDay=A.streakInfo?A.streakInfo().last:null;
-  A.fx('ok');if(A.mv)A.later(()=>A.mv('solve'),160);if(first)A.onSolve();
+  A.fx('ok');if(A.mv)A.later(()=>A.mv('solve'),160);if(first){A.onSolve();if(!(s.opt&&s.opt.test))bumpToday();}
   const sa=A.streak?A.streak():0,dayNow=A.streakInfo?A.streakInfo().last:null;
   if(first&&sa&&(sa!==sb||dayNow!==lastDay))A.toast(streakText(sa));
   report(true);
@@ -572,7 +612,7 @@ window.TBTrainer={init,render,records,guestRecords,addRecord,open:openSet,home()
   /* свои экраны трека (дебюты, тест) рисуются в #app, пока view = ptrain */
   show(name,fn){S=null;screen=name;custom[name]=fn;A.go('ptrain');},
   replaceTest(list,opt){A.sfCancel();S=null;screen='solve';openSet('test',Object.assign({},opt,{list}));},
-  bridge:()=>A,extra:()=>extra,levelChart,tai:TAI,
+  bridge:()=>A,extra:()=>extra,levelChart,tai:TAI,themeStat,planTarget:PLAN_TARGET,
   themes:()=>THEMES.slice(),sections:()=>SECTIONS.map(s=>[s[0],s[1].slice()]),themeName:th=>tx().th[th]||th,levelName:n=>tx().level(n),text:k=>tx()[k],
   loadSet,parseKey,solvedIn,solvedIds:key=>Object.assign({},done[key]||{}),goto(i){if(S&&S.list&&S.list[i])start(i);},
   debug:()=>S?{key:S.key,i:S.i,id:S.list&&S.list[S.i]&&S.list[S.i][0],phase:S.phase,idx:S.idx,moves:S.moves,me:S.me,flip:S.flip,fen:S.g&&S.g.fen(),hint:S.hint,errors:S.errors,hintsUsed:S.hintsUsed,n:S.list?S.list.length:0}:null};

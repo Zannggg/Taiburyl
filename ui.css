@@ -29,8 +29,10 @@
 @font-face{font-family:"PT Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/pt-serif-cyrillic-400-italic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"PT Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/pt-serif-cyrillic-ext-400-italic.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
 
-/* ---------- токены ---------- */
-:root{
+/* ---------- токены ----------
+   html.trk-pz повторён в селекторе: pz.css (раньше) задаёт --ink: var(--pz-text) и т. п., а здесь --pz-text: var(--ink) —
+   без переопределения получился бы цикл и пустые значения. */
+:root,html.trk-pz{
   --ink:#141414;          /* текст, основные кнопки */
   --paper:#F7F6F2;        /* фон */
   --surface:#FFFFFF;      /* карточки */
@@ -54,7 +56,7 @@
   color-scheme:light;
 }
 /* тёмная тема: включается в профиле (tb-pzth = dark), по умолчанию светлая */
-html[data-theme="dark"]{
+html[data-theme="dark"],html.trk-pz[data-theme="dark"]{
   --ink:#F2F0EA; --paper:#121212; --surface:#1C1C1B; --line:#2F2E2B; --line-2:#45433E; --muted:#A9A498;
   --gold-t:#E3B456; --ok:#5FB585; --err:#E58370;
   --ok-bg:rgba(95,181,133,.14); --err-bg:rgba(229,131,112,.14); --gold-bg:rgba(212,154,30,.18);
