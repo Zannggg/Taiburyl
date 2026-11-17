@@ -34,6 +34,8 @@ ru:{
   testT:'Тест уровня, 10 минут',testD:'12 задач. Тест определит уровень и слабые темы и соберёт план.',testGo:'Начать тест',later:'Позже',
   basicsT:'Курс «Основы»',basicsSoon:'Курс скоро откроется. А пока начните с задач для начинающих.',basicsGo:'Начать задачи',soonTag:'Скоро',
   nickPick:'Выберите ник из списка. Настоящее имя не сохраняется.',nickTaken:'Этот ник уже есть, добавим номер.',
+  planN:{personal:'Личный',family:'Семья',coach:'Группа'},subRemind:(p,d)=>`Тариф «${p}» заканчивается ${d}. Чтобы продлить, оплатите по инструкции и отправьте чек в WhatsApp.`,
+  subExpired:(p,d)=>`Тариф «${p}» закончился ${d}. Аккаунт перешёл на бесплатный уровень, все данные сохранены.`,subPrices:'Цены',subRenew:'Продлить',
   profT:'Профиль',stLevel:'Уровень',stSolved:'Решено',stAcc:'Точность',stStreak:'Подряд',stDays:n=>`${n} дн.`,
   themesT:'Прогресс по темам',settingsT:'Настройки',uiLang:'Язык интерфейса',uiTheme:'Тема',thLight:'Светлая',thDark:'Тёмная',
   accEntry:'Войти с аккаунтом',accGoogle:'Войти через Google',accOr:'или',accGoogleNote:'От Google получаем только email и имя',
@@ -141,6 +143,8 @@ kz:{
   testT:'Деңгей тесті, 10 минут',testD:'12 есеп. Тест деңгейіңізді, әлсіз тақырыптарыңызды анықтап, жоспар құрады.',testGo:'Тестті бастау',later:'Кейін',
   basicsT:'«Негіздер» курсы',basicsSoon:'Курс жақында ашылады. Әзірге бастаушыларға арналған есептерден бастаңыз.',basicsGo:'Есептерді бастау',soonTag:'Жақында',
   nickPick:'Тізімнен лақап ат таңдаңыз. Баланың нақты аты сақталмайды.',nickTaken:'Бұл лақап ат бар, соңына нөмір қосамыз.',
+  planN:{personal:'Жеке',family:'Отбасы',coach:'Топ'},subRemind:(p,d)=>`«${p}» тарифі ${d} аяқталады. Ұзарту үшін нұсқаулық бойынша төлеп, чекті WhatsApp-қа жіберіңіз.`,
+  subExpired:(p,d)=>`«${p}» тарифі ${d} аяқталды. Аккаунт тегін деңгейге ауысты, барлық деректер сақталды.`,subPrices:'Бағасы',subRenew:'Ұзарту',
   profT:'Профиль',stLevel:'Деңгей',stSolved:'Шешілді',stAcc:'Дәлдік',stStreak:'Қатарынан',stDays:n=>`${n} күн`,
   themesT:'Тақырыптар бойынша прогресс',settingsT:'Баптаулар',uiLang:'Интерфейс тілі',uiTheme:'Безендіру',thLight:'Ашық',thDark:'Қараңғы',
   accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы кіру',accOr:'немесе',accGoogleNote:'Google-ден тек email мен атыңызды аламыз',
@@ -850,13 +854,21 @@ function renderSelfCab(root){
   const stats=`<div class="ax-stats">${stat(T.stLevel,st.last?'≈'+st.last.rating:'—')}${stat(T.stSolved,String(st.solved))}${stat(T.stAcc,st.acc==null?'—':st.acc+'%')}${stat(T.stStreak,T.stDays(streak))}</div>`;
   const themes=tr&&tr.themeStat?`<ul class="ax-thl">${tr.themes().map(th=>{const x=tr.themeStat(th);const pc=x.m?Math.round(Math.min(1,x.n/x.m)*100):0;
     return `<li><span class="ax-thn">${esc(tr.themeName(th))}</span><span class="ax-thb" role="img" aria-label="${x.n}/${x.m||'…'}"><i style="width:${pc}%"></i></span><span class="ax-thv">${x.n}/${x.m||'…'}</span></li>`;}).join('')}</ul>`:'';
-  root.innerHTML=`<div class="sheet ax ax-me ax-v2">${topBar()}${msgHTML('top')}<div class="ax-meh"><span class="ax-meav" aria-hidden="true">${esc(String(u.name||u.email||'?').trim()[0].toUpperCase())}</span><div><h1>${esc(T.profT)}</h1><p class="lead" style="margin-top:4px">${esc(T.meHello(nm))}</p><p class="note">${esc(u.email)} · ${esc(T.meSync)}</p></div></div>
+  root.innerHTML=`<div class="sheet ax ax-me ax-v2">${topBar()}${msgHTML('top')}${subBar()}<div class="ax-meh"><span class="ax-meav" aria-hidden="true">${esc(String(u.name||u.email||'?').trim()[0].toUpperCase())}</span><div><h1>${esc(T.profT)}</h1><p class="lead" style="margin-top:4px">${esc(T.meHello(nm))}</p><p class="note">${esc(u.email)} · ${esc(T.meSync)}</p></div></div>
     ${stats}
     <div class="box ax-melvl"><h2>${esc(T.meLvl)}</h2>${lvl}</div>
     <div class="box"><h2>${esc(T.meWeak)}</h2>${weak}</div>
     <div class="box"><h2>${esc(T.themesT)}</h2>${themes}</div>
     <div class="box"><h2>${esc(T.meHist)}</h2>${hist}</div>
     ${settingsBox()}${redeemBox()}${accountBox()}</div>`;
+}
+/* v2: плашка подписки — за 3 дня до конца и после конца (мягкий переход на бесплатный уровень, данные сохраняются) */
+function subBar(){
+  const T=tx(),sb=S.user&&S.user.subscription;if(!sb)return '';
+  const p=T.planN[sb.plan]||sb.plan,d=fmtDate(sb.ends_at);
+  if(sb.status==='active'&&sb.remind)return `<div class="ax-subbar" role="status">${window.TBI?TBI('clock'):''}<span>${esc(T.subRemind(p,d))}</span><a class="btn btn-sm" href="/pricing">${esc(T.subPrices)}</a></div>`;
+  if(sb.status==='expired')return `<div class="ax-subbar" role="status">${window.TBI?TBI('circle-help'):''}<span>${esc(T.subExpired(p,d))}</span><a class="btn btn-sm" href="/pricing">${esc(T.subRenew)}</a></div>`;
+  return '';
 }
 /* v2: настройки в профиле — язык интерфейса и тема (по умолчанию светлая) */
 function settingsBox(){
@@ -887,7 +899,7 @@ function renderCab(root){
       ${S.groups.length>=MAX_GROUPS?'':`<form class="ax-inline" data-form="addGroup" novalidate><input name="gname" maxlength="40" autocomplete="off" placeholder="${esc(T.groupName)}" aria-label="${esc(T.groupName)}" value="${val('gname')}"><button type="submit" class="btn btn-red">${esc(T.addGroup)}</button></form>`}
       ${msgHTML('groups')}</div>`;
   }
-  root.innerHTML=`<div class="sheet paper ax">${topBar()}${msgHTML('top')}<div><h1>${esc(teacher?T.cabTeaT:T.cabParT)}</h1><p class="note" style="margin-top:6px">${esc(T.signedAs)}: ${esc(u.email)}</p></div>
+  root.innerHTML=`<div class="sheet paper ax">${topBar()}${msgHTML('top')}${subBar()}<div><h1>${esc(teacher?T.cabTeaT:T.cabParT)}</h1><p class="note" style="margin-top:6px">${esc(T.signedAs)}: ${esc(u.email)}</p></div>
     ${body}${settingsBox()}${redeemBox()}${accountBox()}<p class="note">${esc(T.guestKept)}</p></div>`;
 }
 
