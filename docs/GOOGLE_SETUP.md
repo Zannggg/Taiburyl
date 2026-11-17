@@ -29,9 +29,9 @@
      https://taiburyl.com/api/auth/google/callback
      https://www.taiburyl.com/api/auth/google/callback
      https://taiburyl-app.pages.dev/api/auth/google/callback
-     https://feature-club-puzzles.taiburyl-app.pages.dev/api/auth/google/callback
+     https://feature-v2-foundation.taiburyl-app.pages.dev/api/auth/google/callback
      ```
-     Последняя строка — Preview этой ветки. Проверяйте вход на Preview **только по этому адресу ветки**, а не по адресу конкретного деплоя вида `https://1a2b3c4d.taiburyl-app.pages.dev`: его в Google нет, вход вернёт ошибку `redirect_uri_mismatch`. Для другой ветки добавьте её адрес так же (`/` в имени ветки превращается в `-`).
+     Последняя строка — Preview ветки `feature/v2-foundation` (v2). Если раньше добавляли `feature-club-puzzles` или `feature-self-learner`, их можно оставить. Проверяйте вход на Preview **только по этому адресу ветки**, а не по адресу конкретного деплоя вида `https://1a2b3c4d.taiburyl-app.pages.dev`: его в Google нет, вход вернёт ошибку `redirect_uri_mismatch`. Для другой ветки добавьте её адрес так же (`/` в имени ветки превращается в `-`).
    - **Create**. Google покажет **Client ID** и **Client secret**. Скопируйте оба: секрет понадобится в части 2. Секрет никому не пересылайте и не кладите в репозиторий.
 
 > Не уверен на 100 %: Google может не принять адреса на `*.pages.dev`, пока домен не указан в **Authorized domains**, а `pages.dev` туда добавить нельзя (домен не ваш). Если при сохранении redirect URI Google ругается на домен Preview, есть два пути. Проверять вход на Preview, пока приложение в режиме **Testing**: в этом режиме ограничение мягче. Или завести поддомен `preview.taiburyl.com` для Preview (Cloudflare Pages → Custom domains → привязать к ветке) и добавить в Google его адрес.
@@ -50,15 +50,30 @@
 
 ## Часть 3. Базы
 
-Перед проверкой на Preview примените к `taiburyl-preview` миграции `0004` и `0005` (SQL и проверочные запросы — в `docs/HANDOFF.md`). Без `0005` не работает никакая регистрация: ни по email, ни через Google.
+Перед проверкой на Preview примените к `taiburyl-preview` все миграции до `0008` включительно (0001–0006 уже применены; нужны `0007` и `0008`) (SQL и проверочные запросы — в `docs/HANDOFF.md`). Без `0005` не работает никакая регистрация: ни по email, ни через Google.
 
 ## Часть 4. Проверка на Preview (адрес ветки)
 
-1. Откройте `https://feature-club-puzzles.taiburyl-app.pages.dev/api/auth/me` — ожидаемый ответ `{"error":{"code":"UNAUTHORIZED"}}`.
-2. На сайте: **Ересектерге** → пример → **Тіркелу** → роль, язык, обе галочки → **Google арқылы кіру** → выбрать аккаунт Google → должен открыться кабинет с вашей почтой.
+1. Откройте `https://feature-v2-foundation.taiburyl-app.pages.dev/api/auth/me` — ожидаемый ответ `{"error":{"code":"UNAUTHORIZED"}}`.
+2. На сайте (v2): **Тегін бастау** → «Өзім үшін» (или другой тип) → отметить обе галочки → **Google арқылы кіру** → выбрать аккаунт Google → для «Өзім үшін» откроется «Аккаунт ашылды» и вопрос о цели; для родителя и мұғалім — кабинет с вашей почтой.
 3. **Шығу**, затем **Кіру → Google арқылы кіру**: снова кабинет. Второй раз галочки не нужны.
 4. Если вернулось «Google арқылы кіру сәтсіз аяқталды»:
    - не заданы переменные или не пересобран деплой — часть 2;
    - адрес не в списке redirect URI — `redirect_uri_mismatch` видно на странице Google;
    - ваша почта не в Test users, пока приложение в режиме Testing.
 5. Если вместо кабинета открылась регистрация с просьбой отметить обе галочки — это новый пользователь, который нажал Google на экране входа. Отметьте галочки на регистрации и нажмите Google ещё раз.
+
+
+## Часть 5. Остальные переменные v2 (Cloudflare Pages → Settings → Variables and Secrets)
+
+Задаются так же, как Google: отдельно для **Production** и **Preview**, после сохранения — новый деплой (**Retry deployment**).
+
+| Имя | Тип | Значение | Зачем |
+|---|---|---|---|
+| `GOOGLE_CLIENT_ID` | Text | Client ID из Google | вход через Google (без него кнопки нет) |
+| `GOOGLE_CLIENT_SECRET` | **Secret** | Client secret из Google | вход через Google |
+| `ADMIN_EMAILS` | **Secret** | email администраторов через запятую, например `you@example.com` | доступ к `/admin`, `/admin/stats`, `/api/admin/*`; остальным эти адреса отвечают 404 |
+| `KASPI_PHONE` | Text | номер для перевода, например `+7 7XX XXX XX XX` | показывается на `/pricing` в инструкции оплаты |
+| `PAYWALL_ENABLED` | Text | не задавать (или `false`) | пока не `true`, все функции открыты всем — пилоты школ не ломаются |
+
+Чтобы зайти в админку: зарегистрируйтесь на сайте с email из `ADMIN_EMAILS` (любой тип аккаунта), войдите и откройте `/admin`.

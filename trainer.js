@@ -241,7 +241,7 @@ function renderHome(){
       <span class="hm-pt"><b>${esc(shortTh(th))}</b><small>${esc(T.sec[secOf(th)])}</small></span><span class="hm-pc">${k}/${PLAN_TARGET}</span>${V?V.icon('chevron-right','hm-chev'):''}</button></li>`;}).join('');
   const lang=A.lang()==='ru'?'ru':'kz';
   const tile=(id,ico,t,sub)=>`<button type="button" class="hm-tile" data-tile="${id}">${V?V.icon(ico):''}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span></button>`;
-  root.innerHTML=`<div class="pz-page hm">
+  root.innerHTML=`<div class="pz-page pz-dash hm">
     <h1 class="hm-h1">${esc(V?V.greet(lang==='ru'?'ru':'kk'):'')} <em class="acc">${esc(D.cont)}</em>.</h1>
     ${indexErr?`<div class="msg pt-err">${esc(T.loadErr)} <button type="button" class="btn btn-sm" id="ptRetry">${esc(T.retry)}</button></div>`:''}
     ${hw?`<div class="pz-hw hm-hw">${hw}</div>`:''}

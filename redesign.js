@@ -734,7 +734,7 @@ function toggleSound(){SND.on=!SND.on;SND.started=true;if(!SND.ctx)unlock();save
 function toggleSndPanel(){spOpen?closeSndPanel():openSndPanel();}
 function openSndPanel(){const p=ensurePanel();p.innerHTML=sndPanelHTML();mountPanelExtras(p);p.setAttribute('aria-label',tr('snd.title'));p.hidden=false;spOpen=true;
   const b=['sndBtn','sndBtnM','sndBtnS'].map($).find(x=>x&&x.offsetParent!==null);
-  if(b){const r=b.getBoundingClientRect();p.style.top=Math.round(r.bottom+8)+'px';p.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';}
+  if(b){const r=b.getBoundingClientRect();p.style.top=Math.round(r.bottom+8)+'px';p.style.right=Math.max(8,Math.min(Math.round(innerWidth-r.right),innerWidth-p.offsetWidth-8))+'px';}   /* v2: справа от кнопки есть аватарка — панель не должна уходить за левый край */
   document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>b.setAttribute('aria-expanded','true'));}
 function closeSndPanel(){const p=$('sndp');if(p)p.hidden=true;spOpen=false;document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>b.setAttribute('aria-expanded','false'));}
 function syncSndBtns(){

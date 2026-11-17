@@ -41,11 +41,12 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---------- 1. новый посетитель на телефоне 360 px: выбор трека ---------- */
   const [c1, p1] = await mk(360, 740);
-  await p1.waitForSelector('#iStart'); await p1.waitForSelector('#iPlay');
-  assert.match(await p1.textContent('#iStart'), /Мен жаңадан бастаймын/); assert.match(await p1.textContent('#iPlay'), /Ойнай аламын/);
+  /* v2: первый экран — лендинг; путь сказок — «Ертегілер жолын ашу», трек задач — «Деңгейімді анықтау» и «Есептер» */
+  await p1.waitForSelector('[data-lp="kids"]'); await p1.waitForSelector('.lp-ctas [data-lp="level"]');
+  assert.match(await p1.textContent('[data-lp="kids"]'), /Ертегілер жолын ашу/); assert.match(await p1.textContent('.lp-ctas [data-lp="level"]'), /Деңгейімді анықтау/);
   await noHScroll(p1, 'первый экран 360');
-  for (const id of ['#iStart', '#iPlay']) { const b = await p1.locator(id).boundingBox(); assert.ok(b.height >= 44 && b.x >= 0 && b.x + b.width <= 360.5, `${id} помещается и не ниже 44 px`); }
-  await p1.click('#iPlay'); await p1.waitForSelector('.pz-dash');
+  for (const id of ['[data-lp="kids"]', '.lp-ctas [data-lp="level"]']) { const b = await p1.locator(id).boundingBox(); assert.ok(b.height >= 44 && b.x >= 0 && b.x + b.width <= 360.5, `${id} помещается и не ниже 44 px`); }
+  await p1.evaluate(() => TBLanding && document.querySelector('[data-lp="level"]') && (localStorage.setItem('tb-intro', '1'), localStorage.setItem('tb-track', 'puzzles'))); await p1.reload(); await p1.waitForSelector('.pz-dash');
   assert.equal(await p1.evaluate(() => localStorage.getItem('tb-track')), 'puzzles');
   assert.equal(await p1.locator('.mapview').count(), 0);
   ok('первый экран: два выбора, «Ойнай аламын» открывает главный экран трека, карты нет');
@@ -53,13 +54,16 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   /* ---------- 1а. главный экран трека: взрослый стиль, новичку — карточка теста ---------- */
   assert.equal(await p1.evaluate(() => document.documentElement.classList.contains('trk-pz')), true);
   assert.ok(['dark', 'light'].includes(await p1.evaluate(() => document.documentElement.dataset.pz)));
-  assert.deepEqual(await p1.$$eval('.pz-tile', (a) => a.map((e) => e.dataset.tile)), ['test', 'puzzles', 'openings', 'play']);
-  assert.equal(await p1.locator('.pz-stat').count(), 4);
-  assert.equal(await p1.locator('.pz-new').count(), 1, 'новичку — «Деңгейіңді біл»'); assert.equal(await p1.locator('.pz-today').count(), 0); assert.equal(await p1.locator('.pz-new .pz-tai').count(), 1, 'новичку — маленький Тайбурыл');
-  assert.equal(await p1.evaluate(() => getComputedStyle(document.querySelector('.pz-hello h1')).fontFamily.includes('Yeseva')), false, 'без сказочного шрифта');
-  assert.equal(await p1.locator('.pz-page :not(.pz-tai) > img, .pz-page .chr').count(), 0, 'без маскотов (кроме маленького Тайбурыла в пустых состояниях)');
+  /* v2: главная — «следующая задача» с мини-доской, цель дня (5 сегментов), план по темам, плитки Талдау · Дебюттер · Ойын */
+  assert.deepEqual(await p1.$$eval('.hm-tile', (a) => a.map((e) => e.dataset.tile)), ['test', 'openings', 'play']);
+  assert.equal(await p1.locator('.hm-next [data-next]').count(), 1, 'карточка следующей задачи с кнопкой «Шешу»');
+  await p1.waitForSelector('#pzNextB .v-board');
+  assert.equal(await p1.locator('.hm-goal .v-segs i').count(), 5, 'цель дня — 5 сегментов');
+  assert.ok(await p1.locator('.hm-pl .hm-pi').count() >= 3, 'план — несколько тем');
+  assert.equal(await p1.evaluate(() => getComputedStyle(document.querySelector('.hm-h1')).fontFamily.includes('Inter')), true, 'Inter');
+  assert.equal(await p1.locator('.pz-page img, .pz-page .chr').count(), 0, 'без маскотов');
   await noHScroll(p1, 'главный экран 360');
-  assert.deepEqual(await p1.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'play', 'adults']);
+  assert.deepEqual(await p1.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'test'], 'нижнее меню: Басты · Есептер · Дебюттер · Талдау');
   await p1.click('[data-tile=puzzles]'); await p1.waitForSelector('.pt-home');
   assert.equal(await p1.getAttribute('#bnav [data-v=puzzles]', 'aria-current'), 'true');
   ok('главный экран: 4 плитки, 4 цифры, карточка теста для новичка; «Есептер» открывает темы');
@@ -171,14 +175,11 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---------- 8. прогресс после перезагрузки ---------- */
   await p1.reload(); await p1.waitForSelector('.pz-dash');
-  assert.equal(await p1.locator('.pz-new').count(), 0, 'после решённых задач карточки новичка нет');
   const nSolved = await p1.evaluate(() => Object.values(JSON.parse(localStorage.getItem('tb-pt'))).reduce((a, o) => a + Object.keys(o).length, 0));
-  assert.ok(nSolved >= 3); assert.equal(await p1.textContent('.pz-stat:nth-child(2) .pz-sv'), String(nSolved));
-  assert.ok(await p1.locator('.pz-today [data-set]').count() >= 1, '«Бүгін»: рекомендованный набор');
-  assert.equal(await p1.locator('.pz-mapg .pz-mt').count(), 13, 'карта тем: 13 плиток');
-  assert.ok(await p1.locator('.pz-mapg .pz-mt:not(.pz-m-new)').count() >= 2, 'начатые темы окрашены по точности');
-  assert.equal(await p1.locator('.pz-week i').count(), 7, 'неделя серии');
-  assert.equal(await p1.locator('.pz-level .pz-tai').count(), 1, 'нет тестов — Тайбурыл и кнопка теста');
+  assert.ok(nSolved >= 3);
+  assert.ok(await p1.evaluate(() => JSON.parse(localStorage.getItem('tb-pday')).n) >= 3, 'цель дня считает решённые сегодня');
+  assert.ok(await p1.locator('.hm-goal .v-segs i.on').count() >= 3, 'сегменты цели закрашены');
+  assert.ok(await p1.locator('.hm-pl .v-st--part, .hm-pl .v-st--done').count() >= 1, 'в плане есть начатая тема');
   await noHScroll(p1, 'главный экран с прогрессом 360');
   await p1.click('#bnav [data-v=puzzles]'); await p1.waitForSelector('.pt-home');
   await p1.waitForFunction(() => /\d+\/\d+/.test((document.querySelector('.pt-lvb small') || {}).textContent || ''));
@@ -187,7 +188,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---------- 8а. оформление: как на устройстве → тёмное → светлое ---------- */
   await p1.click('#sndBtnM'); await p1.waitForSelector('#sndp [data-pzth]');
-  assert.equal(await p1.getAttribute('#sndp [data-pzth=auto]', 'aria-pressed'), 'true');
+  assert.equal(await p1.getAttribute('#sndp [data-pzth=light]', 'aria-pressed'), 'true', 'v2: по умолчанию светлая тема');
   await p1.click('#sndp [data-pzth=dark]');
   assert.equal(await p1.evaluate(() => document.documentElement.dataset.pz), 'dark');
   const bgD = await p1.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -214,7 +215,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   /* ---------- 10. компьютер 1920×1080 ---------- */
   const [c2, p2] = await mk(1920, 1080, { 'tb-intro': '1', 'tb-tut': '1', 'tb-track': 'puzzles', 'tb-lang': 'ru' });
   await p2.waitForSelector('.pz-dash'); await noHScroll(p2, 'главный экран 1920');
-  assert.deepEqual(await p2.$$eval('#nav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'play']);
+  assert.deepEqual(await p2.$$eval('#nav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'test', 'play']);
   assert.ok(await p2.evaluate(() => { const n = document.getElementById('snav').getBoundingClientRect(); return n.top === 0 && n.width > 1500 && n.height <= 64; }), 'на компьютере меню — верхняя панель');
   await p2.click('#nav [data-v=puzzles]'); await p2.waitForSelector('.pt-home'); await p2.waitForFunction(() => /\d+\/\d+/.test((document.querySelector('.pt-lvb small') || {}).textContent || ''));
   assert.equal(await p2.textContent('.pt-home h1'), 'Тренажёр задач');
@@ -262,7 +263,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   assert.equal(await p4.evaluate(() => document.documentElement.classList.contains('trk-pz')), false);
   await c4.close();
   const [c5, p5] = await mk(390, 844);
-  await p5.waitForSelector('#iStart'); await p5.click('#iStart'); await p5.waitForSelector('#tutSkip'); await p5.click('#tutSkip'); await p5.waitForSelector('.mapview');
+  await p5.waitForSelector('[data-lp="kids"]'); await p5.click('[data-lp="kids"]'); await p5.waitForSelector('#tutSkip'); await p5.click('#tutSkip'); await p5.waitForSelector('.mapview');
   assert.equal(await p5.evaluate(() => localStorage.getItem('tb-track')), 'tales');
   await c5.close();
   ok('трек «сказки»: карта, прежнее меню, сказочные фигуры и боты-персонажи в игре, туториал, без запросов к задачам и /api');

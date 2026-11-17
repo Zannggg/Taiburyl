@@ -154,7 +154,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   const ctxT = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const t = await ctxT.newPage();
   t.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
-  await t.goto(BASE + '/'); await t.click('#iStart'); await t.click('#tutSkip'); await t.waitForSelector('.mapview');
+  await t.goto(BASE + '/'); await t.click('[data-lp="kids"]'); await t.click('#tutSkip'); await t.waitForSelector('.mapview');
   await register(t, 'teacher', `teacher-${run}@example.com`);
   await t.waitForSelector('[data-form=addGroup]'); ok('регистрация учителя → кабинет групп');
   await t.fill('[data-form=addGroup] [name=gname]', '3Б');
@@ -174,7 +174,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   const ctxK = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
   const k = await ctxK.newPage();
   k.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
-  await k.goto(BASE + '/'); await k.click('#iStart'); await k.click('#tutSkip'); await k.waitForSelector('.mapview');
+  await k.goto(BASE + '/'); await k.click('[data-lp="kids"]'); await k.click('#tutSkip'); await k.waitForSelector('.mapview');
   /* дети входят через «Кодпен кіру» (space.js); старый «Топқа кіру» скрыт */
   await k.click('#sndBtnM'); await k.click('#sndp [data-space=join]');
   await k.fill('input[name=code]', 'ZZZZZZ'); await k.press('input[name=code]', 'Enter');

@@ -133,7 +133,7 @@ async function probe(p) {
     const phone = w < 760;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
-    await p.goto(BASE + '/'); await p.waitForSelector('#iStart'); await p.click('#iStart');
+    await p.goto(BASE + '/'); await p.waitForSelector('[data-lp="kids"]'); await p.click('[data-lp="kids"]');
     await p.waitForSelector('#tut'); await p.waitForTimeout(500);
     let c = await centroid(p);
     assert.ok(c && c.c >= c.w / 3 && c.c <= c.w * 2 / 3, `${name}px: после первого экрана карта не по центру ${JSON.stringify(c)}`);
