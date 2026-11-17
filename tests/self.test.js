@@ -18,7 +18,7 @@ test('регистрация «для себя»: роль self, «свой пр
   const me = (await a.get('/api/auth/me')).data.user;
   assert.equal(me.role, 'self'); assert.ok(me.self_child_id, 'есть «свой профиль»');
   assert.deepEqual((await a.get('/api/children')).data.children, [], '«свой профиль» не ребёнок');
-  assert.equal((await a.post('/api/children', { nickname: 'Бала', avatar: 'at' })).data.error.code, 'PARENT_ONLY', 'детей у роли «для себя» нет');
+  assert.equal((await a.post('/api/children', { nickname: 'Елік', avatar: 'at' })).data.error.code, 'PARENT_ONLY', 'детей у роли «для себя» нет');
   const sid = me.self_child_id;
   const put = await a.put('/api/progress', { child_id: sid, items: [{ aul_id: 'pz.fork-1', task_id: 'abc12', status: 'solved', stars: 3 }, { aul_id: 'op.italian', task_id: 'learned', status: 'solved', stars: 3 }] });
   assert.equal(put.status, 200, JSON.stringify(put.data));

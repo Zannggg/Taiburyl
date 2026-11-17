@@ -12,7 +12,8 @@ export const BASE = `http://127.0.0.1:${PORT}`;
 let proc;
 // Вход через Google в тестах: обмен кода идёт в заглушку на GOOGLE_MOCK_PORT (tests/google.test.js)
 export const GOOGLE_MOCK_PORT = 8797;
-const GOOGLE_BINDINGS = ['GOOGLE_CLIENT_ID=test-client', 'GOOGLE_CLIENT_SECRET=test-secret', `GOOGLE_TOKEN_URL=http://127.0.0.1:${GOOGLE_MOCK_PORT}/token`];
+export const ADMIN_EMAIL = 'admin@example.com';
+const GOOGLE_BINDINGS = [`ADMIN_EMAILS=${ADMIN_EMAIL}, second-admin@example.com`, 'GOOGLE_CLIENT_ID=test-client', 'GOOGLE_CLIENT_SECRET=test-secret', `GOOGLE_TOKEN_URL=http://127.0.0.1:${GOOGLE_MOCK_PORT}/token`];
 
 export async function startServer() {
   rmSync(STATE, { recursive: true, force: true });

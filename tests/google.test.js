@@ -98,7 +98,7 @@ test('Google: неверный state, чужой адресат, неподтв�
 test('привязка группы по ключу к аккаунту учителя; кабинет группы по сессии; удаление аккаунта оставляет группу по ключу', async () => {
   const sp = await client().post('/api/space', { type: 'group', name: 'Клуб', track: 'puzzles' });
   const key = sp.data.key;
-  await client().post('/api/space/children', { nickname: 'Алихан', avatar: 'at' }, { 'x-space-key': key });
+  await client().post('/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, { 'x-space-key': key });
   const t = client(); await register(t, 'teacher');
   const p = client(); await register(p, 'parent');
   assert.equal((await p.post('/api/space/link', { key })).data.error.code, 'TEACHER_ONLY');
@@ -120,7 +120,7 @@ test('привязка группы по ключу к аккаунту учит
   assert.equal(groups.length, 1); assert.equal(groups[0].by_key, 1); assert.equal(groups[0].track, 'puzzles');
   // кабинет по сессии: X-Space-Id вместо ключа
   const cab = await t.get('/api/space', { 'x-space-id': sp.data.space.id });
-  assert.equal(cab.status, 200); assert.equal(cab.data.children[0].nickname, 'Алихан'); assert.ok(Array.isArray(cab.data.homework));
+  assert.equal(cab.status, 200); assert.equal(cab.data.children[0].nickname, 'Тұлпар'); assert.ok(Array.isArray(cab.data.homework));
   assert.equal((await t2.get('/api/space', { 'x-space-id': sp.data.space.id })).status, 404, 'чужой учитель не видит');
   assert.equal((await client().get('/api/space', { 'x-space-id': sp.data.space.id })).status, 401, 'без входа');
   assert.equal((await t.put('/api/space', { track: 'tales' }, { 'x-space-id': sp.data.space.id })).data.space.track, 'tales');

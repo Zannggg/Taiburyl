@@ -3,15 +3,18 @@
 // Диалект: обычный SQL; специфика D1 ограничена API prepare/bind/batch (см. docs/MIGRATION.md).
 import { newId } from './crypto.js';
 
-export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments'];
+export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments', 'plans', 'subscriptions'];
 
 // Группы и семьи без активности столько секунд удаляются автоматически (60 дней).
 export const SPACE_TTL = 60 * 86400;
+// Повтор добавления ребёнка с тем же ником в течение стольких секунд считается тем же запросом (двойное нажатие, повтор сети).
+export const CHILD_DEDUP_SEC = 20;
 
 export const isUniqueViolation = (err) => /UNIQUE constraint failed|SQLITE_CONSTRAINT/i.test(String((err && err.message) || ''));
 
 // кэш проверки схемы 0007 (на изолят); true не перепроверяется, false — раз в минуту
 const SELF = { ok: null, at: 0 };
+const SUBS = { ok: null, at: 0 };   // то же для миграции 0008 (подписки)
 
 export function createDb(d1) {
   const q = (sql, ...args) => d1.prepare(sql).bind(...args);
@@ -48,6 +51,62 @@ export function createDb(d1) {
         + (SELECT COUNT(*) FROM pragma_table_info('children') WHERE name = 'is_self') AS n`);
       SELF.ok = r.n === 2; SELF.at = now;
       return SELF.ok;
+    },
+    // ---------- подписки (миграция 0008) ----------
+    async subsReady() {
+      const now = Date.now();
+      if (SUBS.ok === true || (SUBS.ok === false && now - SUBS.at < 60000)) return SUBS.ok;
+      const r = await one("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('plans', 'subscriptions')");
+      SUBS.ok = r.n === 2; SUBS.at = now;
+      return SUBS.ok;
+    },
+    insertSubscription: (x) => run(
+      `INSERT INTO subscriptions (id, account_id, plan, status, starts_at, ends_at, amount_kzt, note, created_by, created_at)
+       VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)`,
+      x.id, x.accountId, x.plan, x.startsAt, x.endsAt, x.amountKzt, x.note, x.createdBy, x.now),
+    getSubscription: (id) => one('SELECT * FROM subscriptions WHERE id = ?', id),
+    // действующая: не отменена, начало прошло, конец впереди; при нескольких — с самым поздним концом
+    activeSubscription: (userId, now) => one(
+      `SELECT * FROM subscriptions WHERE account_id = ? AND status = 'active' AND starts_at <= ? AND ends_at > ? ORDER BY ends_at DESC LIMIT 1`, userId, now, now),
+    lastSubscription: (userId) => one(`SELECT * FROM subscriptions WHERE account_id = ? AND status = 'active' ORDER BY ends_at DESC LIMIT 1`, userId),
+    cancelSubscription: (id) => run(`UPDATE subscriptions SET status = 'cancelled' WHERE id = ?`, id),
+    // поиск аккаунта по началу email (для админки), до 20 строк
+    searchUsersByEmail: (prefix) => all(
+      `SELECT id, email, role, created_at FROM users WHERE email LIKE ? ESCAPE '\\' ORDER BY email LIMIT 20`,
+      String(prefix).replace(/[\\%_]/g, (c) => '\\' + c) + '%'),
+    listSubscriptions: (from, to) => all(
+      `SELECT s.*, u.email FROM subscriptions s JOIN users u ON u.id = s.account_id
+       WHERE s.status = 'active' AND s.ends_at > ? AND s.starts_at <= ? ORDER BY s.ends_at ASC LIMIT 500`, from, to),
+    subsOfUser: (userId) => all('SELECT * FROM subscriptions WHERE account_id = ? ORDER BY created_at DESC LIMIT 50', userId),
+    founderUsed: async (price) => (await one(`SELECT COUNT(DISTINCT account_id) AS n FROM subscriptions WHERE plan = 'personal' AND amount_kzt = ?`, price)).n,
+    // ---------- статистика (/api/admin/stats) ----------
+    async statsRaw(t) {
+      const self = await this.selfReady(), subs = await this.subsReady();
+      const kind = self ? `CASE WHEN self_learner = 1 THEN 'self' ELSE role END` : 'role';
+      const regs = await all(`SELECT ${kind} AS kind, created_at FROM users WHERE created_at >= ?`, t.d30);
+      const active = async (from) => (await one(
+        `SELECT COUNT(*) AS n FROM (SELECT child_id FROM puzzle_attempts WHERE solved = 1 AND updated_at >= ?
+          UNION SELECT child_id FROM progress WHERE status = 'solved' AND aul_id LIKE 'pz.%' AND updated_at >= ?)`, from, from)).n;
+      const cnt = async (sql, ...a) => (await one(sql, ...a)).n;
+      const solved = async (from) => cnt(`SELECT COUNT(*) AS n FROM progress WHERE status = 'solved' AND aul_id LIKE 'pz.%' AND updated_at >= ?`, from);
+      const out = {
+        regs,
+        active: { today: await active(t.today), d7: await active(t.d7) },
+        solved: { today: await solved(t.today), d7: await solved(t.d7), d30: await solved(t.d30) },
+        tests: { today: await cnt('SELECT COUNT(*) AS n FROM assessments WHERE created_at >= ?', t.today), d7: await cnt('SELECT COUNT(*) AS n FROM assessments WHERE created_at >= ?', t.d7),
+          d30: await cnt('SELECT COUNT(*) AS n FROM assessments WHERE created_at >= ?', t.d30) },
+        groups: { active7: await cnt(`SELECT COUNT(*) AS n FROM groups WHERE COALESCE(type, 'group') = 'group' AND last_active_at >= ?`, t.d7),
+          total: await cnt(`SELECT COUNT(*) AS n FROM groups WHERE COALESCE(type, 'group') = 'group'`) },
+        homework: { d7: await cnt('SELECT COUNT(*) AS n FROM homework WHERE created_at >= ?', t.d7), d30: await cnt('SELECT COUNT(*) AS n FROM homework WHERE created_at >= ?', t.d30),
+          total: await cnt('SELECT COUNT(*) AS n FROM homework') },
+        subs: null,
+      };
+      if (subs) out.subs = {
+        active: await cnt(`SELECT COUNT(DISTINCT account_id) AS n FROM subscriptions WHERE status = 'active' AND starts_at <= ? AND ends_at > ?`, t.now, t.now),
+        expiring7: await cnt(`SELECT COUNT(DISTINCT account_id) AS n FROM subscriptions WHERE status = 'active' AND ends_at > ? AND ends_at <= ?`, t.now, t.now + 7 * 86400),
+        month_kzt: (await one(`SELECT COALESCE(SUM(amount_kzt), 0) AS n FROM subscriptions WHERE status = 'active' AND created_at >= ?`, t.month)).n,
+      };
+      return out;
     },
     getSelfChildId: async (userId) => ((await one('SELECT id FROM children WHERE owner_id = ? AND is_self = 1', userId)) || {}).id || null,
     async ensureSelfChild(userId, now) {
@@ -142,11 +201,16 @@ export function createDb(d1) {
       const self = await this.selfReady();
       return (await one(`SELECT COUNT(*) AS n FROM children WHERE owner_id = ?${self ? ' AND is_self = 0' : ''}`, ownerId)).n;
     },
+    // Идемпотентно: повтор того же запроса (тот же ник у того же владельца за последние CHILD_DEDUP_SEC) не создаёт
+    // второго ребёнка, а возвращает первого. Проверка и вставка — один оператор, гонки между запросами нет.
     async createChild(ownerId, nickname, avatar, groupId, now) {
       const id = newId();
-      await run('INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        id, ownerId, nickname, avatar, groupId, now);
-      return id;
+      const changed = await run(
+        `INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at)
+         SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM children WHERE owner_id = ? AND nickname = ? AND created_at >= ?)`,
+        id, ownerId, nickname, avatar, groupId, now, ownerId, nickname, now - CHILD_DEDUP_SEC);
+      if (changed) return id;
+      return (await one('SELECT id FROM children WHERE owner_id = ? AND nickname = ? ORDER BY created_at DESC LIMIT 1', ownerId, nickname)).id;
     },
     // Ребёнок + владелец группы (для проверки прав преподавателя)
     getChild: (id) => one(
@@ -230,9 +294,12 @@ export function createDb(d1) {
     countSpaceChildren: async (groupId) => (await one('SELECT COUNT(*) AS n FROM children WHERE group_id = ?', groupId)).n,
     async createSpaceChild(groupId, nickname, avatar, now) {
       const id = newId();
-      await run('INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at) VALUES (?, NULL, ?, ?, ?, ?)',
-        id, nickname, avatar, groupId, now);
-      return id;
+      const changed = await run(
+        `INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at)
+         SELECT ?, NULL, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM children WHERE group_id = ? AND nickname = ? AND created_at >= ?)`,
+        id, nickname, avatar, groupId, now, groupId, nickname, now - CHILD_DEDUP_SEC);
+      if (changed) return id;
+      return (await one('SELECT id FROM children WHERE group_id = ? AND nickname = ? ORDER BY created_at DESC LIMIT 1', groupId, nickname)).id;
     },
     // Дети группы/семьи с краткой сводкой: сколько аулов пройдено, звёзды из режима класса, последний вход и где занимался.
     listSpaceChildren: (groupId) => all(

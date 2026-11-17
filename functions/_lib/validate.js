@@ -42,6 +42,19 @@ export function oneOf(v, list, code, field) {
   return v;
 }
 
+// Ник ребёнка — только из этого списка (тот же список в nicks.js на сайте; проверяет tests/nicks.test.js).
+// Если ник уже есть в семье или группе, к нему добавляется номер 2–99: «Барыс 2».
+export const NICKS = ['Тұлпар', 'Қыран', 'Сұңқар', 'Бүркіт', 'Барыс', 'Арлан', 'Бөрі', 'Түлкі', 'Құлан', 'Арқар', 'Елік', 'Аққу', 'Тарлан', 'Жұлдыз', 'Шолпан', 'Темірқазық', 'Алтай', 'Ертіс', 'Самал', 'Боран'];
+const NICK_RE = /^(.+?)(?: ([2-9]|[1-9][0-9]))?$/;
+// Новый или изменённый ник. current — нынешний ник ребёнка: прежние ники (до v2) остаются, пока их не меняют.
+export function childNickname(v, current) {
+  const n = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
+  if (current !== undefined && n === current) return n;
+  const m = NICK_RE.exec(n);
+  if (!m || !NICKS.includes(m[1])) throw new ApiError(400, 'INVALID_NICKNAME', { field: 'nickname' });
+  return n;
+}
+
 export function nickname(v) {
   const n = typeof v === 'string' ? v.trim() : '';
   if (n.length < 1 || n.length > 20) throw new ApiError(400, 'INVALID_NICKNAME', { field: 'nickname' });

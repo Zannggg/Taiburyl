@@ -13,7 +13,7 @@ export const onRequest = route({
   async PUT(ctx) {
     const child = await load(ctx);
     const body = await readJson(ctx.request);
-    const nickname = body.nickname === undefined ? child.nickname : v.nickname(body.nickname);
+    const nickname = body.nickname === undefined ? child.nickname : v.childNickname(body.nickname, child.nickname);
     const avatar = body.avatar === undefined ? child.avatar : v.oneOf(body.avatar, v.AVATARS, 'INVALID_AVATAR', 'avatar');
     await ctx.db.renameSpaceChild(child.id, nickname, avatar);
     return json({ child: publicSpaceChild({ ...child, nickname, avatar }) });
