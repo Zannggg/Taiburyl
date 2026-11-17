@@ -15,7 +15,7 @@ const CHARS = /Алдар Көсе|Ер Төстік|Қобыланды|Құрт
   const api = async (method, p, body, headers) => { const r = await fetch(BASE + p, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': rnd(), ...(headers || {}) }, body: body ? JSON.stringify(body) : undefined }); return r.json(); };
   const sp = await api('POST', '/api/space', { type: 'group', name: 'Контраст', track: 'puzzles' });
   const K = { 'x-space-key': sp.key };
-  await api('POST', '/api/space/children', { nickname: 'Алихан', avatar: 'at' }, K);
+  await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, K);
   const ids = (await (await fetch(BASE + '/puzzles/fork-1.json')).json()).puzzles.slice(0, 5).map((x) => x[0]);
   await api('POST', '/api/space/homework', { theme: 'fork', level: 1, puzzle_ids: ids, due_at: Math.floor(Date.now() / 1000) + 86400 }, K);
   const now = Math.floor(Date.now() / 1000);
@@ -36,7 +36,7 @@ const CHARS = /Алдар Көсе|Ер Төстік|Қобыланды|Құрт
   for (const [w, h] of [[1920, 1080], [360, 780]]) for (const th of ['dark', 'light']) {
     const ph = w < 760, tag = `${w} ${th}`, nav = (v) => (ph ? `#bnav [data-v=${v}]` : `#nav [data-v=${v}]`);
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: ph, hasTouch: ph, colorScheme: th, bypassCSP: true, extraHTTPHeaders: { 'cf-connecting-ip': rnd() } });
-    await ctx.addInitScript(([pt, ts]) => { if (sessionStorage.getItem('s0')) return; sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-track', 'puzzles'); localStorage.setItem('tb-pt', pt); localStorage.setItem('tb-ts', ts); localStorage.setItem('tb-rvdepth', '10'); }, [pt, ts]);
+    await ctx.addInitScript(([pt, ts, th]) => { if (sessionStorage.getItem('s0')) return; sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-pzth', th); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-track', 'puzzles'); localStorage.setItem('tb-pt', pt); localStorage.setItem('tb-ts', ts); localStorage.setItem('tb-rvdepth', '10'); }, [pt, ts, th]);   /* v2: тема по умолчанию светлая — тёмную включаем явно */
     const p = await ctx.newPage();
     await p.goto(BASE + '/'); await p.waitForSelector('.pz-dash'); await check(p, `${tag} главная`);
     await p.click(ph ? '#sndBtnM' : '#sndBtnS'); await p.waitForSelector('#sndp [data-pzth]'); await check(p, `${tag} Баптаулар`); await p.keyboard.press('Escape'); await p.mouse.click(5, h - 200);
@@ -46,7 +46,7 @@ const CHARS = /Алдар Көсе|Ер Төстік|Қобыланды|Құрт
     await p.click(nav('openings')); await p.waitForSelector('.pz-op'); await check(p, `${tag} дебюты`);
     await p.click('.pz-op[data-op=italian]'); await p.waitForSelector('.op-tabs'); await check(p, `${tag} дебют`);
     await p.click(nav('trainer')); await p.click('[data-tile=test]'); await p.click('.ts-hist [data-rep="0"]'); await p.waitForSelector('.ts-rep'); await check(p, `${tag} отчёт теста`);
-    await p.click(nav('play')); await p.waitForSelector('[data-pm=bot]'); await p.click('[data-pm=bot]'); await p.waitForSelector('.botcard');
+    if (w < 760) { await p.click(nav('trainer')); await p.click('.hm-tile[data-tile=play]'); } else await p.click(nav('play'));   /* v2: на телефоне «Ойын» — плитка на главной */ await p.waitForSelector('[data-pm=bot]'); await p.click('[data-pm=bot]'); await p.waitForSelector('.botcard');
     assert.deepEqual(await p.$$eval('.botcard b', (a) => a.map((e) => e.textContent)), ['Бот · 1-деңгей', 'Бот · 2-деңгей', 'Бот · 3-деңгей', 'Бот · 4-деңгей', 'Бот · 5-деңгей']);
     assert.equal(await p.locator('.botcard svg').count(), 0, 'боты без картинок персонажей');
     await check(p, `${tag} выбор бота`);
@@ -63,7 +63,7 @@ const CHARS = /Алдар Көсе|Ер Төстік|Қобыланды|Құрт
     await c2.addInitScript(() => { if (sessionStorage.getItem('s0')) return; sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-track', 'puzzles'); });
     const d = await c2.newPage(); await d.goto(BASE + '/'); await d.waitForSelector('.pz-dash');
     await d.click(ph ? '#sndBtnM' : '#sndBtnS'); await d.click('#sndp [data-space=join]'); await d.fill('input[name=code]', sp.space.join_code); await d.press('input[name=code]', 'Enter');
-    await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Алихан"))'); await d.waitForSelector('.pt-hw'); await check(d, `${tag} задание ребёнка`);
+    await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Тұлпар"))'); await d.waitForSelector('.pt-hw'); await check(d, `${tag} задание ребёнка`);
     await c2.close();
     const c3 = await browser.newContext({ viewport: { width: w, height: h }, isMobile: ph, hasTouch: ph, colorScheme: th, bypassCSP: true, extraHTTPHeaders: { 'cf-connecting-ip': rnd() } });
     await c3.addInitScript(() => { if (sessionStorage.getItem('s0')) return; sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-track', 'puzzles'); });

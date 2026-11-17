@@ -17,8 +17,8 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   };
   const made = await api('POST', '/api/space', { type: 'group', name: 'Шахмат клубы' });
   const key = { 'x-space-key': made.key };
-  const kid = (await api('POST', '/api/space/children', { nickname: 'Алихан', avatar: 'at' }, key)).child;
-  await api('POST', '/api/space/children', { nickname: 'Дана', avatar: 'tura' }, key);
+  const kid = (await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, key)).child;
+  await api('POST', '/api/space/children', { nickname: 'Аққу', avatar: 'tura' }, key);
 
   const browser = await chromium.launch();
   const errors = [];
@@ -40,7 +40,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   /* ---- устройство 1: на нём уже есть гостевой прогресс тренажёра ---- */
   const guest = JSON.stringify({ 'pin-1': { zzzzz: 3 } });
   const [c1, d1] = await device({ 'tb-pt': guest });
-  await d1.click('.ax-tile:has(b:text-is("Алихан"))');
+  await d1.click('.ax-tile:has(b:text-is("Тұлпар"))');
   const ov = await Promise.race([d1.waitForSelector('.ov.sp-ov', { timeout: 4000 }).then(() => true, () => false), d1.waitForSelector('.pz-dash', { timeout: 4000 }).then(() => false, () => false)]);
   if (ov) await d1.click('.sp-ov [data-x=no]');
   await d1.waitForSelector('.pz-dash'); await d1.click('#bnav [data-v=puzzles]'); await d1.waitForSelector('.pt-home');
@@ -65,12 +65,12 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
 
   /* ---- устройство 2: тот же ребёнок видит свой прогресс, другой ребёнок — нет ---- */
   const [c2, d2] = await device();
-  await d2.click('.ax-tile:has(b:text-is("Алихан"))'); await d2.waitForSelector('.pz-dash'); await d2.click('#bnav [data-v=puzzles]'); await d2.waitForSelector('.pt-home');
+  await d2.click('.ax-tile:has(b:text-is("Тұлпар"))'); await d2.waitForSelector('.pz-dash'); await d2.click('#bnav [data-v=puzzles]'); await d2.waitForSelector('.pt-home');
   await d2.waitForFunction(() => /^1\/\d+/.test((document.querySelector('.pt-lvb[data-set="mateIn1-1"] small') || {}).textContent || ''), null, { timeout: 15000 });
   await d2.click('.pt-lvb[data-set="mateIn1-1"]'); await phase(d2, 'play');
   assert.notEqual((await dbg(d2)).id, z.id, 'открывается следующая нерешённая задача');
   ok('второе устройство: прогресс ребёнка подтянулся с сервера, открыта следующая задача');
-  await d2.click('#whoChip'); await d2.waitForSelector('.ax-tile'); await d2.click('.ax-tile:has(b:text-is("Дана"))'); await d2.waitForSelector('.pz-dash'); await d2.click('#bnav [data-v=puzzles]'); await d2.waitForSelector('.pt-home');
+  await d2.click('#whoChip'); await d2.waitForSelector('.ax-tile'); await d2.click('.ax-tile:has(b:text-is("Аққу"))'); await d2.waitForSelector('.pz-dash'); await d2.click('#bnav [data-v=puzzles]'); await d2.waitForSelector('.pt-home');
   await d2.waitForFunction(() => /^0\/\d+/.test((document.querySelector('.pt-lvb[data-set="mateIn1-1"] small') || {}).textContent || ''));
   ok('у другого ребёнка группы свой прогресс (0)');
   await c2.close();

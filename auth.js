@@ -709,7 +709,7 @@ function renderRegister(root){
   if(!f.step||!f.role)f.step=1;
   if(f.step===1){
     const card=(v,t,d,ico)=>`<button type="button" class="ax-who" data-act="regRole" data-v="${v}"><span class="ax-whoi">${window.TBI?TBI(ico):''}</span><span class="ax-whot"><b>${esc(t)}</b><small>${esc(d)}</small></span>${window.TBI?TBI('chevron-right','ax-whoc'):''}</button>`;
-    root.innerHTML=`<div class="sheet ax ax-v2">${topBar()}${stepBar(1)}<h1>${esc(T.regWho)}</h1><p class="lead">${esc(T.regWhoLead)}</p>
+    root.innerHTML=`<div class="sheet ax ax-v2">${topBar()}${stepBar(1)}<h1>${esc(T.regWho)}</h1><p class="lead">${esc(T.regWhoLead)}</p>${msgHTML('form')}
       <div class="ax-whos">${card('self',T.whoSelf,T.whoSelfD,'user')}${card('parent',T.whoParent,T.whoParentD,'users')}${card('teacher',T.whoTeacher,T.whoTeacherD,'graduation-cap')}</div>
       <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn btn-sm" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
     return;
@@ -1244,7 +1244,7 @@ const ACTS={
       if(!f.adult||!f.consent){S.scope='form';setMsg(tx().chkNeed,true,'form');rerender();return;}
       q.set('role',f.role||'parent');q.set('lang',f.lang||'kk');q.set('consent',CONSENT_VERSION);q.set('adult','1');
     }else q.set('lang',app.lang()==='ru'?'ru':'kk');
-    if(reg){try{sessionStorage.setItem('tb-reg-google','1');}catch(e){}}
+    if(reg){try{sessionStorage.setItem('tb-reg-role',f.role||'parent');}catch(e){}}
     location.href='/api/auth/google/start?'+q.toString();
   },
   async copyCode(btn){const ok=await copyText(btn.dataset.code);if(ok){const o=btn.textContent;btn.textContent=tx().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}else{const c=$('.ax-joincode');if(c){const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);}}},
@@ -1316,7 +1316,7 @@ function init(bridge){
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
     S.form={};
     if(h==='#adult'){LOCAL.set('tb-acct','1');S.screen='cab';}
-    else if(h==='#google-consent'){S.screen='register';setMsg(tx().chkNeed,true,'form');}
+    else if(h==='#google-consent'){let r=null;try{r=sessionStorage.getItem('tb-reg-role');sessionStorage.removeItem('tb-reg-role');}catch(e){}S.screen='register';if(r)S.form={role:r,step:2};setMsg(tx().chkNeed,true,'form');}
     else{S.screen='login';setMsg(tx().accGoogleFail,true,'form');}
     setTimeout(()=>app.go('adult'),0);
   }

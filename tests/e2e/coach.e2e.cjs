@@ -15,10 +15,10 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   };
   const sp = (await api('POST', '/api/space', { type: 'group', name: 'Шахмат клубы', track: 'puzzles' })).data;
   const K = { 'x-space-key': sp.key };
-  const a = (await api('POST', '/api/space/children', { nickname: 'Алихан', avatar: 'at' }, K)).data.child;
-  const b = (await api('POST', '/api/space/children', { nickname: 'Дана', avatar: 'tura' }, K)).data.child;
-  await api('POST', '/api/space/children', { nickname: 'Ерлан', avatar: 'at' }, K);
-  await api('POST', '/api/space/children', { nickname: 'Әли', avatar: 'tura' }, K);
+  const a = (await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, K)).data.child;
+  const b = (await api('POST', '/api/space/children', { nickname: 'Аққу', avatar: 'tura' }, K)).data.child;
+  await api('POST', '/api/space/children', { nickname: 'Қыран', avatar: 'at' }, K);
+  await api('POST', '/api/space/children', { nickname: 'Ертіс', avatar: 'tura' }, K);
   const tok = { authorization: 'Bearer ' + (await api('POST', '/api/group/join', { code: sp.space.join_code })).data.token };
   await api('POST', '/api/group/assessment', { child_id: a.id, rating: 1100, solved: 6, total: 12, themes: { fork: 0, pin: 0, skewer: 1, mateIn1: 1 } }, tok);
   await api('POST', '/api/group/assessment', { child_id: a.id, rating: 1240, solved: 7, total: 12, themes: { fork: 0, pin: 0, skewer: 0, mateIn1: 1 } }, tok);
@@ -49,7 +49,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     const d = await ctx.newPage(); d.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
     await d.goto(BASE + '/'); await d.waitForSelector('.mapview');
     await d.click('#sndBtnM'); await d.click('#sndp [data-space=join]'); await d.fill('input[name=code]', sp.space.join_code); await d.press('input[name=code]', 'Enter');
-    await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Ерлан"))'); await d.waitForSelector('.pz-dash');
+    await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Қыран"))'); await d.waitForSelector('.pz-dash');
     await d.evaluate(() => window.TBTrainer.extra().onAssessment({ rating: 870, solved: 4, total: 12, themes: { mateIn2: 0, hangingPiece: 0, mateIn1: 1 } }));
     let got = null;
     for (let i = 0; i < 30 && !got; i++) { got = (await api('GET', '/api/space', null, K)).data.assessments.find((x) => x.rating === 870); if (!got) await d.waitForTimeout(200); }
@@ -62,7 +62,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   const [c1, t] = await mk(1920, 1080);
   assert.equal(await t.evaluate(() => document.documentElement.classList.contains('trk-pz')), true, 'кабинет группы «играющих» во взрослом стиле');
   assert.equal(await t.evaluate(() => localStorage.getItem('tb-track')), null, 'трек устройства не меняется');
-  const ka = await kid(t, 'Алихан'), kb = await kid(t, 'Дана'), ke = await kid(t, 'Ерлан'), kn = await kid(t, 'Әли');
+  const ka = await kid(t, 'Тұлпар'), kb = await kid(t, 'Аққу'), ke = await kid(t, 'Қыран'), kn = await kid(t, 'Ертіс');
   assert.equal(kn.lv, 'Деңгей: Тест өтпеген'); assert.equal(kn.weak, '');
   assert.equal(ka.lv, 'Деңгей: ≈1240 (+140)'); assert.equal(ka.weak, 'Әлсіз: Байлау, Айыр (қос шабуыл)'); assert.equal(ka.hist, true);
   assert.equal(kb.lv, 'Деңгей: ≈980'); assert.match(kb.weak, /^Әлсіз: (Айыр \(қос шабуыл\)|Соңғы қатардағы мат), (Айыр \(қос шабуыл\)|Соңғы қатардағы мат)$/);
@@ -81,7 +81,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   /* ---- 2. телефон 360 ---- */
   const [c2, t2] = await mk(360, 740);
   await noHScroll(t2, 'кабинет 360');
-  assert.equal((await kid(t2, 'Алихан')).lv, 'Деңгей: ≈1240 (+140)');
+  assert.equal((await kid(t2, 'Тұлпар')).lv, 'Деңгей: ≈1240 (+140)');
   ok('360 px: кабинет без горизонтальной прокрутки, уровни детей видны');
   await t2.click('[data-act=back]'); await t2.waitForSelector('.mapview');
   assert.equal(await t2.evaluate(() => document.documentElement.classList.contains('trk-pz')), false, 'после выхода из кабинета — снова сказки');

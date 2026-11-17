@@ -310,3 +310,5 @@ body.pg{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font
 .ax-subbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:var(--r-card);background:var(--gold-bg);border:1px solid var(--line);color:var(--ink);font:500 .95rem/1.45 var(--font)}
 .ax-subbar .ic{color:var(--gold-t)}
 .ax-subbar span{flex:1;min-width:200px}
+/* основные кнопки: текст всегда из токена --btn-t (в тёмной теме кнопка светлая, текст тёмный). pz.css задавал #fff */
+html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .pz-hw .btn-red,html.trk-pz .pz-btn,.btn-red,.btn-gold{color:var(--btn-t)}

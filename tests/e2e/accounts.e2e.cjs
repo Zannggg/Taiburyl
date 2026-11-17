@@ -60,18 +60,18 @@ const mock = http.createServer((req, res) => {
     return { status: r.status, data: await r.json() };
   };
   const sp = (await api('POST', '/api/space', { type: 'group', name: 'Шахмат клубы', track: 'puzzles' })).data;
-  await api('POST', '/api/space/children', { nickname: 'Алихан', avatar: 'at' }, { 'x-space-key': sp.key });
+  await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, { 'x-space-key': sp.key });
   const ids = (await (await fetch(BASE + '/puzzles/fork-1.json')).json()).puzzles.slice(0, 5).map((x) => x[0]);
   await api('POST', '/api/space/homework', { theme: 'fork', level: 1, puzzle_ids: ids, due_at: Math.floor(Date.now() / 1000) + 86400 }, { 'x-space-key': sp.key });
 
   /* ---- 1. учитель (1920×1080): регистрация по email, привязка группы по ключу, кабинет группы по сессии ---- */
   const [tctx, t] = await mk(1920, 1080);
   await unlock(t, false); await t.waitForSelector('[data-form=login]');
-  await t.click('[data-act=toReg]');
+  await t.click('[data-act=toReg]'); await t.click('[data-act=regRole][data-v=teacher]');
   const email = `t${Date.now()}@example.com`;
   await t.fill('[name=email]', email); await t.fill('[name=password]', 'correct-horse-9');
-  await t.click('[data-name=role][data-v=teacher]'); await t.check('[name=adult]'); await t.check('[name=consent]');
-  await t.click('[data-form=register] button[type=submit]'); await t.waitForSelector('.ax-mygroups');
+  await t.check('[name=adult]'); await t.check('[name=consent]');
+  await t.click('[data-form=register] button[type=submit]'); await t.click('[data-act=regNext]'); await t.waitForSelector('.ax-mygroups');
   assert.equal(await t.textContent('.ax-mygroups h2'), 'Менің топтарым');
   ok('учитель зарегистрировался по email: кабинет с «Менің топтарым»');
   await t.click('[data-act=toLink]'); await t.waitForSelector('[data-form=linkKey]');
@@ -85,7 +85,7 @@ const mock = http.createServer((req, res) => {
   await t.click(`.ax-kid[data-gid="${sp.space.id}"] [data-act=openKeyGroup]`); await t.waitForSelector('.sp-hwbox');
   assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), null, 'ключ на устройство не записан');
   assert.match(await t.textContent('.sp-hw .sp-hwh b'), /Айыр \(қос шабуыл\), 1-деңгей/);
-  assert.equal(await t.locator('.sp-hw .sp-hwns').count(), 1, 'Алихан ещё не начинал');
+  assert.equal(await t.locator('.sp-hw .sp-hwns').count(), 1, 'Тұлпар ещё не начинал');
   await noHScroll(t, 'кабинет группы 1920');
   await t.click('.sp-top [data-act=back]'); await t.waitForSelector('.ax-mygroups');
   ok('кабинет привязанной группы открыт по сессии (без ключа): задания и дети; «Артқа» — в аккаунт');
@@ -110,14 +110,15 @@ const mock = http.createServer((req, res) => {
   nextUser = { iss: 'https://accounts.google.com', aud: 'test-client', exp: Math.floor(Date.now() / 1000) + 600, email_verified: true, sub: 'g-' + Date.now(), email: gmail, name: 'Айгерім' };
   await unlock(p3, true); await p3.waitForSelector('[data-act=google]');
   await p3.click('[data-act=google]');   // с экрана входа: галочек нет
-  await p3.waitForSelector('[data-form=register] .ax-err');
+  await p3.waitForSelector('.ax-v2 .ax-err');   /* v2: роль не выбрана — шаг 1 «Кім үшін?» с просьбой */
   assert.match(await p3.textContent('.ax-err'), /екі белгіні/);
   assert.equal(await p3.evaluate(() => location.hash), '', 'хеш убран из адреса');
   ok('Google, новый пользователь без галочек: возврат на регистрацию с просьбой отметить обе');
+  await p3.click('[data-act=regRole][data-v=teacher]');
   await p3.click('[data-act=google]'); await p3.waitForSelector('[data-form=register] .ax-err');
   ok('на регистрации Google без галочек не открывается');
-  await p3.click('[data-name=role][data-v=teacher]'); await p3.check('[name=adult]'); await p3.check('[name=consent]');
-  await p3.click('[data-act=google]'); await p3.waitForSelector('.ax-mygroups');
+  await p3.check('[name=adult]'); await p3.check('[name=consent]');
+  await p3.click('[data-act=google]'); await p3.waitForSelector('.ax-mygroups, [data-act=regNext]'); if (await p3.locator('[data-act=regNext]').count()) await p3.click('[data-act=regNext]'); await p3.waitForSelector('.ax-mygroups');
   assert.match(await p3.textContent('.ax'), new RegExp(gmail.replace(/[.]/g, '\\.')));
   assert.equal(await p3.locator('[data-act=toPass]').count(), 0, 'без пароля нет «Құпия сөзді ауыстыру»');
   ok('Google, с галочками: аккаунт учителя создан, кабинет открыт');
@@ -143,7 +144,7 @@ const mock = http.createServer((req, res) => {
   assert.equal((await p4.textContent('[data-act=linkAcc]')).trim(), 'Аккаунтпен кіріп, байланыстыру');
   assert.match(await p4.textContent('.sp-linkbox'), /отбасы кабинетіне аккаунт арқылы кіресіз/);
   await p4.click('[data-act=linkAcc]'); await p4.waitForSelector('[data-form=login]');
-  await p4.click('[data-act=toReg]');
+  await p4.click('[data-act=toReg]'); await p4.click('[data-act=regRole][data-v=parent]');
   await p4.fill('[name=email]', `f${Date.now()}@example.com`); await p4.fill('[name=password]', 'correct-horse-9');
   await p4.check('[name=adult]'); await p4.check('[name=consent]'); await p4.click('[data-form=register] button[type=submit]');
   await p4.waitForSelector('.sp-accnote, .sp-kid, .sp-name', { timeout: 20000 });

@@ -68,11 +68,11 @@ const mock = http.createServer((req, res) => {
   };
   const [actx, a] = await mk(1920, 1080, seed);
   await openAdult(a, false); await a.waitForSelector('[data-form=login]');
-  await a.click('[data-act=toReg]'); await a.waitForSelector('[data-form=register]');
-  const roles = await a.$$eval('[data-name=role]', (b) => b.map((x) => x.textContent.trim()));
-  assert.deepEqual(roles, ['Ата-ана', 'Мұғалім', 'Өзім үшін']);
-  await a.click('[data-name=role][data-v=self]');
-  assert.match(await a.textContent('.ax-rolehint'), /Шахматты өзім үйренемін/);
+  await a.click('[data-act=toReg]'); await a.waitForSelector('[data-act=regRole]');
+  const roles = await a.$$eval('[data-act=regRole] b', (b) => b.map((x) => x.textContent.trim()));
+  assert.deepEqual(roles, ['Өзім үшін', 'Балам үшін', 'Мен мұғаліммін']);   /* v2: шаг 1 «Кім үшін?» — три карточки */
+  await a.click('[data-act=regRole][data-v=self]'); await a.waitForSelector('[data-form=register]');
+  assert.match(await a.textContent('[data-form=register]'), /Маған 16 жас толды/);
   const email = `s${Date.now()}@example.com`;
   await a.fill('[name=email]', email); await a.fill('[name=password]', PASS);
   await a.check('[name=adult]'); await a.check('[name=consent]');
@@ -80,15 +80,17 @@ const mock = http.createServer((req, res) => {
   await a.waitForSelector('.ax-selftr');
   assert.match(await a.textContent('.ax-selftr'), /Прогресті аккаунтқа көшіру керек пе\?.*орындалғаны: 3/s);
   ok('регистрация «Өзім үшін»: три роли, подсказка; сразу «Прогресті аккаунтқа көшіру керек пе?» (2 задачи + 1 тест)');
-  assert.equal(await a.locator('.pz-dash').count(), 1, 'после регистрации — главная трека «Ойнай аламын»');
+  assert.equal(await a.locator('[data-act=regNext]').count(), 1, 'v2: после регистрации — «Аккаунт ашылды»');
   await a.click('#axTrYes');
   await a.waitForSelector('.ax-selftr', { state: 'detached' });
+  await a.click('[data-act=regNext]'); await a.click('[data-act=goal][data-v=better]'); await a.click('[data-act=onbLater]');   /* онбординг: цель → тест «Кейін» */
+  await a.waitForSelector('.pz-dash');
   await a.waitForFunction(() => /1150/.test((document.querySelector('.pz-dash') || {}).textContent || ''));
   await openAdult(a, false);
   await a.waitForFunction(() => /≈1150/.test((document.querySelector('.ax-melvl') || {}).textContent || ''));
   const me = await a.textContent('.ax-me');
-  assert.match(me, /Менің прогресім/); assert.match(me, /Сәлем!/); assert.doesNotMatch(me, /Мен\b/);
-  assert.match(me, /Деңгей.*≈1150/s); assert.match(await a.textContent('.ax-mesolved'), /^2/);
+  assert.match(me, /Профиль/);   /* v2: «Менің прогресім» → «Профиль» */ assert.match(me, /Сәлем!/); assert.doesNotMatch(me, /Мен\b/);
+  assert.match(me, /Деңгей.*≈1150/s); assert.match(await a.textContent('.ax-st:nth-child(2) b'), /^2$/);   /* v2: «Шешілді» — в ряду показателей профиля */
   assert.match(me, /Әлсіз тақырыптар/); assert.equal(await a.locator('[data-act=meTheme][data-th=pin]').count(), 1, 'слабая тема из теста — «Байлау»');
   assert.equal(await a.locator('.ax-mehist li').count(), 1);
   assert.equal(await a.evaluate(() => localStorage.getItem('tb-track')), 'puzzles', 'после регистрации — трек «Ойнай аламын»');
@@ -114,7 +116,7 @@ const mock = http.createServer((req, res) => {
   await openAdult(b, true);
   await b.waitForFunction(() => /≈1150/.test((document.querySelector('.ax-melvl') || {}).textContent || ''));
   assert.equal(await b.locator('.ax-selftr').count(), 0, 'переноса нет: гостевого прогресса на Б нет');
-  assert.match(await b.textContent('.ax-mesolved'), /^2/);
+  assert.match(await b.textContent('.ax-st:nth-child(2) b'), /^2$/);
   await b.waitForFunction(() => { try { return Object.keys(localStorage).some((k) => k.startsWith('tb-cl:') && JSON.parse(JSON.parse(localStorage.getItem(k))['tb-streak'] || 'null').n === 2); } catch (e) { return false; } });
   await noHScroll(b, '«Менің прогресім» 360');
   await shot(b, 'self-me-360', true);
@@ -143,16 +145,17 @@ const mock = http.createServer((req, res) => {
   await a.evaluate(async () => { const g = (await (await fetch('/api/groups')).json()).groups; for (const x of g) await fetch('/api/groups/' + x.id, { method: 'DELETE' }); });
   await a.click('[data-form=role] button[type=submit]');
   await a.waitForFunction(() => /≈1300/.test((document.querySelector('.ax-melvl') || {}).textContent || ''));
-  assert.match(await a.textContent('.ax-mesolved'), /^2/);
+  assert.match(await a.textContent('.ax-st:nth-child(2) b'), /^2$/);   /* v2: «Шешілді» — в ряду показателей профиля */
   ok('смена роли: учитель (группы) → запрет с группой → «Өзім үшін» после удаления групп, прогресс на месте');
 
   /* ---- 4. вход через Google с ролью «для себя»: имя из Google в приветствии ---- */
   const [gctx, g] = await mk(1920, 1080);
   await openAdult(g, false); await g.waitForSelector('[data-form=login]'); await g.click('[data-act=toReg]');
-  await g.waitForSelector('[data-act=google]');
-  await g.click('[data-name=role][data-v=self]'); await g.check('[name=adult]'); await g.check('[name=consent]');
+  await g.click('[data-act=regRole][data-v=self]'); await g.waitForSelector('[data-act=google]');
+  await g.check('[name=adult]'); await g.check('[name=consent]');
   nextUser = { iss: 'https://accounts.google.com', aud: 'test-client', exp: Math.floor(Date.now() / 1000) + 600, email_verified: true, sub: 'g-' + Date.now(), email: `g${Date.now()}@gmail.com`, name: 'Айгерім Ахметова' };
   await g.click('[data-act=google]');
+  await g.waitForSelector('[data-act=regNext]'); await g.click('[data-act=regNext]'); await g.click('[data-act=goal][data-v=tour]'); await g.click('[data-act=onbLater]');   /* v2: новый Google-аккаунт — онбординг */
   await g.waitForSelector('.pz-dash'); await openAdult(g, false);
   await g.waitForSelector('.ax-me');
   assert.match(await g.textContent('.ax-me'), /Сәлем, Айгерім!/);
@@ -174,11 +177,11 @@ const mock = http.createServer((req, res) => {
   /* ---- 6. экран регистрации 360: три роли помещаются ---- */
   const [rctx, r] = await mk(360, 780);
   await openAdult(r, true); await r.waitForSelector('[data-form=login]'); await r.click('[data-act=toReg]');
-  await r.click('[data-name=role][data-v=self]'); await noHScroll(r, 'регистрация 360');
-  const tall = await r.$$eval('[data-name=role]', (b) => b.map((x) => x.getBoundingClientRect().height));
-  assert.ok(Math.max(...tall) - Math.min(...tall) < 2, 'кнопки ролей одной высоты');
-  await r.locator('[data-form=register] fieldset').first().scrollIntoViewIfNeeded(); await shot(r, 'self-register-360');
-  ok('регистрация 360: три роли в ряд, без горизонтальной прокрутки');
+  await noHScroll(r, 'регистрация 360, шаг 1');
+  const tall = await r.$$eval('[data-act=regRole]', (b) => b.map((x) => x.getBoundingClientRect().height));
+  assert.ok(Math.min(...tall) >= 44, 'карточки не ниже 44 px');
+  await r.click('[data-act=regRole][data-v=self]'); await noHScroll(r, 'регистрация 360, шаг 2'); await shot(r, 'self-register-360');
+  ok('регистрация 360: три карточки «Кім үшін?», форма без горизонтальной прокрутки');
   await rctx.close(); await actx.close(); await bctx.close();
 
   mock.close();

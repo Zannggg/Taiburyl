@@ -22,11 +22,12 @@ async function unlock(p) {
 async function register(p, role, email) {
   await unlock(p);
   await p.click('[data-act=toReg]');
+  await p.click(`[data-act=regRole][data-v=${role === 'teacher' ? 'teacher' : 'parent'}]`);   /* v2: шаг 1 «Кім үшін?» */
   await p.fill('[name=email]', email);
   await p.fill('[name=password]', PASS);
-  if (role === 'teacher') await p.click('[data-name=role][data-v=teacher]');
   await p.check('[name=adult]'); await p.check('[name=consent]');
   await p.click('[data-form=register] button[type=submit]');
+  await p.waitForSelector('[data-act=regNext]'); await p.click('[data-act=regNext]');                 /* v2: шаг 3 «Аккаунт ашылды» */
 }
 const api = (p, path) => p.evaluate(async (u) => (await fetch(u)).json(), path);
 async function doLegend(p) { /* проходит первую легенду: сохраняет прогресс как обычный ребёнок */
@@ -72,14 +73,14 @@ async function doLegend(p) { /* проходит первую легенду: с
   const pe = `parent-${run}@example.com`;
   await register(p, 'parent', pe);
   await p.waitForSelector('[data-form=addKid]'); ok('регистрация родителя → кабинет с формой первого ребёнка');
-  await p.fill('[data-form=addKid] [name=nick]', 'Арман');
+  await p.click('[data-form=addKid] [data-act=nick][data-v="Арлан"]');
   await p.click('[data-form=addKid] [data-av=burkit]');
   await p.click('[data-form=addKid] button[type=submit]');
   await p.waitForSelector('#axTrYes'); ok('предложено перенести гостевой прогресс');
   await p.click('#axTrYes');
   await p.waitForSelector('.ax-kid');
   const kids = (await api(p, '/api/children')).children;
-  assert.equal(kids.length, 1); assert.equal(kids[0].nickname, 'Арман'); assert.equal(kids[0].avatar, 'burkit');
+  assert.equal(kids.length, 1); assert.equal(kids[0].nickname, 'Арлан'); assert.equal(kids[0].avatar, 'burkit');
   const moved = (await api(p, '/api/progress?child_id=' + kids[0].id)).items;
   assert.deepEqual(moved.map((i) => i.aul_id + '/' + i.task_id).sort(), ['chess.board/lesson', 'chess.rook/lesson', 'tasks.chess/m6'].sort()); ok('гостевой прогресс перенесён на ребёнка');
   assert.equal(await p.evaluate(() => localStorage.getItem('tb-prog')), JSON.stringify({ done: ['board', 'rook'] })); ok('гостевой localStorage не тронут');
@@ -87,14 +88,14 @@ async function doLegend(p) { /* проходит первую легенду: с
   /* 4. «Играть»: прогресс ребёнка виден, новый шаг уходит на сервер, после перезагрузки на месте */
   await p.click('[data-act=play]');
   await p.waitForSelector('.mapview');
-  assert.match(await p.locator('#whoChip').textContent(), /Арман/); ok('выбран ребёнок, ник в шапке');
+  assert.match(await p.locator('#whoChip').textContent(), /Арлан/); ok('выбран ребёнок, ник в шапке');
   await doLegend(p);
   await p.waitForTimeout(1200);
   const after = (await api(p, '/api/progress?child_id=' + kids[0].id)).items.map((i) => i.aul_id);
   assert.ok(after.some((a) => a.startsWith('legends.'))); ok('новая легенда ребёнка сохранена на сервере');
   assert.equal(await p.evaluate(() => localStorage.getItem('tb-leg')), null); ok('прогресс ребёнка не попал в гостевой tb-leg');
   await p.reload(); await p.waitForSelector('#whoChip:not([hidden])');
-  assert.match(await p.locator('#whoChip').textContent(), /Арман/);
+  assert.match(await p.locator('#whoChip').textContent(), /Арлан/);
   await p.goto(BASE + '/?x=1#parent'); await p.waitForSelector('.prows .crow');
   const rows = await p.locator('.prows .crow .v').allTextContents();
   assert.match(rows[0], /^2\//); assert.match(rows[3], /^1\//); assert.match(rows[4], /^1\//); ok('после перезагрузки прогресс ребёнка с сервера на месте (уроки 2, легенды 1, задачи 1)');
@@ -103,7 +104,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   await p.click('#whoChip'); await p.click('[data-pick=""]');
   assert.match(await p.locator('#whoChip').textContent(), /Кім ойнайды/); assert.equal(await p.locator('.mapview').count(), 1);
   await p.click('#whoChip'); await p.click('.ax-tile'); await p.waitForTimeout(300);
-  assert.match(await p.locator('#whoChip').textContent(), /Арман/); ok('«Кто играет?»: гость ↔ ребёнок');
+  assert.match(await p.locator('#whoChip').textContent(), /Арлан/); ok('«Кто играет?»: гость ↔ ребёнок');
 
   /* 5. офлайн: игра идёт, очередь уходит позже */
   await ctxP.setOffline(true);
@@ -167,7 +168,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   assert.match(await t.textContent('.sp-accnote'), /Бұл топ сіздің аккаунтыңызда/);
   assert.match(await t.textContent('.sp-codebox'), /Кодты тек өз тобыңыздың балаларына беріңіз/);
   ok('группа аккаунта: новый кабинет, ключа нет, код — для детей');
-  await t.fill('form[data-form=addKid] input[name=nick]', 'Aйша'.replace('A', 'А')); await t.click('form[data-form=addKid] [data-av=tulpar]');
+  await t.click('form[data-form=addKid] [data-act=nick][data-v="Самал"]'); await t.click('form[data-form=addKid] [data-av=tulpar]');
   await t.click('form[data-form=addKid] button[type=submit]');
   await t.waitForSelector('.sp-kid'); ok('учитель добавил ребёнка в группу');
 
@@ -189,7 +190,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   await unlock(t);
   await t.click('[data-act=openKeyGroup]');
   await t.waitForSelector('.sp-kid');
-  assert.match(await t.textContent('.sp-kid'), /Айша/); ok('учитель снова открывает группу из аккаунта и видит ребёнка');
+  assert.match(await t.textContent('.sp-kid'), /Самал/); ok('учитель снова открывает группу из аккаунта и видит ребёнка');
   /* группа учителя с аккаунтом: токен устройства живёт 4 часа */
   const dev = await k.evaluate(() => JSON.parse(localStorage.getItem('tb-dev')));
   assert.ok(dev && dev.exp - Date.now() <= 4 * 3600 * 1000 + 60000, 'токен группы учителя — не дольше 4 часов'); ok('токен группы учителя с аккаунтом — 4 часа');
