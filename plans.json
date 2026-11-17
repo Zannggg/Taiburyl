@@ -1,0 +1,27 @@
+{
+  "_comment": "Единый конфиг тарифов: цены, лимиты и фичи. Читают сайт (лендинг, /pricing) и бэкенд (functions/_lib/subs.js). Пока PAYWALL_ENABLED не равен true, все фичи открыты всем. Цена тарифа family уточняется владельцем: поставьте число в price_kzt.",
+  "currency": "KZT",
+  "features": ["puzzles_unlimited", "openings_all", "tests_unlimited", "plan_history", "children_progress", "group_homework", "class_mode", "group_reports"],
+  "free": {
+    "features": [],
+    "limits": { "puzzles_per_day": 10, "openings": 3, "tests_per_month": 1 }
+  },
+  "plans": [
+    {
+      "id": "personal", "audience": "self", "period_days": 30,
+      "price_kzt": 1490, "founder_price_kzt": 490, "founder_limit": 100,
+      "features": ["puzzles_unlimited", "openings_all", "tests_unlimited", "plan_history"]
+    },
+    {
+      "id": "family", "audience": "parent", "period_days": 30,
+      "price_kzt": null, "max_children": 3,
+      "features": ["puzzles_unlimited", "openings_all", "tests_unlimited", "plan_history", "children_progress"]
+    },
+    {
+      "id": "coach", "audience": "teacher", "period_days": 30,
+      "price_kzt": 9990, "partner_price_kzt": 4995, "partner_months": 12, "max_children": 10,
+      "features": ["puzzles_unlimited", "openings_all", "tests_unlimited", "plan_history", "group_homework", "class_mode", "group_reports"]
+    }
+  ],
+  "contacts": { "whatsapp": "77067037054", "whatsapp_display": "+7 706 703 70 54", "email": "hello@taiburyl.com" }
+}

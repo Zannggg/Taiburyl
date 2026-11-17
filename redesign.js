@@ -286,7 +286,7 @@ function yurtMini(x,y,sc,roof){
   return `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M-20 0V-20Q-20 -28 0 -37Q20 -28 20 -20V0Z" fill="${roof||'#FBF1D6'}" stroke="#4A2E1E" stroke-width="2.4" stroke-linejoin="round"/><path d="M-20 -17h40v9h-40z" fill="#B23A2E" stroke="#4A2E1E" stroke-width="2"/><path d="M-5 0V-6Q-5 -11 0 -11Q5 -11 5 -6V0Z" fill="#E3B23C" stroke="#4A2E1E" stroke-width="1.8"/><circle cx="0" cy="-37" r="2.6" fill="#E3B23C" stroke="#4A2E1E" stroke-width="1.4"/></g>`;
 }
 function ordaSVG(){
-  const brand=document.getElementById('brandIco'),horse=brand?brand.innerHTML:'';
+  const horse=window.TB_HORSE_MINI||'';
   return `<svg class="m3-orda-svg" viewBox="-120 -134 240 156" aria-hidden="true">
    <path d="M-120 22C-104 -4 -62 -16 0 -18C62 -16 104 -4 120 22Z" fill="#CDB174" stroke="#4A2E1E" stroke-opacity=".5" stroke-width="2"/>
    <path d="M-84 6C-60 -2 -34 -5 -10 -5" fill="none" stroke="#B89B5E" stroke-width="3" stroke-linecap="round" opacity=".7"/>
@@ -674,37 +674,18 @@ function renderTales(){
 /* ================= первый экран ================= */
 const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul','tb-path','tb-bonus','tb-pt'];
 function isNewVisitor(){if(lget('tb-intro')==='1')return false;return !PROG_KEYS.some(k=>{const v=lget(k);return v&&v!=='[]'&&v!=='0'&&v!=='{"done":[]}';});}
+/* v2: первый экран нового посетителя — лендинг (landing.js). Прежняя сцена с Тайбурылом и Қобыланды
+   больше не показывается взрослым; дети попадают на путь сказок через «Балаларға → Ертегілер жолын ашу» (туториал как раньше). */
 function renderIntro(){
-  const base=(CFG.characters.find(c=>c.id==='taiburyl')||{}).img||'assets/characters/taiburyl';
-  const kob=(CFG.characters.find(c=>c.id==='kobylandy')||{}).img||'assets/characters/kobylandy';
-  app.innerHTML=`<div class="intro"><div class="intro-lang" role="group" aria-label="${esc(tr('snd.lang'))}">
-     <button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div>
-   <h1 class="promise">${esc(tr('first.promise'))}</h1>
-   <div class="iscene${RM?' end':''}" id="iscene">
-     <div class="isky"></div>
-     <svg class="imts" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200V120L90 60L150 105L250 20L350 100L420 55L520 120L620 40L720 100L800 70V200Z" fill="#9A9CC8"/><path d="M250 20L228 60L246 52L262 66L278 52L296 60Z" fill="#fff"/><path d="M620 40L600 76L618 68L632 80L646 66L662 76Z" fill="#fff"/></svg>
-     <svg class="isun" viewBox="-60 -60 120 120" aria-hidden="true"><g stroke="#F3A83B" stroke-width="5" stroke-linecap="round">${[...Array(12)].map((_,i)=>`<path d="M0 -44V-56" transform="rotate(${i*30})"/>`).join('')}</g><circle r="34" fill="#F7B040" stroke="#E58E26" stroke-width="3"/></svg>
-     <div class="iground"></div>
-     <div class="iyurt y1">${yurtSVG('done')}</div><div class="iyurt y2">${yurtSVG('cur')}</div>
-     <picture class="itai"><source srcset="${esc(base)}.webp" type="image/webp"><img src="${esc(base)}.png" alt="${esc(LL({kz:'Тайбурыл',ru:'Тайбурыл'}))}" decoding="async"></picture>
-     <picture class="ikob"><source srcset="${esc(kob)}.webp" type="image/webp"><img src="${esc(kob)}.png" alt="${esc(LL({kz:'Қобыланды',ru:'Қобыланды'}))}" decoding="async"></picture>
-     <div class="ibub"><div class="stitch">${esc(tr('first.tai'))}</div></div>
-     <button type="button" class="iskip" id="iSkip">${esc(tr('first.skip'))}</button>
-   </div>
-   <h2 class="trk-t">${esc(tr('trk.title'))}</h2>
-   <div class="trk">
-     <button type="button" class="startbig trk-b" id="iStart"><b>${esc(tr('trk.new'))}</b><small>${esc(tr('trk.newSub'))}</small></button>
-     <button type="button" class="startbig trk-b trk-p" id="iPlay"><b>${esc(tr('trk.play'))}</b><small>${esc(tr('trk.playSub'))}</small></button>
-   </div>
-   <p class="inote">${esc(tr('first.note'))}</p></div>`;
-  const sc=$('iscene');
-  sc.querySelectorAll('img').forEach(im=>{im.onerror=()=>{im.closest('picture').style.visibility='hidden';};});
-  $('iSkip').onclick=()=>{sc.classList.add('end');$('iSkip').hidden=true;};
-  const to=setTimeout(()=>{const s=$('iSkip');if(s)s.hidden=true;},RM?0:5200);
-  if(RM)$('iSkip').hidden=true;
-  $('iStart').onclick=()=>{clearTimeout(to);lset('tb-intro','1');const again=introReplay||lget('tb-tut')!=='1';introReplay=false;if(X.trackLocked())X.go('map');else X.setTrack('tales');if(again&&X.track()==='tales')setTimeout(startTutorial,400);};
-  $('iPlay').onclick=()=>{clearTimeout(to);lset('tb-intro','1');introReplay=false;if(X.trackLocked())X.go('map');else X.setTrack('puzzles');};
-  app.querySelector('.intro-lang').onclick=e=>{const b=e.target.closest('[data-lg]');if(b)X.setLang(b.dataset.lg);};
+  if(!window.TBLanding){app.innerHTML='';return;}
+  TBLanding.render(app,{lang,setLang:l=>X.setLang(l),
+    startTrack(k,then){
+      lset('tb-intro','1');
+      const again=introReplay||lget('tb-tut')!=='1';introReplay=false;
+      if(X.trackLocked())X.go('map');else X.setTrack(k);
+      if(k==='tales'&&again&&X.track()==='tales')setTimeout(startTutorial,400);
+      if(then)setTimeout(then,0);
+    }});
 }
 
 /* ================= панель «Дыбыс» ================= */
@@ -792,13 +773,17 @@ function feedbackLink(i){
 /* ================= трек «играющих»: взрослый стиль (pz.css) и тема оформления =================
    html.trk-pz включается только в треке задач (кроме экрана знакомства); data-pz = dark | light.
    Выбор хранится в tb-pzth: auto (как на устройстве, по умолчанию) | dark | light. */
-const pzTheme=()=>{const v=lget('tb-pzth');return v==='dark'||v==='light'?v:'auto';};
+const pzTheme=()=>{const v=lget('tb-pzth');return v==='dark'||v==='auto'?v:'light';};   /* v2: по умолчанию светлая */
 const sysDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 let pzForce=false;   /* space.js: открыт кабинет группы «играющих» — взрослый стиль на любом треке устройства */
 function applyPz(v){
   const vv=v||X.view(),h=document.documentElement,on=(X.track()==='puzzles'&&vv!=='intro')||(pzForce&&vv==='space');
   h.classList.toggle('trk-pz',on);
-  if(on){const t=pzTheme();h.dataset.pz=t==='auto'?(sysDark()?'dark':'light'):t;}else delete h.dataset.pz;
+  const t=pzTheme(),th=t==='auto'?(sysDark()?'dark':'light'):t;
+  if(on)h.dataset.pz=th;else delete h.dataset.pz;
+  /* тёмная тема v2 — во взрослой части (трек задач, аккаунт, кабинеты); сказки и карта всегда светлые */
+  const adult=on||['adult','group','parent','teacher','space'].includes(vv);
+  if(adult&&th==='dark')h.dataset.theme='dark';else delete h.dataset.theme;
 }
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(X)applyPz();});
 
@@ -837,7 +822,6 @@ function shell(){
   syncSndBtns();
   const sm=$('streakM'),sn=si().n;if(sm){sm.hidden=sn<1;sm.innerHTML=ICO.flame+'<b>'+sn+'</b>';sm.title=tr('streak.label',{n:sn});sm.setAttribute('aria-label',tr('streak.label',{n:sn}));}
   const ft=$('foot');if(ft)ft.innerHTML=esc(X.t().foot)+' · '+footLinks();
-  const bi2=$('brandIco'),bm=$('brandIcoM');if(bi2&&bm)bm.innerHTML=bi2.innerHTML;
   $('rcol').hidden=!(v==='map'||v==='path');
   const sp=$('sndp');if(sp&&!sp.hidden){sp.innerHTML=sndPanelHTML();mountPanelExtras(sp);}
   sh.classList.toggle('has-adults',adults);
@@ -931,5 +915,5 @@ function guardLayout(){
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
 window.TBR={mvfx,pzCab(on){pzForce=!!on;applyPz();},aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
-  markIntroSeen(){lset('tb-intro','1');}};
+  markIntroSeen(){lset('tb-intro','1');},theme:pzTheme,setTheme(v){lset('tb-pzth',v==='dark'||v==='auto'?v:'light');applyPz();}};
 })();

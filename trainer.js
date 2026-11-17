@@ -297,7 +297,8 @@ function renderSolve(){
     let l=list;
     if(s.opt&&Array.isArray(s.opt.ids)){const want=new Set(s.opt.ids);l=list.filter(p=>want.has(p[0]));if(!l.length)l=list;}
     s.list=l;s.err=false;
-    if(visible()&&screen==='solve')start(firstOpen(0));
+    const want=s.opt&&s.opt.startId?l.findIndex(p=>p[0]===s.opt.startId):-1;   /* v2: открыть конкретную задачу (лендинг, «следующая задача») */
+    if(visible()&&screen==='solve')start(want>=0?want:firstOpen(0));
   },()=>{if(S!==s)return;s.err=true;if(visible()&&screen==='solve')fillWait();});
 }
 function fillWait(){

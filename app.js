@@ -627,7 +627,7 @@ const t=()=>T[L];
 const nm=i=>LESSONS[i].name[L];
 
 const mini=`<g transform="translate(55,82)">${horse(TAI)}</g>`;
-$('brandIco').innerHTML=mini;
+window.TB_HORSE_MINI=mini;   /* мультяшный конь — только для детской карты (орда); в шапке знак v2 */
 const ICONS={
  map:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
  tumar:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21 18 H3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9 l2.5 3 -2.5 3 -2.5 -3z" fill="currentColor"/><path d="M8 18v3 M12 18v3 M16 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
