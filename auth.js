@@ -464,7 +464,8 @@ function startSelf(){
   if(!(S.ctx&&S.ctx.child.id===c.id))activate(c,'parent');
   else{S.ctx.self=true;S.ctx.child.self=true;S.child.self=true;persistActive();}
   setSelfExtra(true);
-  if(LOCAL.get('tb-self-trk:'+c.id)!=='1'){LOCAL.set('tb-self-trk:'+c.id,'1');if(app.track()!=='puzzles'){if(needAdultView()&&app.setTrackQuiet)app.setTrackQuiet('puzzles');else app.setTrack('puzzles');}}
+  if(LOCAL.get('tb-self-trk:'+c.id)!=='1'){LOCAL.set('tb-self-trk:'+c.id,'1');if(app.track()!=='puzzles'){const onb=S.regJust;   /* регистрация и онбординг: остаёмся на экране аккаунта */
+    if(onb&&needAdultView()&&app.setTrackQuiet)app.setTrackQuiet('puzzles');else app.setTrack('puzzles');}}
   loadSelf();flushSelf();
   offerSelfTransfer(c);
 }
@@ -649,7 +650,7 @@ function render(root){
   if(S.user&&!S.cabReady){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;return;}
   if(!S.user&&!['login','register'].includes(sc))S.screen='login';
   if(S.user&&['login','register'].includes(S.screen))S.screen=S.regJust?'regdone':'cab';
-  if(S.user&&S.screen==='cab'&&isSelf()&&isNewAccount(S.user)&&!LOCAL.get('tb-goal:'+S.user.id)){S.screen='regdone';}   /* новый аккаунт (в т. ч. после Google) — онбординг */
+  if(S.user&&S.screen==='cab'&&S.regJust&&isNewAccount(S.user)){S.screen='regdone';}   /* только что зарегистрировались на этом устройстве (в т. ч. через Google) — шаг 3 и онбординг */
   switch(S.screen){
     case 'regdone':return renderRegDone(root);
     case 'onboard':return renderOnboard(root);
@@ -1046,7 +1047,7 @@ const FORMS={
     if(String(f.password).length<MIN_PASS){setMsg(T.err.WEAK_PASSWORD({min:MIN_PASS}),true);return;}
     if(!f.adult||!f.consent){setMsg(T.chkNeed,true);return;}
     const r=await api('POST','/api/auth/register',{email:String(f.email).trim(),password:String(f.password),role:f.role,lang:f.lang,consent_version:CONSENT_VERSION,adult_confirmed:true});
-    await afterLogin(r.user);S.screen='regdone';
+    S.regJust=true;await afterLogin(r.user);S.screen='regdone';
   },
   async addKid(){
     const f=S.form,T=tx();
@@ -1244,7 +1245,7 @@ const ACTS={
       if(!f.adult||!f.consent){S.scope='form';setMsg(tx().chkNeed,true,'form');rerender();return;}
       q.set('role',f.role||'parent');q.set('lang',f.lang||'kk');q.set('consent',CONSENT_VERSION);q.set('adult','1');
     }else q.set('lang',app.lang()==='ru'?'ru':'kk');
-    if(reg){try{sessionStorage.setItem('tb-reg-role',f.role||'parent');}catch(e){}}
+    if(reg){try{sessionStorage.setItem('tb-reg-role',f.role||'parent');sessionStorage.setItem('tb-reg-google','1');}catch(e){}}
     location.href='/api/auth/google/start?'+q.toString();
   },
   async copyCode(btn){const ok=await copyText(btn.dataset.code);if(ok){const o=btn.textContent;btn.textContent=tx().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}else{const c=$('.ax-joincode');if(c){const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);}}},
@@ -1315,7 +1316,7 @@ function init(bridge){
   if(h==='#adult'||h==='#google-consent'||h==='#google-fail'){
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
     S.form={};
-    if(h==='#adult'){LOCAL.set('tb-acct','1');S.screen='cab';}
+    if(h==='#adult'){LOCAL.set('tb-acct','1');S.screen='cab';try{if(sessionStorage.getItem('tb-reg-google')==='1')S.regJust=true;sessionStorage.removeItem('tb-reg-google');sessionStorage.removeItem('tb-reg-role');}catch(e){}}
     else if(h==='#google-consent'){let r=null;try{r=sessionStorage.getItem('tb-reg-role');sessionStorage.removeItem('tb-reg-role');}catch(e){}S.screen='register';if(r)S.form={role:r,step:2};setMsg(tx().chkNeed,true,'form');}
     else{S.screen='login';setMsg(tx().accGoogleFail,true,'form');}
     setTimeout(()=>app.go('adult'),0);

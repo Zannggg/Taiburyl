@@ -54,7 +54,8 @@ const mock = http.createServer((req, res) => {
     await p.goto(BASE + '/'); await p.waitForSelector('.mapview');
     return [ctx, p, phone];
   };
-  const openAdult = async (p, phone) => { await p.click(phone ? '#bnav [data-v=adults]' : '#adultBtn'); };
+  /* v2: в треке задач на телефоне профиль — круглая аватарка в шапке (#avM); в сказках — пункт нижнего меню */
+  const openAdult = async (p, phone) => { if (!phone) return p.click('#adultBtn'); await p.waitForSelector('#avM:not([hidden]), #bnav [data-v=adults]'); await p.click((await p.locator('#avM:not([hidden])').count()) ? '#avM' : '#bnav [data-v=adults]'); };
   const noHScroll = async (p, what) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(o <= 1, `${what}: горизонтальная прокрутка ${o}`); };
   const shot = async (p, name, full) => { if (!SHOTS) return; await p.waitForTimeout(700); if (full) await p.addStyleTag({ content: '.bnav{position:static!important}' }); await p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: !!full }); };
   const today = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
