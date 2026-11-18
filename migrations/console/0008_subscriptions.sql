@@ -7,7 +7,7 @@ CREATE TABLE plans (
 );
 INSERT INTO plans (id, price_kzt, period_days, max_children, active) VALUES
   ('personal', 1490, 30, NULL, 1),
-  ('family', NULL, 30, 3, 1),
+  ('family', 1990, 30, 3, 1),
   ('coach', 9990, 30, 10, 1);
 CREATE TABLE subscriptions (
   id          TEXT PRIMARY KEY,

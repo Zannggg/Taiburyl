@@ -38,7 +38,7 @@ CREATE TABLE plans (
 );
 INSERT INTO plans (id, price_kzt, period_days, max_children, active) VALUES
   ('personal', 1490, 30, NULL, 1),
-  ('family', NULL, 30, 3, 1),
+  ('family', 1990, 30, 3, 1),
   ('coach', 9990, 30, 10, 1);
 CREATE TABLE subscriptions (
   id          TEXT PRIMARY KEY,
@@ -55,11 +55,12 @@ CREATE TABLE subscriptions (
 CREATE INDEX idx_subs_account ON subscriptions(account_id, ends_at);
 CREATE INDEX idx_subs_ends ON subscriptions(ends_at);
 ```
-Проверка (ожидаем `tables`=2, `plans_n`=3, `subs_n`=0, `users_n` — как до миграции):
+Проверка (ожидаем `tables`=2, `plans_n`=3, `family_price`=1990, `subs_n`=0, `users_n` — как до миграции):
 ```sql
 SELECT
  (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('plans','subscriptions')) AS tables,
- (SELECT COUNT(*) FROM plans) AS plans_n, (SELECT COUNT(*) FROM subscriptions) AS subs_n, (SELECT COUNT(*) FROM users) AS users_n;
+ (SELECT COUNT(*) FROM plans) AS plans_n, (SELECT price_kzt FROM plans WHERE id='family') AS family_price,
+ (SELECT COUNT(*) FROM subscriptions) AS subs_n, (SELECT COUNT(*) FROM users) AS users_n;
 ```
 
 ## Переменные окружения (Cloudflare Pages → taiburyl-app → Settings → Variables and Secrets)
@@ -76,6 +77,8 @@ SELECT
 Redirect URI для Google (пошагово — `docs/GOOGLE_SETUP.md`): `https://taiburyl.com/api/auth/google/callback`, `https://www.taiburyl.com/api/auth/google/callback`, `https://taiburyl-app.pages.dev/api/auth/google/callback`, `https://feature-v2-foundation.taiburyl-app.pages.dev/api/auth/google/callback`.
 Уже существующий `RATE_SALT` не трогать.
 
+Пошаговый выкат — `docs/DEPLOY_V2.md`.
+
 ## Тесты (18.11.2026)
 - `npm test`: 67/67 (в т. ч. `tests/subs.test.js` — подписки, админка, статистика, ники, быстрое добавление 3 детей; миграция 0008 на данных 0001–0007).
 - e2e — все 18 наборов зелёные: kidsmap 7, map 51, trail 30, layout 51, feedback 28, prod 16, polish 4, trainer 16, openings 7, assess 8, contrast 5 (axe, обе темы), self 10, space 28, auth 35, homework 8, coach 6, trainer-sync 5, accounts 11.
@@ -89,4 +92,4 @@ Redirect URI для Google (пошагово — `docs/GOOGLE_SETUP.md`): `https
 Прежняя карта в перспективе не удалена: включается флагом `localStorage tb-map3d = 1`.
 
 ## Спорные решения и что проверить
-См. `PROGRESS_A.md` (раздел «Спорные решения») и вопросы в конце `docs/PRIVACY_V6_DRAFT.md`. Цена тарифа «Отбасы» не задана (`plans.json` и строка `family` в 0008 — `NULL`, на сайте «Бағасы нақтыланады»).
+См. `PROGRESS_A.md` (раздел «Спорные решения») и вопросы в конце `docs/PRIVACY_V6_DRAFT.md`. Тариф «Отбасы»: 1 990 ₸/ай или 19 900 ₸/жыл, до 3 детей (`plans.json`; в 0008 — цена за месяц).

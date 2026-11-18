@@ -1,5 +1,5 @@
 {
-  "_comment": "Единый конфиг тарифов: цены, лимиты и фичи. Читают сайт (лендинг, /pricing) и бэкенд (functions/_lib/subs.js). Пока PAYWALL_ENABLED не равен true, все фичи открыты всем. Цена тарифа family уточняется владельцем: поставьте число в price_kzt.",
+  "_comment": "Единый конфиг тарифов: цены, лимиты и фичи. Читают сайт (лендинг, /pricing) и бэкенд (functions/_lib/subs.js). Пока PAYWALL_ENABLED не равен true, все фичи открыты всем. price_year_kzt — цена за год (показывается рядом с ценой за месяц).",
   "currency": "KZT",
   "features": ["puzzles_unlimited", "openings_all", "tests_unlimited", "plan_history", "children_progress", "group_homework", "class_mode", "group_reports"],
   "free": {
@@ -14,7 +14,7 @@
     },
     {
       "id": "family", "audience": "parent", "period_days": 30,
-      "price_kzt": null, "max_children": 3,
+      "price_kzt": 1990, "price_year_kzt": 19900, "max_children": 3,
       "features": ["puzzles_unlimited", "openings_all", "tests_unlimited", "plan_history", "children_progress"]
     },
     {

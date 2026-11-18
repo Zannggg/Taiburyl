@@ -921,13 +921,14 @@ const SEL={map:'path',lesson:'path',path:'path',play:'play',tasks:'tasks',trials
   tumar:'tumars',ptrain:'trainer',amap:'aldar',alesson:'aldar',adult:'adults',group:'adults',parent:'adults',teacher:'adults'};
 const GO={trainer:'ptrain',path:'map',play:'play',tasks:'tasks',tales:'tales',tumars:'tumar',aldar:'amap'};
 /* вызывается ДО отрисовки раздела: оболочка (меню, правая колонка) должна уже иметь итоговый вид, иначе карта измерит чужую ширину */
-function prepare(v){const sh=$('shell');if(!sh)return;applyPz(v);sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
+function prepare(v){const sh=$('shell');if(!sh)return;applyPz(v);sh.classList.toggle('k2',KMAP_V2());sh.dataset.track=X.track()==='puzzles'?'puzzles':'tales';sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
 function shell(){
   const sh=$('shell');if(!sh)return;
   const v=X.view();
   sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';
   const pz=X.track()==='puzzles';
   sh.dataset.track=pz?'puzzles':'tales';
+  sh.classList.toggle('k2',KMAP_V2());   /* v2: тёмная боковая панель сказок — только с новой картой-степью */
   applyPz();
   let sel=SEL[v]||(pz?'trainer':'path');
   if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'?'trainer':sc==='test'?'test':sc==='openings'?'openings':'puzzles';}

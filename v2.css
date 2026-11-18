@@ -384,35 +384,35 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
 .k-task small{font:700 .82rem var(--font);color:var(--k-muted)}
 .k-good{margin:10px 0 0;font:800 .9rem var(--font);color:var(--k-ok-d)}
 .k-par b{font:900 1.02rem var(--font)}
-/* компьютер: тёмная боковая панель в сказочном треке */
+/* компьютер: тёмная боковая панель в сказочном треке (класс k2 — новая карта; с флагом tb-map3d прежняя раскладка) */
 @media (min-width:760px){
-  .shell[data-track="tales"]{flex-direction:row;background:var(--paper)}
-  .shell[data-track="tales"] .snav{flex-direction:column;align-items:stretch;position:sticky;top:0;height:100vh;width:250px;flex:none;padding:22px 16px;gap:14px;background:var(--k-side);border:0;color:#fff}
-  .shell[data-track="tales"] .snav .brand{padding:4px 8px 10px;color:#fff}
-  .shell[data-track="tales"] .snav .brand b{display:inline;color:#fff;font:800 1.15rem var(--font)}
-  .shell[data-track="tales"] .snav .brand .v-mark{background:#fff;border-radius:9px}
-  .shell[data-track="tales"] .snav .nav{flex-direction:column;height:auto;gap:4px}
-  .shell[data-track="tales"] .snav .nav button{height:auto;min-height:50px;width:100%;justify-content:flex-start;padding:0 14px;border-radius:14px;color:#E9E5DA;font:700 1rem var(--font);box-shadow:none}
-  .shell[data-track="tales"] .snav .nav button svg{display:inline-block!important;width:20px;height:20px}
-  .shell[data-track="tales"] .snav .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
-  .shell[data-track="tales"] .snav .nav button[aria-current="true"]{background:var(--k-gold);color:var(--k-ink);box-shadow:none}
-  .shell[data-track="tales"] .snav-foot{margin:auto 0 0;flex-direction:column;align-items:stretch;gap:10px}
-  .shell[data-track="tales"] .snav .who-chip{background:#262522;color:#fff;border-radius:16px;min-height:56px;width:100%;max-width:none;box-shadow:none}
-  .shell[data-track="tales"] .snav .adult-btn{background:transparent;color:#fff;border-color:#3A3833}
-  .shell[data-track="tales"] .lgs{border-color:#3A3833;align-self:flex-start}
-  .shell[data-track="tales"] .lgs button{color:#C9C4B8}
-  .shell[data-track="tales"] .lgs button[aria-pressed="true"]{background:var(--k-gold);color:var(--k-ink)}
-  .shell[data-track="tales"] .snav .rnd{background:transparent;border-color:#3A3833;color:#fff}
-  .shell[data-track="tales"] .stage{flex:1;min-width:0;padding:0}
-  .shell[data-track="tales"][data-view="map"]:has(.kmap) .stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
-  .shell[data-track="tales"][data-view="map"]:has(.kmap) .book{border-radius:0;border:0;box-shadow:none;max-width:none;margin:0;height:100vh}
-  .shell[data-track="tales"] .kmap:not(.kmob),.shell[data-track="tales"] .kmap:not(.kmob) .k-box{height:100vh}
-  .shell[data-track="tales"][data-view="map"]:has(.kmap) .rcol{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 24px 24px;background:var(--paper);border-left:1px solid var(--line);box-sizing:border-box}
-  .shell[data-track="tales"][data-view="map"]:has(.kmap) .foot{grid-column:1/-1}
-  .shell[data-track="tales"][data-view="page"] .stage{padding:24px}
+  .shell.k2[data-track="tales"]{flex-direction:row;background:var(--paper)}
+  .shell.k2[data-track="tales"] .snav{flex-direction:column;align-items:stretch;position:sticky;top:0;height:100vh;width:250px;flex:none;padding:22px 16px;gap:14px;background:var(--k-side);border:0;color:#fff}
+  .shell.k2[data-track="tales"] .snav .brand{padding:4px 8px 10px;color:#fff}
+  .shell.k2[data-track="tales"] .snav .brand b{display:inline;color:#fff;font:800 1.15rem var(--font)}
+  .shell.k2[data-track="tales"] .snav .brand .v-mark{background:#fff;border-radius:9px}
+  .shell.k2[data-track="tales"] .snav .nav{flex-direction:column;height:auto;gap:4px}
+  .shell.k2[data-track="tales"] .snav .nav button{height:auto;min-height:50px;width:100%;justify-content:flex-start;padding:0 14px;border-radius:14px;color:#E9E5DA;font:700 1rem var(--font);box-shadow:none}
+  .shell.k2[data-track="tales"] .snav .nav button svg{display:inline-block!important;width:20px;height:20px}
+  .shell.k2[data-track="tales"] .snav .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+  .shell.k2[data-track="tales"] .snav .nav button[aria-current="true"]{background:var(--k-gold);color:var(--k-ink);box-shadow:none}
+  .shell.k2[data-track="tales"] .snav-foot{margin:auto 0 0;flex-direction:column;align-items:stretch;gap:10px}
+  .shell.k2[data-track="tales"] .snav .who-chip{background:#262522;color:#fff;border-radius:16px;min-height:56px;width:100%;max-width:none;box-shadow:none}
+  .shell.k2[data-track="tales"] .snav .adult-btn{background:transparent;color:#fff;border-color:#3A3833}
+  .shell.k2[data-track="tales"] .lgs{border-color:#3A3833;align-self:flex-start}
+  .shell.k2[data-track="tales"] .lgs button{color:#C9C4B8}
+  .shell.k2[data-track="tales"] .lgs button[aria-pressed="true"]{background:var(--k-gold);color:var(--k-ink)}
+  .shell.k2[data-track="tales"] .snav .rnd{background:transparent;border-color:#3A3833;color:#fff}
+  .shell.k2[data-track="tales"] .stage{flex:1;min-width:0;padding:0}
+  .shell.k2[data-track="tales"][data-view="map"]:has(.kmap) .stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+  .shell.k2[data-track="tales"][data-view="map"]:has(.kmap) .book{border-radius:0;border:0;box-shadow:none;max-width:none;margin:0;height:100vh}
+  .shell.k2[data-track="tales"] .kmap:not(.kmob),.shell.k2[data-track="tales"] .kmap:not(.kmob) .k-box{height:100vh}
+  .shell.k2[data-track="tales"][data-view="map"]:has(.kmap) .rcol{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 24px 24px;background:var(--paper);border-left:1px solid var(--line);box-sizing:border-box}
+  .shell.k2[data-track="tales"][data-view="map"]:has(.kmap) .foot{grid-column:1/-1}
+  .shell.k2[data-track="tales"][data-view="page"] .stage{padding:24px}
 }
 @media (min-width:760px) and (max-width:1199px){
-  .shell[data-track="tales"] .snav{width:84px;padding:18px 10px}
+  .shell.k2[data-track="tales"] .snav{width:84px;padding:18px 10px}
   .shell[data-track="tales"] .snav .brand b,.shell[data-track="tales"] .snav .nav button span{display:none}
   .shell[data-track="tales"] .snav .nav button{justify-content:center;padding:0}
   .shell[data-track="tales"][data-view="map"]:has(.kmap) .stage{grid-template-columns:minmax(0,1fr) 300px}
@@ -445,3 +445,4 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
 }
 /* длинные подписи кнопок переносятся, а не обрезаются (кабинеты на 360–390 px) */
 .sheet .btn,.sp .btn,.box .btn,.v-btn{white-space:normal;text-align:center;line-height:1.25;padding-top:8px;padding-bottom:8px;max-width:100%;box-sizing:border-box}
+.shell[data-view="page"] .book .sheet.ax h1{color:var(--ink)}   /* кабинеты взрослых: заголовок чёрный (в сказочном треке был --felt) */

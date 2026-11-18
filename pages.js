@@ -15,7 +15,7 @@ const fmtDate=t=>{const d=new Date((t+5*3600)*1000);return `${String(d.getUTCDat
 const TX={
 kz:{
   back:'Сайтқа',login:'Кіру',
-  pr:{title:'Бағасы',lead:'Тегін деңгейден бастаңыз. Жазылымды кез келген уақытта қосуға болады.',perMonth:'₸/ай',free:'Тегін',
+  pr:{title:'Бағасы',lead:'Тегін деңгейден бастаңыз. Жазылымды кез келген уақытта қосуға болады.',perMonth:'₸/ай',perYear:p=>`немесе ${p} ₸/жыл`,free:'Тегін',
     names:{personal:'Жеке',family:'Отбасы',coach:'Топ'},
     who:{free:'Барлығына',personal:'Ересектерге және 16 жастан асқандарға',family:'Ата-аналарға',coach:'Мұғалімдерге'},
     feats:{free:['Күніне 10 есеп','3 дебют','Айына 1 деңгей тесті','Балаларға ертегілер жолы толық'],
@@ -46,7 +46,7 @@ kz:{
 },
 ru:{
   back:'На сайт',login:'Войти',
-  pr:{title:'Цены',lead:'Начните с бесплатного уровня. Подписку можно подключить в любой момент.',perMonth:'₸/мес',free:'Бесплатно',
+  pr:{title:'Цены',lead:'Начните с бесплатного уровня. Подписку можно подключить в любой момент.',perMonth:'₸/мес',perYear:p=>`или ${p} ₸/год`,free:'Бесплатно',
     names:{personal:'Личный',family:'Семья',coach:'Группа'},
     who:{free:'Для всех',personal:'Для взрослых и подростков с 16 лет',family:'Для родителей',coach:'Для учителей'},
     feats:{free:['10 задач в день','3 дебюта','1 тест уровня в месяц','Путь сказок для детей целиком'],
@@ -99,7 +99,7 @@ function renderPricing(){
   let cards=card('free',`<b>0</b> <span>${esc(t.perMonth)}</span>`,'');
   (plans?plans.plans:[]).forEach(p=>{
     const price=p.price_kzt==null?`<span class="lp-tbd">${esc(t.tbd)}</span>`:`<b>${fmt(p.price_kzt)}</b> <span>${esc(t.perMonth)}</span>`;
-    const extra=p.founder_price_kzt?t.founder(fmt(p.founder_price_kzt),p.founder_limit):p.partner_price_kzt?t.partner(fmt(p.partner_price_kzt)):'';
+    const extra=p.founder_price_kzt?t.founder(fmt(p.founder_price_kzt),p.founder_limit):p.partner_price_kzt?t.partner(fmt(p.partner_price_kzt)):p.price_year_kzt?t.perYear(fmt(p.price_year_kzt)):'';
     cards+=card(p.id,price,extra,p.id==='personal');
   });
   const phone=pay&&pay.kaspi_phone?pay.kaspi_phone:t.noPhone;

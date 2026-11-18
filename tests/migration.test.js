@@ -121,7 +121,7 @@ test('миграция 0008 (подписки) на данных 0001–0007: п
     run(['--command', `INSERT INTO users (id,email,password_hash,role,lang,consent_at,consent_version,adult_confirmed,created_at) VALUES ('u1','p@example.com','h','parent','kk',1,'v',1,1)`]);
     file(f);
     assert.deepEqual(q(`SELECT COUNT(*) AS n FROM users`), [{ n: 1 }]);
-    assert.deepEqual(q(`SELECT id, price_kzt FROM plans ORDER BY id`), [{ id: 'coach', price_kzt: 9990 }, { id: 'family', price_kzt: null }, { id: 'personal', price_kzt: 1490 }]);
+    assert.deepEqual(q(`SELECT id, price_kzt FROM plans ORDER BY id`), [{ id: 'coach', price_kzt: 9990 }, { id: 'family', price_kzt: 1990 }, { id: 'personal', price_kzt: 1490 }]);
     run(['--command', `INSERT INTO subscriptions (id,account_id,plan,starts_at,ends_at,amount_kzt,note,created_by,created_at) VALUES ('s1','u1','personal',1,100,490,'Kaspi','a@example.com',1)`]);
     assert.throws(() => run(['--command', `INSERT INTO subscriptions (id,account_id,plan,starts_at,ends_at,amount_kzt,created_by,created_at) VALUES ('s2','u1','gold',1,100,0,'a',1)`]), 'неизвестный тариф');
     assert.throws(() => run(['--command', `INSERT INTO subscriptions (id,account_id,plan,starts_at,ends_at,amount_kzt,created_by,created_at) VALUES ('s3','u1','personal',100,50,0,'a',1)`]), 'конец раньше начала');

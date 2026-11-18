@@ -23,7 +23,7 @@ kz:{
     {k:'kids',t:'Балаларға',d:'5–9 жастағы балалар фигуралардың жүрісін қазақ ертегілері арқылы үйренеді. Тіркелусіз: тек лақап ат пен сурет.',b:'Ертегілер жолын ашу',a:'kids',b2:'Кодпен кіру',a2:'code'},
     {k:'schools',t:'Мектептерге',d:'Мұғалімге: топтар, оқушылардың прогресі, үй тапсырмасы және сынып режимі. 2 апта тегін пилот.',b:'Мұғалім ретінде тіркелу',a:'teacher',b2:'WhatsApp-қа жазу',a2:'wa'}],
   priceT:'Бағасы',priceLead:'Есептер, дебюттер мен ертегілердің негізгі бөлігі тегін. Толық мүмкіндіктер — жазылыммен.',priceAll:'Толығырақ',
-  perMonth:'₸/ай',free:'Тегін',freeD:'Күніне 10 есеп, 3 дебют, айына 1 тест, ертегілер жолы толық',
+  perMonth:'₸/ай',perYear:p=>`немесе ${p} ₸/жыл`,free:'Тегін',freeD:'Күніне 10 есеп, 3 дебют, айына 1 тест, ертегілер жолы толық',
   pn:{personal:'Жеке',family:'Отбасы',coach:'Топ'},
   pd:{personal:'Шексіз есептер мен тесттер, барлық дебюттер, жоспар мен тарих',family:'Ата-ана аккаунты және 3 балаға дейін, әрқайсысының прогресі',coach:'Мұғалімге: 10 балаға дейінгі топ, тапсырмалар, сынып режимі'},
   founder:n=>`Алғашқы ${n} адамға құрылтайшы бағасы`,tbd:'Бағасы нақтыланады',partner:'Серіктес мектептерге бірінші жылы −50%',
@@ -54,7 +54,7 @@ ru:{
     {k:'kids',t:'Детям',d:'Дети 5–9 лет учат ходы фигур через казахские сказки. Без регистрации: только ник и картинка.',b:'Открыть путь сказок',a:'kids',b2:'Войти по коду',a2:'code'},
     {k:'schools',t:'Школам',d:'Для учителя: группы, прогресс учеников, домашние задания и режим класса. 2 недели бесплатного пилота.',b:'Регистрация учителя',a:'teacher',b2:'Написать в WhatsApp',a2:'wa'}],
   priceT:'Цены',priceLead:'Основная часть задач, дебютов и сказок бесплатна. Все возможности — по подписке.',priceAll:'Подробнее',
-  perMonth:'₸/мес',free:'Бесплатно',freeD:'10 задач в день, 3 дебюта, 1 тест в месяц, путь сказок целиком',
+  perMonth:'₸/мес',perYear:p=>`или ${p} ₸/год`,free:'Бесплатно',freeD:'10 задач в день, 3 дебюта, 1 тест в месяц, путь сказок целиком',
   pn:{personal:'Личный',family:'Семья',coach:'Группа'},
   pd:{personal:'Задачи и тесты без ограничений, все дебюты, план и история',family:'Аккаунт родителя и до 3 детей, у каждого свой прогресс',coach:'Для учителя: группа до 10 детей, задания, режим класса'},
   founder:n=>`Цена основателя для первых ${n} человек`,tbd:'Цена уточняется',partner:'Школам-партнёрам первый год −50%',
@@ -92,7 +92,7 @@ function priceHTML(){
   let cards=card(t.free,`<b>0</b> <span>${esc(t.perMonth)}</span>`,t.freeD,'');
   if(plans)plans.plans.forEach(p=>{
     const price=p.price_kzt==null?`<span class="lp-tbd">${esc(t.tbd)}</span>`:`<b>${fmt(p.price_kzt)}</b> <span>${esc(t.perMonth)}</span>`;
-    const extra=p.founder_price_kzt?`${t.founder(p.founder_limit)}: ${fmt(p.founder_price_kzt)} ${t.perMonth}`:p.partner_price_kzt?`${t.partner}: ${fmt(p.partner_price_kzt)} ${t.perMonth}`:'';
+    const extra=p.founder_price_kzt?`${t.founder(p.founder_limit)}: ${fmt(p.founder_price_kzt)} ${t.perMonth}`:p.partner_price_kzt?`${t.partner}: ${fmt(p.partner_price_kzt)} ${t.perMonth}`:p.price_year_kzt?t.perYear(fmt(p.price_year_kzt)):'';
     cards+=card(t.pn[p.id]||p.id,price,t.pd[p.id]||'',extra,p.id==='personal'?'lp-pc--main':'');
   });
   return `<div class="lp-prices" id="lpPrice">${cards}</div>`;

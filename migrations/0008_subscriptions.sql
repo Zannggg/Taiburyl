@@ -11,7 +11,7 @@ CREATE TABLE plans (
 );
 INSERT INTO plans (id, price_kzt, period_days, max_children, active) VALUES
   ('personal', 1490, 30, NULL, 1),
-  ('family', NULL, 30, 3, 1),
+  ('family', 1990, 30, 3, 1),
   ('coach', 9990, 30, 10, 1);
 -- subscriptions — история оплат и периодов. status = 'cancelled' — отменена вручную; истечение считается по ends_at.
 -- created_by — email администратора или 'webhook:<сервис>' (позже). Удаление аккаунта удаляет и его подписки (CASCADE).

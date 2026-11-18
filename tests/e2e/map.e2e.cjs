@@ -158,6 +158,8 @@ async function probe(p) {
       const ctx3 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
       await ctx3.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); });
       const p3 = await ctx3.newPage(); await p3.goto(BASE + '/'); await p3.waitForSelector('#mapbox'); await p3.waitForTimeout(700);
+      /* прежний движок показывает персонажа после загрузки картинки: ждём события, а не фиксированное время (под нагрузкой 700 мс не хватало) */
+      await p3.waitForFunction(() => { const c = document.querySelector('.chr[data-ch="taiburyl"]'); const im = c && c.querySelector('img'); return c && im && im.complete && getComputedStyle(c).visibility !== 'hidden'; }, null, { timeout: 10000 }).catch(() => {});
       const snap = () => p3.evaluate(() => [...document.querySelectorAll('.chr')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.3).map((e) => { const r = e.querySelector('img,.chr-ph').getBoundingClientRect(); return { id: e.dataset.ch, x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10, w: Math.round(r.width), h: Math.round(r.height) }; }));
       const yurtH = await p3.evaluate(() => { const c = document.querySelector('.aul.cur .yurt'); return c ? c.getBoundingClientRect().height : 0; });
       const s1 = await snap(); await p3.waitForTimeout(3000); const s2 = await snap();
