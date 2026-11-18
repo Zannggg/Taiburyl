@@ -1,4 +1,4 @@
-/* P4: раздел «Дебюттер». Список из 12 дебютов → «Қарау» (стрелка, идея, ходы) → «Өзің ойна»: линия проходится,
+/* P4: раздел «Дебюттер». Список из 26 дебютов (две группы, уровни) → «Қарау» (стрелка, идея, ходы) → «Өзің ойна»: линия проходится,
    доска отвечает, 2 чистых прохождения — «Үйренілді»; ошибка — правильный ход словами, вторая ошибка — ход делается сам;
    «Есептер» — задачи дебюта в тренажёре и возврат к дебюту. 1920×1080 и 360 px, без горизонтальной прокрутки.
    Запуск: sh deploy.sh && (python3 -m http.server 8765 --directory deploy) &   BASE=http://127.0.0.1:8765 node tests/e2e/openings.e2e.cjs */
@@ -32,14 +32,19 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---- 1. компьютер: список, «Қарау» ---- */
   const [c1, p1] = await mk(1920, 1080);
-  assert.match(await p1.textContent('[data-tile=openings] small'), /12 дебют · 0 үйренілді/);
+  assert.match(await p1.textContent('[data-tile=openings] small'), /26 дебют · 0 үйренілді/);
   await p1.click('#nav [data-v=openings]'); await p1.waitForSelector('.pz-op');
-  assert.equal(await p1.locator('.pz-op').count(), 12);
+  assert.equal(await p1.locator('.pz-op').count(), 26);
+  assert.deepEqual(await p1.$$eval('.pz-op-sec h2', (a) => a.map((e) => e.textContent)), ['Ақтармен', 'Қаралармен']);
+  assert.equal(await p1.locator('.pz-op-sec[data-side=w] .pz-op').count(), 11);
+  assert.equal(await p1.locator('.pz-op-sec[data-side=b] .pz-op').count(), 15);
+  assert.match(await p1.textContent('.pz-op[data-op=dragon] .pz-lv'), /Күрделі/);
+  assert.match(await p1.textContent('.pz-op[data-op=london] .pz-lv'), /Бастауыш/);
   assert.equal(await p1.getAttribute('#nav [data-v=openings]', 'aria-current'), 'true');
-  assert.deepEqual(await p1.$$eval('.pz-op b', (a) => a.slice(0, 3).map((e) => e.textContent)), ['Итальян партиясы', 'Испан партиясы', 'Шотланд партиясы']);
+  assert.deepEqual(await p1.$$eval('.pz-op b', (a) => a.slice(0, 3).map((e) => e.textContent)), ['Лондон жүйесі', 'Итальян партиясы', 'Шотланд партиясы']);
   assert.match(await p1.textContent('.pz-op[data-op=qgd] b'), /Уәзір гамбиті/);
   await noHScroll(p1, 'дебюты 1920');
-  ok('«Дебюттер»: 12 дебютов из базы, названия kk, пункт меню');
+  ok('«Дебюттер»: 26 дебютов из базы, группы «Ақтармен / Қаралармен», уровни, названия kk, пункт меню');
   await p1.click('.pz-op[data-op=italian]'); await p1.waitForSelector('.op-tabs');
   assert.match(await p1.textContent('.op-idea'), /c3 және d3 жүрістерімен/);
   assert.ok(await p1.evaluate(() => !/[KQRBN][a-h]?[1-8]?x?[a-h][1-8]/.test(document.querySelector('.op-idea').textContent)), 'в идее нет нотации');
@@ -69,7 +74,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   assert.equal(await p1.locator('#hl .op-arrow').count(), 1, 'стрелка правильного хода');
   await tap(p1, 'b', 'a7'); await tap(p1, 'b', 'a6');
   await p1.waitForFunction(() => window.TBOpenings.debug().k >= 2);
-  assert.equal(await p1.textContent('#msg'), 'Жүрісті өзім жасадым — қарап ал');
+  assert.equal(await p1.textContent('#msg'), 'Жүрісті өзім жасадым — қарап шығыңыз');
   ok('ошибка за чёрных: «Бұл жүріс емес. Дұрысы — пешка c5-ке», вторая ошибка — ход делается сам');
 
   /* ---- 4. задачи дебюта ---- */

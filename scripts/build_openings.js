@@ -11,21 +11,39 @@ import zlib from 'node:zlib';
 import readline from 'node:readline';
 import { Chess } from '../vendor/chess.js';
 
-/* порядок = порядок на экране. name + plies однозначно задают строку базы (plies — число полуходов в pgn) */
+/* Линии — не короче 6 полных ходов (12 полуходов). Исключения: london (в базе нет строки длиннее 11 полуходов) и старые scandi, twoknights,
+   french — их линии не меняем: «Үйренілді» и расписание повторов у пользователей привязаны к линии (смена = сброс повторений).
+   порядок = порядок на экране. name + plies однозначно задают строку базы (plies — число полуходов в pgn) */
 export const OPENINGS = [
-  { id: 'italian', side: 'w', name: 'Italian Game: Classical Variation, Giuoco Pianissimo, Main Line', plies: 17, tags: ['Italian_Game_Giuoco_Pianissimo', 'Italian_Game_Classical_Variation'] },
-  { id: 'ruy', side: 'w', name: 'Ruy Lopez: Closed', plies: 17, tags: ['Ruy_Lopez_Closed', 'Ruy_Lopez_Morphy_Defense'] },
-  { id: 'scotch', side: 'w', name: 'Scotch Game: Classical Variation, Blackburne Attack', plies: 13, tags: ['Scotch_Game_Classical_Variation'] },
-  { id: 'qgd', side: 'w', name: "Queen's Gambit Declined: Orthodox Defense, Capablanca System", plies: 18,
+  // lvl: 1 — бастауыш, 2 — орта, 3 — күрделі. На экране: сначала за белых, потом за чёрных, внутри — по lvl (порядок здесь = порядок на экране)
+  { id: 'london', side: 'w', lvl: 1, name: "Queen's Pawn Game: London System", plies: 11, tags: ['Queens_Pawn_Game_London_System', 'London_System'] },
+  { id: 'italian', side: 'w', lvl: 1, name: 'Italian Game: Classical Variation, Giuoco Pianissimo, Main Line', plies: 17, tags: ['Italian_Game_Giuoco_Pianissimo', 'Italian_Game_Classical_Variation'] },
+  { id: 'scotch', side: 'w', lvl: 1, name: 'Scotch Game: Classical Variation, Blackburne Attack', plies: 13, tags: ['Scotch_Game_Classical_Variation'] },
+  { id: 'fourknights', side: 'w', lvl: 1, name: 'Four Knights Game: Scotch Variation Accepted, Main Line', plies: 17, tags: ['Four_Knights_Game_Scotch_Variation_Accepted', 'Four_Knights_Game_Scotch_Variation'] },
+  { id: 'vienna', side: 'w', lvl: 2, name: 'Vienna Game: Vienna Gambit, Wurzburger Trap', plies: 15, tags: ['Vienna_Game_Vienna_Gambit', 'Vienna_Game'] },
+  { id: 'ruy', side: 'w', lvl: 2, name: 'Ruy Lopez: Closed', plies: 17, tags: ['Ruy_Lopez_Closed', 'Ruy_Lopez_Morphy_Defense'] },
+  { id: 'qgd', side: 'w', lvl: 2, name: "Queen's Gambit Declined: Orthodox Defense, Capablanca System", plies: 18,
     tags: ['Queens_Gambit_Declined_Orthodox_Defense', 'Queens_Gambit_Declined_Normal_Defense', 'Queens_Gambit_Declined_Modern_Variation', 'Queens_Gambit_Declined_Queens_Knight_Variation', 'Queens_Gambit_Declined_Three_Knights_Variation'] },
-  { id: 'kga', side: 'w', name: "King's Gambit Accepted: Abbazia Defense, Main Line", plies: 14, tags: ['Kings_Gambit_Accepted_Abbazia_Defense', 'Kings_Gambit_Accepted_Modern_Defense'] },
-  { id: 'sicilian', side: 'b', name: 'Sicilian Defense: Najdorf Variation, Opocensky Variation, Traditional Line', plies: 16, tags: ['Sicilian_Defense_Najdorf_Variation'] },
-  { id: 'french', side: 'b', name: 'French Defense: Advance Variation, Main Line', plies: 11, tags: ['French_Defense_Advance_Variation'] },
-  { id: 'caro', side: 'b', name: 'Caro-Kann Defense: Classical Variation, Spassky Variation', plies: 15, tags: ['Caro-Kann_Defense_Classical_Variation'] },
-  { id: 'twoknights', side: 'b', name: "Italian Game: Two Knights Defense, Modern Bishop's Opening", plies: 10, tags: ['Italian_Game_Two_Knights_Defense'] },
-  { id: 'london', side: 'w', name: "Queen's Pawn Game: London System", plies: 11, tags: ['Queens_Pawn_Game_London_System', 'London_System'] },
-  { id: 'scandi', side: 'b', name: 'Scandinavian Defense: Classical Variation', plies: 10, tags: ['Scandinavian_Defense_Main_Line', 'Scandinavian_Defense_Mieses-Kotroc_Variation'] },
-  { id: 'slav', side: 'b', name: 'Slav Defense: Czech Variation, Classical System, Main Line', plies: 17, tags: ['Slav_Defense_Czech_Variation'] },
+  { id: 'evans', side: 'w', lvl: 2, name: 'Italian Game: Evans Gambit, Morphy Attack', plies: 17, tags: ['Italian_Game_Evans_Gambit'] },
+  { id: 'kga', side: 'w', lvl: 2, name: "King's Gambit Accepted: Abbazia Defense, Main Line", plies: 14, tags: ['Kings_Gambit_Accepted_Abbazia_Defense', 'Kings_Gambit_Accepted_Modern_Defense'] },
+  { id: 'english', side: 'w', lvl: 2, name: "English Opening: King's English Variation, Four Knights Variation, Fianchetto Line, with Nb6", plies: 12,
+    tags: ['English_Opening_Kings_English_Variation_Four_Knights_Variation', 'English_Opening_Kings_English_Variation'] },
+  { id: 'catalan', side: 'w', lvl: 3, name: 'Catalan Opening: Open Defense, Alekhine Variation', plies: 13, tags: ['Catalan_Opening_Open_Defense', 'Catalan_Opening'] },
+  { id: 'scandi', side: 'b', lvl: 1, name: 'Scandinavian Defense: Classical Variation', plies: 10, tags: ['Scandinavian_Defense_Main_Line', 'Scandinavian_Defense_Mieses-Kotroc_Variation'] },
+  { id: 'caro', side: 'b', lvl: 1, name: 'Caro-Kann Defense: Classical Variation, Spassky Variation', plies: 15, tags: ['Caro-Kann_Defense_Classical_Variation'] },
+  { id: 'french', side: 'b', lvl: 1, name: 'French Defense: Advance Variation, Main Line', plies: 11, tags: ['French_Defense_Advance_Variation'] },
+  { id: 'twoknights', side: 'b', lvl: 1, name: "Italian Game: Two Knights Defense, Modern Bishop's Opening", plies: 10, tags: ['Italian_Game_Two_Knights_Defense'] },
+  { id: 'petrov', side: 'b', lvl: 1, name: "Petrov's Defense: Classical Attack, Chigorin Variation, Main Line", plies: 17, tags: ['Petrovs_Defense_Classical_Attack', 'Russian_Game_Classical_Attack'] },
+  { id: 'qga', side: 'b', lvl: 2, name: "Queen's Gambit Accepted: Classical Defense, Main Line", plies: 12, tags: ['Queens_Gambit_Accepted_Classical_Defense', 'Queens_Gambit_Accepted'] },
+  { id: 'slav', side: 'b', lvl: 2, name: 'Slav Defense: Czech Variation, Classical System, Main Line', plies: 17, tags: ['Slav_Defense_Czech_Variation'] },
+  { id: 'sicilian', side: 'b', lvl: 2, name: 'Sicilian Defense: Najdorf Variation, Opocensky Variation, Traditional Line', plies: 16, tags: ['Sicilian_Defense_Najdorf_Variation'] },
+  { id: 'berlin', side: 'b', lvl: 2, name: "Ruy Lopez: Berlin Defense, l'Hermet Variation, Berlin Wall Defense", plies: 16, tags: ['Ruy_Lopez_Berlin_Defense'] },
+  { id: 'pirc', side: 'b', lvl: 2, name: 'Pirc Defense: Classical Variation, Quiet System, Czech Defense', plies: 12, tags: ['Pirc_Defense_Classical_Variation', 'Pirc_Defense'] },
+  { id: 'dutch', side: 'b', lvl: 2, name: 'Dutch Defense: Stonewall Variation', plies: 15, tags: ['Dutch_Defense_Stonewall_Variation', 'Dutch_Defense_Classical_Variation'] },
+  { id: 'kid', side: 'b', lvl: 3, name: "King's Indian Defense: Orthodox Variation, Classical System, Traditional Line", plies: 20, tags: ['Kings_Indian_Defense_Orthodox_Variation'] },
+  { id: 'nimzo', side: 'b', lvl: 3, name: 'Nimzo-Indian Defense: Normal Variation, Bernstein Defense', plies: 19, tags: ['Nimzo-Indian_Defense_Normal_Variation'] },
+  { id: 'grunfeld', side: 'b', lvl: 3, name: 'Grünfeld Defense: Exchange Variation, Spassky Variation', plies: 16, tags: ['Grunfeld_Defense_Exchange_Variation'] },
+  { id: 'dragon', side: 'b', lvl: 3, name: 'Sicilian Defense: Dragon Variation, Yugoslav Attack, Main Line', plies: 18, tags: ['Sicilian_Defense_Dragon_Variation'] },
 ];
 const PER = 10, MIN_POPULARITY = 80, MIN_PLAYS = 300, MAX_RATING = 1799, MAX_PLIES = 8;
 const ID_RE = /^[A-Za-z0-9]{1,16}$/;
@@ -82,7 +100,7 @@ async function main() {
   const rows = readTsv(dir);
   const lines = OPENINGS.map((o) => lineFrom(rows, o));
   const pz = await puzzlesFor(src);
-  const openings = OPENINGS.map((o, i) => ({ id: o.id, side: o.side, ...lines[i], puzzles: pz[i] }));
+  const openings = OPENINGS.map((o, i) => ({ id: o.id, side: o.side, lvl: o.lvl, ...lines[i], puzzles: pz[i] }));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify({ source: 'github.com/lichess-org/chess-openings, database.lichess.org', license: 'CC0', openings }) + '\n');
   openings.forEach((o) => console.log(`${o.id.padEnd(11)} ${o.eco} ${String(o.san.length).padStart(2)} полух. · задач ${o.puzzles.length} · ${o.name}`));

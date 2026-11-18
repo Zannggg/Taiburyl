@@ -212,6 +212,10 @@ html.trk-pz .pz-op b{font:700 1.08rem var(--pz-font);margin-top:4px}
 html.trk-pz .pz-op small{color:var(--pz-mute);font-size:.85rem}
 html.trk-pz .pz-opl{font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html.trk-pz .pz-ops{display:flex;gap:6px;flex-wrap:wrap}
+html.trk-pz .pz-op-sec{margin-top:20px}
+html.trk-pz .pz-op-sec h2{margin:0 0 10px;font:700 1.15rem var(--pz-font);color:var(--pz-text)}
+html.trk-pz .pz-lv-2{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
+html.trk-pz .pz-lv-3{background:color-mix(in srgb,var(--pz-text) 12%,transparent);color:var(--pz-text)}
 html.trk-pz .pz-due-l{display:flex;flex-wrap:wrap;gap:8px}
 html.trk-pz .op-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--pz-line2);border-radius:var(--tb-r-btn);overflow:hidden}
 html.trk-pz .op-tabs button{border:0;background:transparent;color:var(--pz-mute);font:600 .86rem var(--pz-font);min-height:40px;padding:0 4px;cursor:pointer}
