@@ -1005,6 +1005,7 @@ async function pendingLink(){
   let key=null;try{key=sessionStorage.getItem('tb-link-key');sessionStorage.removeItem('tb-link-key');}catch(e){}
   if(!key||!S.user)return;
   try{const r=await api('POST','/api/space/link',{key});await loadGroups().catch(()=>{});
+    if(S.screen==='regdone'&&!isSelf()){S.regJust=false;S.screen='cab';}   /* регистрация из кабинета по ключу: сразу кабинет группы, «Аккаунт ашылды» не нужен */
     if(window.TBSpace&&TBSpace.linked)TBSpace.linked(r.group,key);}
   catch(e){setMsg(errText(e),true,'link');rerender();}
 }
