@@ -364,8 +364,9 @@ function renderKidsMap(keepCam){
       ${allDone?`<span class="k-soon" id="m3soon">${esc(tr('map.soon'))}</span>`:''}
       <div class="k-nodes" id="m3nodes">${nodes}</div>
       <div class="k-tai chr current" id="ktai" data-ch="taiburyl">${line?`<div class="k-bub">${esc(LL(line))}</div>`:''}<img src="assets/characters/tai.png" width="400" height="449" alt="${esc(LL(tai.alt||{kz:'Тайбурыл',ru:'Тайбурыл'}))}" decoding="async"></div>
-      <button type="button" class="pathchip" id="pathChip" aria-label="${esc(tr('path.all'))}" title="${esc(tr('path.all'))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
     </div></div>
+    <div class="k-tools"><button type="button" class="pathchip" id="pathChip" aria-label="${esc(tr('path.all'))}" title="${esc(tr('path.all'))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+      ${mob?'':`<button type="button" class="rnd rnd-q" id="qSndBtn" aria-label="${esc(SND.on?tr('snd.quickOff'):tr('snd.quickOn'))}">${SND.on?ICO.spk:ICO.spkOff}</button><button type="button" class="rnd" id="sndBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('set.title'))}" title="${esc(tr('set.title'))}">${ICO.gear}</button>`}</div>
     ${mob?`<div class="m3-foot k-foot"><div class="mf-row">${spaceLinks()}</div><div class="mf-row">${footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses')}</div></div>`:''}
   </div>`;
   const box=$('mapbox'),stage=$('mscene');
@@ -399,7 +400,11 @@ function renderKidsMap(keepCam){
   };
   lay();
   if(MAPRO)MAPRO.disconnect();
-  if(window.ResizeObserver){let w0=stage.clientWidth;MAPRO=new ResizeObserver(()=>{if(!stage.isConnected){MAPRO.disconnect();return;}if(stage.clientWidth!==w0){w0=stage.clientWidth;lay();}});MAPRO.observe(stage);}
+  if(window.ResizeObserver){let w0=stage.clientWidth,h0=box.clientHeight;MAPRO=new ResizeObserver(()=>{if(!stage.isConnected){MAPRO.disconnect();return;}
+    if(stage.clientWidth!==w0){w0=stage.clientWidth;lay();}
+    /* высота окна карты изменилась (поворот, панели браузера): текущий аул снова должен быть в кадре */
+    if(box.clientHeight!==h0){h0=box.clientHeight;const b=stage.querySelector('.k-cur'),r=b&&b.getBoundingClientRect(),q=box.getBoundingClientRect();if(r&&(r.top<q.top||r.bottom>q.bottom))box.scrollTop+=r.top+r.height/2-(q.top+q.height*.55);}});
+    MAPRO.observe(stage);MAPRO.observe(box);}
   const startCur=()=>{X.openLesson(allDone?0:ci);};
   app.querySelector('.kmap').onclick=e=>{
     const tl=e.target.closest('[data-ktale]');if(tl){fx('tap');openNextTale(+tl.dataset.ktale);return;}
@@ -409,6 +414,8 @@ function renderKidsMap(keepCam){
     if(a){const i=+a.dataset.aul;if(X.isGated(i)){sayGate(a);return;}fx('tap');if(a.classList.contains('cur'))startCur();else X.openLesson(i);return;}
     if(e.target.closest('#toPath')||e.target.closest('#pathChip'))X.go('path');
   };
+  if($('sndBtn'))$('sndBtn').onclick=e=>{e.stopPropagation();toggleSndPanel();};
+  if($('qSndBtn'))$('qSndBtn').onclick=e=>{e.stopPropagation();toggleSound();};
   fillRight();
 }
 function renderMap(keepCam){
@@ -739,16 +746,16 @@ function fillRightV2(r){
   const pct=v=>Math.min(100,Math.round(v*100));
   const finished=day.s>=3&&day.r>=1;
   let h=`<div class="k-chips"><span class="k-chip k-fl">${K_FLAME}<b>${esc(tr('kmap.days',{n:sn}))}</b></span><button type="button" class="k-chip k-st" id="tumAll">${K_STAR}<b>${esc(tr('hdr.tumars',{n:done}))}</b></button></div>
-   <section class="k-card k-day" id="cardDay">${ORN_STRIP}<span class="k-eye">${esc(tr('day.title'))}</span>
+   <section class="k-card k-day" id="cardDay">${ORN_STRIP}<h2 class="k-eye">${esc(tr('day.title'))}</h2>
     <div class="k-task"><b>${esc(tr('day.solve'))}</b><span class="k-bar"><i style="width:${pct(day.s/3)}%"></i></span><small>${esc(tr('day.count',{n:Math.min(day.s,3),m:3}))}</small></div>
     <div class="k-task"><b>${esc(tr('day.riddle'))}</b><span class="k-bar"><i style="width:${pct(day.r)}%"></i></span><small>${esc(tr('day.count',{n:Math.min(day.r,1),m:1}))}</small></div>
     ${finished?`<p class="k-good">${esc(tr('day.done'))}</p>`:''}</section>
    ${taleCard('')}
-   <section class="k-card" id="cardTum"><span class="k-eye">${esc(tr('tum.card'))}</span>
+   <section class="k-card" id="cardTum"><h2 class="k-eye">${esc(tr('tum.card'))}</h2>
     ${last.length?`<div class="tlast">${last.map(i=>`<button type="button" class="tmini" data-tm="${i}" aria-label="${esc(X.nm(i))}">${X.tumarSVG(i,true)}</button>`).join('')}</div>`:`<p class="k-note">${esc(tr('tum.empty'))}</p>`}
     <p class="k-note">${esc(tr('tum.total',{n:done,m:n}))}</p></section>
-   <section class="k-card" id="cardFb"><span class="k-eye">${esc(tr('fb.cardTitle'))}</span><p class="k-note">${esc(tr('fb.cardText'))}</p><button type="button" class="k-3d k-3d-w" data-fb>${esc(tr('fb.cardBtn'))}</button></section>`;
-  if(adultsOn())h+=`<section class="k-card k-par" id="cardPar"><b>${esc(tr('par.title'))}</b><p class="k-note">${esc(tr('par.lead'))}</p>
+   <section class="k-card" id="cardFb"><h2 class="k-eye">${esc(tr('fb.cardTitle'))}</h2><p class="k-note">${esc(tr('fb.cardText'))}</p><button type="button" class="k-3d k-3d-w" data-fb>${esc(tr('fb.cardBtn'))}</button></section>`;
+  if(adultsOn())h+=`<section class="k-card k-par" id="cardPar"><h2>${esc(tr('par.title'))}</h2><p class="k-note">${esc(tr('par.lead'))}</p>
     <div class="k-row"><button type="button" class="k-3d k-3d-g" id="parOpen">${esc(tr('par.open'))}</button><button type="button" class="k-3d k-3d-w" id="parLogin">${esc(tr('par.login'))}</button></div><div id="authHome"></div></section>`;
   r.innerHTML=h;
   $('tumAll').onclick=()=>X.go('tumar');

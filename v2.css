@@ -336,7 +336,7 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
 .kmap{position:relative;background:var(--k-sky);color:var(--k-ink);font-family:var(--font)}
 .kmap .k-tale-top{margin:10px 16px 0;z-index:3}
 .k-box{position:relative;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.kmob .k-box{height:calc(100dvh - 64px - 70px - 112px)}
+
 .k-scene{position:relative;width:100%}
 .k-bg{position:absolute;left:0;top:0;display:block}
 .k-node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2}
@@ -429,3 +429,17 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
 .shell[data-track="tales"] .mtop .tcount{white-space:nowrap}
 .shell[data-track="tales"] .foot{color:var(--muted);background:var(--paper)}
 .shell[data-track="tales"] .foot a{color:var(--ink)}
+.kmap .k-tools{position:absolute;right:14px;top:14px;z-index:4;display:flex;gap:8px}
+.kmap .k-tools .pathchip{position:static}
+.kmap .k-tools .rnd,.kmap .k-tools .pathchip{width:44px;height:44px;border-radius:999px;background:#fff;border:0;box-shadow:0 2px 0 rgba(42,33,23,.12);color:var(--k-ink);display:grid;place-items:center}
+.kmob .k-tools{top:auto;bottom:auto;position:absolute;right:14px;margin-top:-58px}
+.rcol h2.k-eye{margin:0;font:800 .78rem var(--font);color:var(--k-red)}
+.k-par h2{margin:0;font:900 1.02rem var(--font);color:var(--k-ink)}
+/* телефон: карта занимает ровно место между шапкой и нижним меню (с безопасными зонами): сказка, прокручиваемая карта, подвал */
+@media (max-width:759px){
+  .kmap.kmob{display:flex;flex-direction:column;height:calc(100vh - var(--mt) - var(--bn));height:calc(100dvh - var(--mt) - var(--bn))}
+  .kmob .k-tale-top{flex:none}
+  .kmob .k-box{flex:1 1 auto;min-height:0}
+  .kmob .k-foot{flex:none;padding:0 8px}
+  .kmob .k-tools{top:auto;margin-top:0;bottom:auto}
+}

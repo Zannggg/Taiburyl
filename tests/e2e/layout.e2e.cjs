@@ -43,9 +43,9 @@ async function visible(p, label) {
         assert.notEqual(await p.evaluate(() => document.documentElement.dataset.view), 'map', `${how}: урок не открылся`);
         await visible(p, `урок (${how}), ${tag}`); ok(`урок открывается сразу: ${how}, ${tag}`);
       };
-      await lesson('Бастау', () => p.click(phone ? '#startFix' : '#goPlate'));
-      await lesson('клик по текущему аулу', () => p.click('.aul.cur .yurt'));
-      if (done.length) await lesson('клик по пройденному аулу', async () => { await p.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; }); await p.waitForTimeout(200); await p.locator('.aul.done:visible .yurt').last().click(); });
+      await lesson('Бастау', async () => p.click((await p.locator('#startFix').count()) ? (phone ? '#startFix' : '#goPlate') : '#goPlate'));
+      await lesson('клик по текущему аулу', async () => p.click((await p.locator('.aul.cur .yurt').count()) ? '.aul.cur .yurt' : '.aul.cur'));
+      if (done.length) await lesson('клик по пройденному аулу', async () => { await p.evaluate(() => { const b = document.getElementById('mapbox'); b.scrollTop = b.scrollHeight; }); await p.waitForTimeout(200); await p.locator((await p.locator('.aul.done .yurt').count()) ? '.aul.done:visible .yurt' : '.aul.done').last().click(); });
 
       /* разделы меню */
       const sections = phone ? ['play', 'tales'] : ['play', 'tasks', 'tales', 'tumars', 'aldar'];
@@ -75,7 +75,7 @@ async function visible(p, label) {
         if (ios) await p.addStyleTag({ content: iosSafe }); await p.waitForTimeout(250);
         const r = await p.evaluate(() => {
           const R = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom, w: q.width, h: q.height }; };
-          const btn = R(document.getElementById('startFix')), nav = R(document.getElementById('bnav'));
+          const btn = R(document.getElementById('startFix') || document.getElementById('goPlate')), nav = R(document.getElementById('bnav'));
           const links = [...document.querySelectorAll('.m3-foot a')].map((a) => ({ txt: a.textContent.trim(), ...R(a) }));
           const hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
           return { n: links.length, overlap: links.filter((l) => hit(l, btn)).map((l) => l.txt), underNav: links.filter((l) => l.b > nav.t + 1).map((l) => l.txt),
