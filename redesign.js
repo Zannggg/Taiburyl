@@ -286,7 +286,7 @@ function yurtMini(x,y,sc,roof){
   return `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M-20 0V-20Q-20 -28 0 -37Q20 -28 20 -20V0Z" fill="${roof||'#FBF1D6'}" stroke="#4A2E1E" stroke-width="2.4" stroke-linejoin="round"/><path d="M-20 -17h40v9h-40z" fill="#B23A2E" stroke="#4A2E1E" stroke-width="2"/><path d="M-5 0V-6Q-5 -11 0 -11Q5 -11 5 -6V0Z" fill="#E3B23C" stroke="#4A2E1E" stroke-width="1.8"/><circle cx="0" cy="-37" r="2.6" fill="#E3B23C" stroke="#4A2E1E" stroke-width="1.4"/></g>`;
 }
 function ordaSVG(){
-  const brand=document.getElementById('brandIco'),horse=brand?brand.innerHTML:'';
+  const horse=window.TB_HORSE_MINI||'';
   return `<svg class="m3-orda-svg" viewBox="-120 -134 240 156" aria-hidden="true">
    <path d="M-120 22C-104 -4 -62 -16 0 -18C62 -16 104 -4 120 22Z" fill="#CDB174" stroke="#4A2E1E" stroke-opacity=".5" stroke-width="2"/>
    <path d="M-84 6C-60 -2 -34 -5 -10 -5" fill="none" stroke="#B89B5E" stroke-width="3" stroke-linecap="round" opacity=".7"/>
@@ -318,7 +318,108 @@ const spaceLink=(k,key)=>`<a href="#" role="button" data-space="${k}">${esc(tr(k
 const spaceLinks=()=>spaceLink('teacher','sp.teacher')+' · '+spaceLink('parent','sp.parent')+' · '+spaceLink('join','sp.join');
 const footLinks=()=>spaceLinks()+' · '+footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses');
 
+/* ================= v2: детская карта по макетам _design_v2 (Kids, KidsDesktop) =================
+   Плоская степь: небо, солнце, зелёные холмы, песчаные полосы; извилистая тропа с пунктиром; аулы — круглые
+   объёмные кнопки (пройден — зелёная с галочкой, текущий — золотая «Бастау», закрытый — бежевая с замком);
+   юрты по краям; маскот tai.png с облачком у текущего аула; карточка сказки Қорқыт ата с орнаментом.
+   Прежняя карта в перспективе остаётся за флагом localStorage tb-map3d = 1 (её проверяют map.e2e и trail.e2e). */
+const KMAP_V2=()=>lget('tb-map3d')!=='1';
+const ORN_STRIP='<span class="k-orn" aria-hidden="true"></span>';
+const K_LOCK='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const K_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+const K_FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-5 1-8z" fill="currentColor"/></svg>';
+const K_STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z" fill="currentColor"/></svg>';
+const kYurt=(x,y,sc,c)=>`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${sc})"><path d="M-26 0 Q 0 -30 26 0 Z" style="fill:#fff"/><rect x="-26" y="0" width="52" height="22" style="fill:#fff"/><rect x="-26" y="4" width="52" height="5" style="fill:var(${c})"/><rect x="-6" y="9" width="12" height="13" style="fill:var(${c})"/></g>`;
+function nextTale(){const i=X.KOR.findIndex(k=>!X.korDone.has(k.id));return i<0?null:{i,k:X.KOR[i]};}
+function taleCard(cls){
+  const t=nextTale();if(!t)return '';
+  const pages=t.k.pages?t.k.pages.length:0,voice=!!voiceFor(t.k.id);
+  return `<section class="k-card k-tale${cls?' '+cls:''}">${ORN_STRIP}<div class="k-tale-t"><span class="k-eye">${esc(tr('kmap.korkyt'))}</span><b>${esc(t.k.name[lang()])}</b>
+    <small>${esc(tr('kmap.pages',{n:pages}))}${voice?' · '+esc(tr('kmap.voice')):''}</small></div>
+    <button type="button" class="k-play" data-ktale="${t.i}" aria-label="${esc(tr('hdr.listen'))}">${K_PLAY}</button></section>`;
+}
+function openNextTale(i){const k=X.KOR[i];if(!k){X.go('tales');return;}if(voiceFor(k.id))playVoice(k.id);X.openTale(i);}
+function renderKidsMap(keepCam){
+  const n=X.LESSONS.length,done=doneCount(),ci=curIdx(),allDone=X.nextIdx()==null,cur=allDone?n-1:ci,mob=isMobile(),bset=bDone();
+  const prevTop=keepCam&&$('mapbox')?$('mapbox').scrollTop:null;
+  let nodes='';
+  for(let i=0;i<n;i++){
+    const isDone=X.isDone(i),gated=X.isGated(i),isCur=!allDone&&i===ci&&!gated,kind=isCur?'cur':isDone?'done':'lock';
+    const label=`${i+1}. ${aulName(i)}${isDone?', '+tr('map.done'):gated?', '+tr('map.lockedAria'):''}`;
+    nodes+=`<div class="k-node k-${kind}" data-i="${i}">
+      <button type="button" class="aul ${kind} k-btn"${isCur?' id="goPlate"':''} data-aul="${i}" aria-label="${esc(label)}"${gated?' aria-disabled="true"':''}>${isCur?esc(tr('map.start')):kind==='done'?CHECK:K_LOCK}</button>
+      <span class="k-lbl">${esc(aulName(i))}</span></div>`;
+  }
+  CFG.bonuses.filter(b=>b.after>=1&&b.after<n).forEach(b=>{
+    const st=bset.has(b.id)?'done':X.isDone(b.after-1)?'open':'locked';
+    nodes+=`<button type="button" class="bonus k-bonus ${st}" data-bonus="${esc(b.id)}" data-after="${b.after}" aria-label="${esc((b.type==='task'?tr('bonus.task'):tr('bonus.riddle'))+': '+(st==='open'?tr('bonus.open'):st==='done'?tr('bonus.done'):tr('bonus.locked')))}"${st==='locked'?' aria-disabled="true"':''}>${BIC[st]}</button>`;
+  });
+  const tai=(CFG.characters.find(c=>c.id==='taiburyl')||{});
+  const lines=allDone?(tai.finishLines||[]):(tai.lines||[]),line=lines.length?lines[Math.min(cur,lines.length-1)]:null;
+  const region=`<button type="button" class="k-card k-region" id="toPath"><span class="k-eye">${esc(tr('nav.path'))} · ${esc(tr('hdr.aul',{n:allDone?n:ci+1,d:done}))}</span><b>${esc(aulName(cur))}</b></button>`;
+  app.innerHTML=`<div class="kmap mapview${mob?' kmob':''}">
+    ${mob?taleCard('k-tale-top'):region}
+    <div class="k-box" id="mapbox"><div class="k-scene" id="mscene">
+      <svg class="k-bg" id="kbg" aria-hidden="true"></svg>
+      ${allDone?`<span class="k-soon" id="m3soon">${esc(tr('map.soon'))}</span>`:''}
+      <div class="k-nodes" id="m3nodes">${nodes}</div>
+      <div class="k-tai chr current" id="ktai" data-ch="taiburyl">${line?`<div class="k-bub">${esc(LL(line))}</div>`:''}<img src="assets/characters/tai.png" width="400" height="449" alt="${esc(LL(tai.alt||{kz:'Тайбурыл',ru:'Тайбурыл'}))}" decoding="async"></div>
+    </div></div>
+    <div class="k-tools"><button type="button" class="pathchip" id="pathChip" aria-label="${esc(tr('path.all'))}" title="${esc(tr('path.all'))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+      ${mob?'':`<button type="button" class="rnd rnd-q" id="qSndBtn" aria-label="${esc(SND.on?tr('snd.quickOff'):tr('snd.quickOn'))}">${SND.on?ICO.spk:ICO.spkOff}</button><button type="button" class="rnd" id="sndBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('set.title'))}" title="${esc(tr('set.title'))}">${ICO.gear}</button>`}</div>
+    ${mob?`<div class="m3-foot k-foot"><div class="mf-row">${spaceLinks()}</div><div class="mf-row">${footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses')}</div></div>`:''}
+  </div>`;
+  const box=$('mapbox'),stage=$('mscene');
+  const lay=()=>{
+    if(!stage.isConnected||!$('kbg'))return;   /* карта уже закрыта */
+    const W=Math.max(300,stage.clientWidth),step=mob?124:132,top=mob?230:250,H=top+(n-1)*step+(mob?150:170);
+    stage.style.height=H+'px';
+    const A=Math.min(W*.27,mob?96:230),cx=W/2+(mob?8:0);
+    const pt=i=>({x:cx+A*Math.sin(i*1.15+.5),y:H-(mob?96:110)-i*step});
+    const P=[...Array(n)].map((_,i)=>pt(i)),pre={x:cx+A*Math.sin(-.65),y:H+40},post={x:cx+A*.2,y:-20};
+    const all=[pre].concat(P,[post]);
+    let d=`M${all[0].x.toFixed(1)} ${all[0].y.toFixed(1)}`;
+    for(let k=0;k<all.length-1;k++){const p0=all[Math.max(0,k-1)],p1=all[k],p2=all[k+1],p3=all[Math.min(all.length-1,k+2)];
+      d+=` C${(p1.x+(p2.x-p0.x)/6).toFixed(1)} ${(p1.y+(p2.y-p0.y)/6).toFixed(1)},${(p2.x-(p3.x-p1.x)/6).toFixed(1)} ${(p2.y-(p3.y-p1.y)/6).toFixed(1)},${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;}
+    /* фон: небо сверху, солнце, холмы, песчаные полосы с волнистыми краями; юрты по краям */
+    const wave=(y,a)=>`M0 ${y} C ${W*.25} ${y-a}, ${W*.5} ${y+a}, ${W*.72} ${y-a*.6} S ${W} ${y+a*.4}, ${W} ${y} L${W} ${H} L0 ${H} Z`;
+    let bands='';for(let y=top+260,k=0;y<H;y+=420,k++)bands+=`<path d="${wave(y,22)}" style="fill:var(${k%2?'--k-sand':'--k-sand-2'})"/>`;
+    let yurts='';const cols=['--k-red','--k-blue','--k-ok-d'];
+    for(let y=top+120,k=0;y<H-60;y+=mob?300:260,k++){const left=k%2===0,x=left?(mob?34:W*.1):(mob?W-34:W*.9);yurts+=kYurt(x,y,mob?.8:1,cols[k%3]);}
+    const svg=$('kbg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
+    svg.innerHTML=`<rect width="${W}" height="${H}" style="fill:var(--k-sky)"/><circle cx="${W-(mob?60:140)}" cy="${mob?90:120}" r="${mob?34:62}" style="fill:var(--k-sun)"/>
+      <path d="${wave(top-40,40)}" style="fill:var(--k-hill)"/><path d="${wave(top+60,26)}" style="fill:var(--k-sand)"/>${bands}${yurts}
+      <path d="${d}" fill="none" style="stroke:var(--k-path)" stroke-width="${mob?16:20}" stroke-linecap="round"/><path d="${d}" fill="none" style="stroke:var(--k-path-dot)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>`;
+    stage.querySelectorAll('.k-node').forEach(el=>{const p=P[+el.dataset.i];el.style.left=p.x.toFixed(0)+'px';el.style.top=p.y.toFixed(0)+'px';});
+    stage.querySelectorAll('.k-bonus').forEach(el=>{const a=+el.dataset.after,p0=P[a-1],p1=P[a],side=p0.x+p1.x>2*cx?-1:1;el.style.left=((p0.x+p1.x)/2+side*(mob?70:110)).toFixed(0)+'px';el.style.top=((p0.y+p1.y)/2).toFixed(0)+'px';});
+    const c=P[cur],ta=$('ktai'),tw=mob?118:150,side=c.x>cx?-1:1;
+    ta.style.width=tw+'px';ta.style.left=Math.max(4,Math.min(W-tw-4,c.x+side*(mob?66:96)-(side<0?tw:0))).toFixed(0)+'px';ta.style.top=(c.y-tw*1.02).toFixed(0)+'px';   /* ноги маскота на уровне текущего аула: ниже — тропа к пройденным */
+    ta.classList.toggle('k-left',side<0);
+    const s=$('m3soon');if(s){s.style.left=(post.x).toFixed(0)+'px';s.style.top='40px';}
+    if(prevTop!=null)box.scrollTop=prevTop;else box.scrollTop=Math.max(0,c.y-box.clientHeight*.55);
+  };
+  lay();
+  if(MAPRO)MAPRO.disconnect();
+  if(window.ResizeObserver){let w0=stage.clientWidth,h0=box.clientHeight;MAPRO=new ResizeObserver(()=>{if(!stage.isConnected){MAPRO.disconnect();return;}
+    if(stage.clientWidth!==w0){w0=stage.clientWidth;lay();}
+    /* высота окна карты изменилась (поворот, панели браузера): текущий аул снова должен быть в кадре */
+    if(box.clientHeight!==h0){h0=box.clientHeight;const b=stage.querySelector('.k-cur'),r=b&&b.getBoundingClientRect(),q=box.getBoundingClientRect();if(r&&(r.top<q.top||r.bottom>q.bottom))box.scrollTop+=r.top+r.height/2-(q.top+q.height*.55);}});
+    MAPRO.observe(stage);MAPRO.observe(box);}
+  const startCur=()=>{X.openLesson(allDone?0:ci);};
+  app.querySelector('.kmap').onclick=e=>{
+    const tl=e.target.closest('[data-ktale]');if(tl){fx('tap');openNextTale(+tl.dataset.ktale);return;}
+    const bn=e.target.closest('[data-bonus]');
+    if(bn){if(bn.classList.contains('locked')){X.toast(tr('bonus.locked'));return;}fx('tap');openBonus(bn.dataset.bonus);return;}
+    const a=e.target.closest('[data-aul]');
+    if(a){const i=+a.dataset.aul;if(X.isGated(i)){sayGate(a);return;}fx('tap');if(a.classList.contains('cur'))startCur();else X.openLesson(i);return;}
+    if(e.target.closest('#toPath')||e.target.closest('#pathChip'))X.go('path');
+  };
+  if($('sndBtn'))$('sndBtn').onclick=e=>{e.stopPropagation();toggleSndPanel();};
+  if($('qSndBtn'))$('qSndBtn').onclick=e=>{e.stopPropagation();toggleSound();};
+  fillRight();
+}
 function renderMap(keepCam){
+  if(KMAP_V2())return renderKidsMap(keepCam);
   const n=X.LESSONS.length,done=doneCount(),ci=curIdx(),allDone=X.nextIdx()==null,mob=isMobile();
   const sz=mapSizes(),w=buildWorld(n),bset=bDone();
   const shownN=allDone?n:ci+1,nameCur=aulName(ci),cur=allDone?n-1:ci;
@@ -612,6 +713,7 @@ function refreshMapStates(){if(X.view()==='map')renderMap(true);}
 /* ================= правая колонка ================= */
 function fillRight(){
   const r=$('rcol');if(!r)return;
+  if(KMAP_V2())return fillRightV2(r);
   const day=dayGet(),n=X.LESSONS.length,done=doneCount();
   const last=X.LESSONS.map((_,i)=>i).filter(i=>X.isDone(i)).slice(-3).reverse();
   const row=(lbl,a,b)=>`<div class="drow"><b>${esc(lbl)}</b><div class="bar"><span style="width:${Math.min(100,a/b*100)}%"></span></div><i>${esc(tr('day.count',{n:Math.min(a,b),m:b}))}</i></div>`;
@@ -637,6 +739,33 @@ function fillRight(){
   if($('authHome')&&window.TBAuth&&!isMobile())window.TBAuth.mountHome($('authHome'));
 }
 
+/* v2: правая колонка детской карты (KidsDesktop): серия и тұмары, задание дня с орнаментом, сказка, тұмары, отзыв, ата-ана кабинеті */
+function fillRightV2(r){
+  const day=dayGet(),n=X.LESSONS.length,done=doneCount(),sn=si().n;
+  const last=X.LESSONS.map((_,i)=>i).filter(i=>X.isDone(i)).slice(-3).reverse();
+  const pct=v=>Math.min(100,Math.round(v*100));
+  const finished=day.s>=3&&day.r>=1;
+  let h=`<div class="k-chips"><span class="k-chip k-fl">${K_FLAME}<b>${esc(tr('kmap.days',{n:sn}))}</b></span><button type="button" class="k-chip k-st" id="tumAll">${K_STAR}<b>${esc(tr('hdr.tumars',{n:done}))}</b></button></div>
+   <section class="k-card k-day" id="cardDay">${ORN_STRIP}<h2 class="k-eye">${esc(tr('day.title'))}</h2>
+    <div class="k-task"><b>${esc(tr('day.solve'))}</b><span class="k-bar"><i style="width:${pct(day.s/3)}%"></i></span><small>${esc(tr('day.count',{n:Math.min(day.s,3),m:3}))}</small></div>
+    <div class="k-task"><b>${esc(tr('day.riddle'))}</b><span class="k-bar"><i style="width:${pct(day.r)}%"></i></span><small>${esc(tr('day.count',{n:Math.min(day.r,1),m:1}))}</small></div>
+    ${finished?`<p class="k-good">${esc(tr('day.done'))}</p>`:''}</section>
+   ${taleCard('')}
+   <section class="k-card" id="cardTum"><h2 class="k-eye">${esc(tr('tum.card'))}</h2>
+    ${last.length?`<div class="tlast">${last.map(i=>`<button type="button" class="tmini" data-tm="${i}" aria-label="${esc(X.nm(i))}">${X.tumarSVG(i,true)}</button>`).join('')}</div>`:`<p class="k-note">${esc(tr('tum.empty'))}</p>`}
+    <p class="k-note">${esc(tr('tum.total',{n:done,m:n}))}</p></section>
+   <section class="k-card" id="cardFb"><h2 class="k-eye">${esc(tr('fb.cardTitle'))}</h2><p class="k-note">${esc(tr('fb.cardText'))}</p><button type="button" class="k-3d k-3d-w" data-fb>${esc(tr('fb.cardBtn'))}</button></section>`;
+  if(adultsOn())h+=`<section class="k-card k-par" id="cardPar"><h2>${esc(tr('par.title'))}</h2><p class="k-note">${esc(tr('par.lead'))}</p>
+    <div class="k-row"><button type="button" class="k-3d k-3d-g" id="parOpen">${esc(tr('par.open'))}</button><button type="button" class="k-3d k-3d-w" id="parLogin">${esc(tr('par.login'))}</button></div><div id="authHome"></div></section>`;
+  r.innerHTML=h;
+  $('tumAll').onclick=()=>X.go('tumar');
+  r.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>X.go('tumar'));
+  r.querySelectorAll('[data-ktale]').forEach(b=>b.onclick=()=>{fx('tap');openNextTale(+b.dataset.ktale);});
+  const ab=$('adultBtn');
+  if($('parOpen'))$('parOpen').onclick=()=>{if(ab)ab.click();};
+  if($('parLogin'))$('parLogin').onclick=()=>{if(ab)ab.click();};
+  if($('authHome')&&window.TBAuth&&!isMobile())window.TBAuth.mountHome($('authHome'));
+}
 const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 const LOCK='<svg class="plk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#E3B23C" stroke="#4A2E1E" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#4A2E1E" stroke-width="2.2" stroke-linecap="round"/></svg>';
 function renderPath(){
@@ -674,37 +803,18 @@ function renderTales(){
 /* ================= первый экран ================= */
 const PROG_KEYS=['tb-prog','tb-aprog','tb-kor','tb-leg','tb-pz','tb-ald','tb-aul','tb-path','tb-bonus','tb-pt'];
 function isNewVisitor(){if(lget('tb-intro')==='1')return false;return !PROG_KEYS.some(k=>{const v=lget(k);return v&&v!=='[]'&&v!=='0'&&v!=='{"done":[]}';});}
+/* v2: первый экран нового посетителя — лендинг (landing.js). Прежняя сцена с Тайбурылом и Қобыланды
+   больше не показывается взрослым; дети попадают на путь сказок через «Балаларға → Ертегілер жолын ашу» (туториал как раньше). */
 function renderIntro(){
-  const base=(CFG.characters.find(c=>c.id==='taiburyl')||{}).img||'assets/characters/taiburyl';
-  const kob=(CFG.characters.find(c=>c.id==='kobylandy')||{}).img||'assets/characters/kobylandy';
-  app.innerHTML=`<div class="intro"><div class="intro-lang" role="group" aria-label="${esc(tr('snd.lang'))}">
-     <button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div>
-   <h1 class="promise">${esc(tr('first.promise'))}</h1>
-   <div class="iscene${RM?' end':''}" id="iscene">
-     <div class="isky"></div>
-     <svg class="imts" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200V120L90 60L150 105L250 20L350 100L420 55L520 120L620 40L720 100L800 70V200Z" fill="#9A9CC8"/><path d="M250 20L228 60L246 52L262 66L278 52L296 60Z" fill="#fff"/><path d="M620 40L600 76L618 68L632 80L646 66L662 76Z" fill="#fff"/></svg>
-     <svg class="isun" viewBox="-60 -60 120 120" aria-hidden="true"><g stroke="#F3A83B" stroke-width="5" stroke-linecap="round">${[...Array(12)].map((_,i)=>`<path d="M0 -44V-56" transform="rotate(${i*30})"/>`).join('')}</g><circle r="34" fill="#F7B040" stroke="#E58E26" stroke-width="3"/></svg>
-     <div class="iground"></div>
-     <div class="iyurt y1">${yurtSVG('done')}</div><div class="iyurt y2">${yurtSVG('cur')}</div>
-     <picture class="itai"><source srcset="${esc(base)}.webp" type="image/webp"><img src="${esc(base)}.png" alt="${esc(LL({kz:'Тайбурыл',ru:'Тайбурыл'}))}" decoding="async"></picture>
-     <picture class="ikob"><source srcset="${esc(kob)}.webp" type="image/webp"><img src="${esc(kob)}.png" alt="${esc(LL({kz:'Қобыланды',ru:'Қобыланды'}))}" decoding="async"></picture>
-     <div class="ibub"><div class="stitch">${esc(tr('first.tai'))}</div></div>
-     <button type="button" class="iskip" id="iSkip">${esc(tr('first.skip'))}</button>
-   </div>
-   <h2 class="trk-t">${esc(tr('trk.title'))}</h2>
-   <div class="trk">
-     <button type="button" class="startbig trk-b" id="iStart"><b>${esc(tr('trk.new'))}</b><small>${esc(tr('trk.newSub'))}</small></button>
-     <button type="button" class="startbig trk-b trk-p" id="iPlay"><b>${esc(tr('trk.play'))}</b><small>${esc(tr('trk.playSub'))}</small></button>
-   </div>
-   <p class="inote">${esc(tr('first.note'))}</p></div>`;
-  const sc=$('iscene');
-  sc.querySelectorAll('img').forEach(im=>{im.onerror=()=>{im.closest('picture').style.visibility='hidden';};});
-  $('iSkip').onclick=()=>{sc.classList.add('end');$('iSkip').hidden=true;};
-  const to=setTimeout(()=>{const s=$('iSkip');if(s)s.hidden=true;},RM?0:5200);
-  if(RM)$('iSkip').hidden=true;
-  $('iStart').onclick=()=>{clearTimeout(to);lset('tb-intro','1');const again=introReplay||lget('tb-tut')!=='1';introReplay=false;if(X.trackLocked())X.go('map');else X.setTrack('tales');if(again&&X.track()==='tales')setTimeout(startTutorial,400);};
-  $('iPlay').onclick=()=>{clearTimeout(to);lset('tb-intro','1');introReplay=false;if(X.trackLocked())X.go('map');else X.setTrack('puzzles');};
-  app.querySelector('.intro-lang').onclick=e=>{const b=e.target.closest('[data-lg]');if(b)X.setLang(b.dataset.lg);};
+  if(!window.TBLanding){app.innerHTML='';return;}
+  TBLanding.render(app,{lang,setLang:l=>X.setLang(l),
+    startTrack(k,then){
+      lset('tb-intro','1');
+      const again=introReplay||lget('tb-tut')!=='1';introReplay=false;
+      if(X.trackLocked())X.go('map');else X.setTrack(k);
+      if(k==='tales'&&again&&X.track()==='tales')setTimeout(startTutorial,400);
+      if(then)setTimeout(then,0);
+    }});
 }
 
 /* ================= панель «Дыбыс» ================= */
@@ -753,7 +863,7 @@ function toggleSound(){SND.on=!SND.on;SND.started=true;if(!SND.ctx)unlock();save
 function toggleSndPanel(){spOpen?closeSndPanel():openSndPanel();}
 function openSndPanel(){const p=ensurePanel();p.innerHTML=sndPanelHTML();mountPanelExtras(p);p.setAttribute('aria-label',tr('snd.title'));p.hidden=false;spOpen=true;
   const b=['sndBtn','sndBtnM','sndBtnS'].map($).find(x=>x&&x.offsetParent!==null);
-  if(b){const r=b.getBoundingClientRect();p.style.top=Math.round(r.bottom+8)+'px';p.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';}
+  if(b){const r=b.getBoundingClientRect();p.style.top=Math.round(r.bottom+8)+'px';p.style.right=Math.max(8,Math.min(Math.round(innerWidth-r.right),innerWidth-p.offsetWidth-8))+'px';}   /* v2: справа от кнопки есть аватарка — панель не должна уходить за левый край */
   document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>b.setAttribute('aria-expanded','true'));}
 function closeSndPanel(){const p=$('sndp');if(p)p.hidden=true;spOpen=false;document.querySelectorAll('#sndBtn,#sndBtnM,#sndBtnS').forEach(b=>b.setAttribute('aria-expanded','false'));}
 function syncSndBtns(){
@@ -792,13 +902,17 @@ function feedbackLink(i){
 /* ================= трек «играющих»: взрослый стиль (pz.css) и тема оформления =================
    html.trk-pz включается только в треке задач (кроме экрана знакомства); data-pz = dark | light.
    Выбор хранится в tb-pzth: auto (как на устройстве, по умолчанию) | dark | light. */
-const pzTheme=()=>{const v=lget('tb-pzth');return v==='dark'||v==='light'?v:'auto';};
+const pzTheme=()=>{const v=lget('tb-pzth');return v==='dark'||v==='auto'?v:'light';};   /* v2: по умолчанию светлая */
 const sysDark=()=>!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 let pzForce=false;   /* space.js: открыт кабинет группы «играющих» — взрослый стиль на любом треке устройства */
 function applyPz(v){
   const vv=v||X.view(),h=document.documentElement,on=(X.track()==='puzzles'&&vv!=='intro')||(pzForce&&vv==='space');
   h.classList.toggle('trk-pz',on);
-  if(on){const t=pzTheme();h.dataset.pz=t==='auto'?(sysDark()?'dark':'light'):t;}else delete h.dataset.pz;
+  const t=pzTheme(),th=t==='auto'?(sysDark()?'dark':'light'):t;
+  if(on)h.dataset.pz=th;else delete h.dataset.pz;
+  /* тёмная тема v2 — во взрослой части (трек задач, аккаунт, кабинеты); сказки и карта всегда светлые */
+  const adult=on||['adult','group','parent','teacher','space'].includes(vv);
+  if(adult&&th==='dark')h.dataset.theme='dark';else delete h.dataset.theme;
 }
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(X)applyPz();});
 
@@ -807,27 +921,33 @@ const SEL={map:'path',lesson:'path',path:'path',play:'play',tasks:'tasks',trials
   tumar:'tumars',ptrain:'trainer',amap:'aldar',alesson:'aldar',adult:'adults',group:'adults',parent:'adults',teacher:'adults'};
 const GO={trainer:'ptrain',path:'map',play:'play',tasks:'tasks',tales:'tales',tumars:'tumar',aldar:'amap'};
 /* вызывается ДО отрисовки раздела: оболочка (меню, правая колонка) должна уже иметь итоговый вид, иначе карта измерит чужую ширину */
-function prepare(v){const sh=$('shell');if(!sh)return;applyPz(v);sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
+function prepare(v){const sh=$('shell');if(!sh)return;applyPz(v);sh.classList.toggle('k2',KMAP_V2());sh.dataset.track=X.track()==='puzzles'?'puzzles':'tales';sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';const rc=$('rcol');if(rc)rc.hidden=!(v==='map'||v==='path');}
 function shell(){
   const sh=$('shell');if(!sh)return;
   const v=X.view();
   sh.dataset.view=v==='intro'?'intro':(v==='map'||v==='path')?'map':'page';
   const pz=X.track()==='puzzles';
   sh.dataset.track=pz?'puzzles':'tales';
+  sh.classList.toggle('k2',KMAP_V2());   /* v2: тёмная боковая панель сказок — только с новой картой-степью */
   applyPz();
   let sel=SEL[v]||(pz?'trainer':'path');
-  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'||sc==='test'?'trainer':sc==='openings'?'openings':'puzzles';}
+  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'?'trainer':sc==='test'?'test':sc==='openings'?'openings':'puzzles';}
   const lockPz=pz&&X.trackLocked();
-  const pzItems=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')],['openings',tr('nav.openings')]].concat(lockPz?[]:[['play',tr('nav.play')]]);
+  /* v2: меню трека — Басты · Есептер · Дебюттер · Талдау (+ Ойын в верхнем меню компьютера) */
+  const pzBase=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')],['openings',tr('nav.openings')],['test',tr('nav.test')]];
+  const pzItems=pzBase.concat(lockPz?[]:[['play',tr('nav.play')]]);
   const items=pz?pzItems
     :[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
-  $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
+  const icoOf=k=>pz&&PZI[k]&&window.TBI?TBI(PZI[k]):ICO[k];
+  $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${icoOf(k)}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
-  const b4=adults?['adults',tr('nav.adults')]:['tumars',tr('nav.tumars')];
-  const bi=pz?pzItems.concat(adults?[b4]:[])
+  const meU=window.TBAuth&&TBAuth.user&&TBAuth.user(),me=!!(meU&&meU.role==='self');   /* роль «Өзім үшін»: пункт ведёт на «Менің прогресім» */
+  const b4=adults?['adults',me?TBAuth.text('meProg'):tr('nav.adults')]:['tumars',tr('nav.tumars')];
+  const bi=pz?pzBase
     :[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
-  $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${ICO[k]}<span>${esc(l)}</span></button>`).join('');
+  $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${icoOf(k)}<span>${esc(l)}</span></button>`).join('');
+  pzHeader(pz);
   $('bnav').setAttribute('aria-label',tr('aria.menuBottom'));
   /* шапка телефона */
   const done=doneCount();
@@ -836,17 +956,34 @@ function shell(){
   syncSndBtns();
   const sm=$('streakM'),sn=si().n;if(sm){sm.hidden=sn<1;sm.innerHTML=ICO.flame+'<b>'+sn+'</b>';sm.title=tr('streak.label',{n:sn});sm.setAttribute('aria-label',tr('streak.label',{n:sn}));}
   const ft=$('foot');if(ft)ft.innerHTML=esc(X.t().foot)+' · '+footLinks();
-  const bi2=$('brandIco'),bm=$('brandIcoM');if(bi2&&bm)bm.innerHTML=bi2.innerHTML;
   $('rcol').hidden=!(v==='map'||v==='path');
   const sp=$('sndp');if(sp&&!sp.hidden){sp.innerHTML=sndPanelHTML();mountPanelExtras(sp);}
   sh.classList.toggle('has-adults',adults);
   syncMusic();
+}
+/* v2: иконки Lucide для трека задач */
+const PZI={trainer:'house',puzzles:'puzzle',openings:'book-open',test:'chart-line',play:'swords',adults:'user'};
+/* v2: шапка трека задач — плашка уровня (последний тест) и круглая аватарка с буквой (вход/профиль) */
+function pzHeader(pz){
+  const mt=$('mtop'),sh=$('shell');if(!mt)return;
+  sh.classList.toggle('v2-pz',pz);
+  let rate=$('rateM'),av=$('avM');
+  if(!rate){rate=document.createElement('span');rate.id='rateM';rate.className='v-chip v2-rate';mt.insertBefore(rate,$('sndBtnM'));}
+  if(!av){av=document.createElement('button');av.type='button';av.id='avM';av.className='v2-av';mt.appendChild(av);
+    av.onclick=()=>{if(window.TBAuth)TBAuth.openAccount();};}
+  const h=window.TBAssess?TBAssess.history():[],last=h.length?h[h.length-1]:null;
+  rate.hidden=!pz||!last;if(last){rate.textContent=String(last.r);rate.setAttribute('aria-label',tr('nav.level')+': '+last.r);}
+  const u=window.TBAuth&&TBAuth.user&&TBAuth.user();
+  const letter=u?String((u.name||u.email||'?').trim()[0]||'?').toUpperCase():'';
+  av.hidden=!pz;av.innerHTML=letter?`<span>${esc(letter)}</span>`:(window.TBI?TBI('user'):'');
+  av.setAttribute('aria-label',u?tr('nav.profile'):tr('nav.login'));
 }
 function navClick(e){
   const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;unlock();
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
   if(k==='puzzles'&&window.TBTrainer){X.setMode('chess');TBTrainer.showThemes();return;}
   if(k==='trainer'&&window.TBTrainer){TBTrainer.home();return;}
+  if(k==='test'&&window.TBAssess){X.setMode('chess');TBAssess.open();return;}
   if(k==='openings'&&window.TBOpenings){X.setMode('chess');TBOpenings.open();return;}
   if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path'&&k!=='trainer')X.setMode('chess');
   X.go(GO[k]);
@@ -930,5 +1067,5 @@ function guardLayout(){
 function afterRender(){shell();mobileLinks();guardLayout();}
 function setTab(i){talesTab=i;}
 window.TBR={mvfx,pzCab(on){pzForce=!!on;applyPz();},aulName,lessonIndex:id=>X.LESSONS.findIndex(l=>l.id===id),feedbackLink,mapDebug:()=>MAP&&MAP.dbg,prepare,sayGate,startTutorial,init,afterRender,setTab,renderMap,renderPath,renderTales,renderIntro,isNewVisitor,onSolve,fx,playVoice,syncMusic,
-  markIntroSeen(){lset('tb-intro','1');}};
+  markIntroSeen(){lset('tb-intro','1');},theme:pzTheme,setTheme(v){lset('tb-pzth',v==='dark'||v==='auto'?v:'light');applyPz();}};
 })();

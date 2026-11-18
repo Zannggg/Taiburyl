@@ -106,6 +106,10 @@ function finish(timeUp){
   const rep={t:Math.floor(Date.now()/1000),r:Math.round(r.est/10)*10,n:r.solved,m:r.done,ms:Math.round((Date.now()-r.t0)/1000),th:r.res,up:timeUp?1:0};
   const prev=last();rep.d=prev?rep.r-prev.r:null;
   hist.push(rep);save();
+  /* v2: план на главной — 2–3 слабые темы теста первыми, затем ещё не начатые до 5 тем */
+  try{const all=TR().themes?TR().themes():Object.keys(rep.th),weak=Object.keys(rep.th).filter(t=>rep.th[t]===0);
+    const rest=all.filter(t=>!weak.includes(t)&&rep.th[t]!==1).concat(all.filter(t=>rep.th[t]===1&&!weak.includes(t)));
+    A.LS.setItem('tb-plan',JSON.stringify({themes:weak.slice(0,3).concat(rest).slice(0,5),t:Date.now(),src:'test',r:rep.r}));}catch(e){}
   const extra=extraX();if(extra&&extra.onAssessment)try{extra.onAssessment({rating:rep.r,solved:rep.n,total:rep.m,themes:rep.th});}catch(e){}
   A.onSolve();
   R=null;view='report';TR().show('test',render);
@@ -140,7 +144,7 @@ function renderReport(){
   const recs=weak.slice(0,3).map(w=>w.t+'-'+levelOf(rep.r));
   const ex=extraX(),kid=ex&&ex.who&&ex.who();
   root.innerHTML=`<div class="pz-page ts-page ts-rep"><section class="pz-card ts-hero"><div class="pz-orn" aria-hidden="true"></div>
-      <h2>${esc(T.rTitle)} · ${esc(fmtDate(rep.t))}</h2><div class="ts-lv"><span class="pz-sl">${esc(T.level)}</span><b class="ts-num">≈${rep.r}</b>${rep.d!=null?`<span class="pz-delta ${rep.d>=0?'up':'down'}">${rep.d>=0?'▲':'▼'} ${Math.abs(rep.d)}</span>`:''}</div>
+      <h2>${esc(T.rTitle)} · ${esc(fmtDate(rep.t))}</h2><div class="ts-lv"><span class="pz-sl">${esc(T.level)}</span><b class="ts-num">≈${rep.r}</b>${rep.d?`<span class="pz-delta ${rep.d>=0?'up':'down'}">${rep.d>=0?'▲':'▼'} ${Math.abs(rep.d)}</span>`:''}</div>
       <p>${esc(rep.d==null?T.first:T.delta(sign(rep.d)))}</p>${hist.length>1&&TR().levelChart?TR().levelChart(hist.slice(Math.max(0,idx-7),idx+1)):''}<p class="pz-note">${esc(T.solved(rep.n,rep.m,mmss(rep.ms)))}</p>${rep.up?`<p class="pz-note">${esc(T.timeUp)}</p>`:''}${kid?`<p class="pz-note">${esc(T.coach)}</p>`:''}</section>
     <div class="pz-cols"><section class="pz-card"><h2>${esc(T.weak)}</h2>${weak.length?`<ul class="ts-th">${weak.map(w=>`<li><span>${esc(D[w.t]||w.t)}</span><b class="ts-bad">${esc(T.acc(w.p))}</b><span class="pz-bar ts-bar-w"><i style="width:${Math.max(2,w.p)}%"></i></span></li>`).join('')}</ul>`:`<p class="pz-note">${esc(T.none)}</p>`}</section>
       <section class="pz-card"><h2>${esc(T.strong)}</h2>${strong.length?`<ul class="ts-th">${strong.map(t=>`<li><span>${esc(D[t]||t)}</span><b class="ts-ok">${esc(T.acc(themeAcc(t,1)))}</b><span class="pz-bar ts-bar-s"><i style="width:${themeAcc(t,1)}%"></i></span></li>`).join('')}</ul>`:`<p class="pz-note">${esc(T.none)}</p>`}</section></div>
@@ -159,6 +163,6 @@ function render(){
   view='intro';renderIntro();
 }
 function init(){if(!bridge())return;A.RELOAD.push(()=>{load();R=null;view='intro';});load();}
-window.TBAssess={init,render,open(){bridge();if(R&&!R.over)return;view='intro';shown=-1;TR().show('test',render);},
+window.TBAssess={init,render,reload(){if(bridge()&&!R)load();},text:k=>tx()[k],open(){bridge();if(R&&!R.over)return;view='intro';shown=-1;TR().show('test',render);},
   last,history:()=>hist.slice(),debug:()=>R?{i:R.i,est:R.est,res:Object.assign({},R.res),left:left()}:{view,n:hist.length}};
 })();

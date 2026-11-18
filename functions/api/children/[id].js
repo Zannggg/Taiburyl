@@ -15,7 +15,7 @@ export const onRequest = route({
     const user = await requireUser(ctx);
     const child = await loadChild(ctx, user, ctx.params.id, { write: true });
     const body = await readJson(ctx.request);
-    const nickname = body.nickname === undefined ? child.nickname : v.nickname(body.nickname);
+    const nickname = body.nickname === undefined ? child.nickname : v.childNickname(body.nickname, child.nickname);
     const avatar = body.avatar === undefined ? child.avatar : v.oneOf(body.avatar, v.AVATARS, 'INVALID_AVATAR', 'avatar');
     const groupId = await resolveGroupId(ctx, user, body, child.group_id);
     await ctx.db.updateChild(child.id, nickname, avatar, groupId);

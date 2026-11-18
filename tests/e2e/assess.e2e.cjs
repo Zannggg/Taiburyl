@@ -56,8 +56,8 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---- 1. компьютер: новичок проходит тест ---- */
   const [c1, p1] = await mk(1920, 1080);
-  assert.equal(await p1.locator('.pz-new [data-tile=test]').count(), 1);
-  await p1.click('.pz-new [data-tile=test]'); await p1.waitForSelector('#tsStart');
+  assert.equal(await p1.locator('.hm-tile[data-tile=test]').count(), 1);
+  await p1.click('.hm-tile[data-tile=test]'); await p1.waitForSelector('#tsStart');
   assert.match(await p1.textContent('.ts-page'), /12 есеп, әр тақырыптан бір-бірден/); assert.match(await p1.textContent('.ts-page'), /Тест әлі өтілмеген/);
   await p1.click('#tsStart');
   const ests = await runTest(p1, 6, async () => {
@@ -90,7 +90,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   assert.equal((await p1.evaluate(() => JSON.parse(localStorage.getItem('tb-ts')))).length, 2, 'прерванный тест не сохраняется');
   ok('«Тестті тоқтату» → подтверждение → результат не сохраняется');
   await p1.click('#nav [data-v=trainer]'); await p1.waitForSelector('.pz-dash');
-  assert.match(await p1.textContent('.pz-stat:first-child .pz-sv'), /^≈\d+$/);
+  assert.match(await p1.textContent('.hm-tile[data-tile=test] small'), /^≈\d+ · /);   /* v2: уровень — на плитке «Талдау» и в шапке телефона */
   assert.match(await p1.textContent('[data-tile=test] small'), /Соңғы тест: \d\d\.\d\d\.\d{4}/);
   ok('главный экран: уровень из последнего теста');
   await p1.click('[data-tile=test]'); await p1.click('.ts-hist [data-rep="0"]'); await p1.waitForSelector('.ts-rep');
@@ -100,7 +100,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---- 2. телефон 360: ошибка — правильный ход словами ---- */
   const [c2, p2] = await mk(360, 740);
-  await p2.click('.pz-new [data-tile=test]'); await p2.click('#tsStart');
+  await p2.click('.hm-tile[data-tile=test]'); await p2.click('#tsStart');
   await fail(p2);
   assert.match(await p2.textContent('#msg'), /^Қате\. Дұрыс жүріс — (пешка|ат|піл|тура|уәзір|патша|қысқа рокировка|ұзын рокировка)/);
   assert.ok(!/[KQRBN][a-h]?x?[a-h][1-8]/.test(await p2.textContent('#msg')), 'без нотации');

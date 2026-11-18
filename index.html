@@ -4,13 +4,41 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Тайбурыл — ертегі арқылы шахмат пен математика</title>
-<style>:root{color-scheme:light}html,body{margin:0}body{font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Taiburyl — шахмат қазақша және орысша</title>
+<meta name="description" content="Шахмат қазақша және орысша: 2800+ есеп, дебюттер, деңгей тесті. Балаларға, ересектерге және шахмат мектептеріне.">
+<meta name="theme-color" content="#F7F6F2">
+<link rel="canonical" href="https://taiburyl.com/">
+<link rel="alternate" hreflang="kk" href="https://taiburyl.com/">
+<link rel="alternate" hreflang="ru" href="https://taiburyl.com/?lang=ru">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Taiburyl">
+<meta property="og:url" content="https://taiburyl.com/">
+<meta property="og:locale" content="kk_KZ">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:title" content="Taiburyl — шахматты қазақша үйрен">
+<meta property="og:description" content="Шахмат қазақша және орысша: 2800+ есеп, дебюттер, деңгей тесті. Балаларға, ересектерге және шахмат мектептеріне.">
+<meta property="og:image" content="https://taiburyl.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Taiburyl: Шахматты қазақша үйрен">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Taiburyl — шахматты қазақша үйрен">
+<meta name="twitter:description" content="Шахмат қазақша және орысша: 2800+ есеп, дебюттер, деңгей тесті.">
+<meta name="twitter:image" content="https://taiburyl.com/og-image.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="fonts/inter-cyrillic-ext-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>:root{color-scheme:light}html,body{margin:0;background:#F7F6F2}body{font:15px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="redesign.css">
 <link rel="stylesheet" href="brand.css">
 <link rel="stylesheet" href="pz.css">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="v2.css">
 </head>
 <body>
 
@@ -18,8 +46,8 @@
 <div class="shell" id="shell" data-view="map">
   <aside class="snav" id="snav">
     <button type="button" class="brand" id="home">
-      <svg class="ico" viewBox="0 0 104 86" aria-hidden="true" id="brandIco"></svg>
-      <b>Тайбурыл</b>
+      <img class="ico v-mark" src="assets/brand/mark.svg" alt="" width="32" height="32" id="brandIco">
+      <b>Taiburyl</b>
     </button>
     <div class="snav-orn" aria-hidden="true"></div>
     <nav class="nav" id="nav"></nav>
@@ -32,14 +60,14 @@
   </aside>
   <div class="stage">
     <header class="mtop" id="mtop">
-      <button type="button" class="mbrand" id="mbrand"><svg class="ico" viewBox="0 0 104 86" aria-hidden="true" id="brandIcoM"></svg><b>Тайбурыл</b></button>
+      <button type="button" class="mbrand" id="mbrand"><img class="ico v-mark" src="assets/brand/mark.svg" alt="" width="32" height="32" id="brandIcoM"><b>Taiburyl</b></button>
       <span class="streak" id="streakM" hidden></span>
       <button type="button" class="tcount" id="mtc"></button>
       <button type="button" class="rnd rnd-f" id="fbBtnM" data-fb></button>
       <button type="button" class="rnd rnd-q" id="qSndM"></button>
       <button type="button" class="rnd" id="sndBtnM" aria-haspopup="dialog" aria-expanded="false"></button>
     </header>
-    <main class="book" id="app"><div style="padding:48px 28px;text-align:center;font-size:1.25rem;line-height:1.5"><b style="font-size:1.5rem;color:#8C2A22">Жүктелуде…</b><br>Бет ашылмаса, оны Chrome немесе Safari браузерінде ашыңыз.<br><br><b style="font-size:1.5rem;color:#8C2A22">Загрузка…</b><br>Если страница не открылась, откройте её в Chrome или Safari.</div></main>
+    <main class="book" id="app"><div style="padding:48px 28px;text-align:center;font-size:1.25rem;line-height:1.5"><b style="font-size:1.5rem;color:#141414">Жүктелуде…</b><br>Бет ашылмаса, оны Chrome немесе Safari браузерінде ашыңыз.<br><br><b style="font-size:1.5rem;color:#141414">Загрузка…</b><br>Если страница не открылась, откройте её в Chrome или Safari.</div></main>
     <aside class="rcol" id="rcol" hidden></aside>
     <p class="foot" id="foot"></p>
   </div>
@@ -47,6 +75,10 @@
 </div>
 <div class="ov" id="ov" hidden></div>
 
+<script src="vendor/lucide.js"></script>
+<script src="v2.js"></script>
+<script src="nicks.js"></script>
+<script src="landing.js"></script>
 <script src="redesign-config.js"></script>
 <script src="redesign-texts.js"></script>
 <script src="redesign.js"></script>

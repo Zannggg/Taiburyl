@@ -13,7 +13,7 @@ export const onRequest = route({
     await limit(ctx, 'google-ip', ctx.ip, 30, 600);
     const q = ctx.url.searchParams;
     const data = {
-      role: v.ROLES.includes(q.get('role')) ? q.get('role') : null,
+      role: v.REG_ROLES.includes(q.get('role')) ? q.get('role') : null,
       lang: v.LANGS.includes(q.get('lang')) ? q.get('lang') : 'kk',
       consent: /^[A-Za-z0-9._-]{1,20}$/.test(q.get('consent') || '') ? q.get('consent') : null,
       adult: q.get('adult') === '1',

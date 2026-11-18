@@ -25,7 +25,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   };
   const gate = async (p) => { await p.waitForTimeout(50); assert.equal(await p.locator('#fbAns, .fb-sum').count(), 0, 'примера для взрослых нет'); };   /* P4: пример убран — проверяем, что его нет */
   const settings = async (p, phone) => { await p.click(phone ? '#sndBtnM' : '#sndBtn'); await p.waitForSelector('#sndp [data-space]'); };
-  const addKid = async (p, nick, av) => { await p.fill('form[data-form=addKid] input[name=nick]', nick); await p.click(`form[data-form=addKid] [data-av=${av}]`); await p.click('form[data-form=addKid] button[type=submit]'); await p.waitForFunction((x) => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === x), nick); };
+  const addKid = async (p, nick, av) => { await p.click(`form[data-form=addKid] [data-act=nick][data-v="${nick}"]`); await p.click(`form[data-form=addKid] [data-av=${av}]`); await p.click('form[data-form=addKid] button[type=submit]'); await p.waitForFunction((x) => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === x), nick); };
   const dbg = (p) => p.evaluate(() => window.TBTrainer.debug());
   const phase = (p, ph) => p.waitForFunction((x) => { const d = window.TBTrainer.debug(); return d && d.phase === x; }, ph, { timeout: 20000 });
   const tap = async (p, sq) => { const d = await dbg(p); let c = sq.charCodeAt(0) - 97, r = 8 - +sq[1]; if (d.flip) { c = 7 - c; r = 7 - r; } await p.click(`#scene .gc[data-c="${c}"][data-r="${r}"]`, { force: true }); };
@@ -49,7 +49,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await t.waitForSelector('#spKey'); const code = (await t.textContent('#spCode')).trim();
   await t.check('#spSaved'); await t.click('[data-act=keyNext]'); await t.waitForSelector('.sp-hwbox');
   assert.equal(await t.getAttribute('.sp-trackbox [data-track=puzzles]', 'aria-checked'), 'true');
-  for (const [nick, av] of [['Алихан', 'at'], ['Дана', 'tura']]) await addKid(t, nick, av);
+  for (const [nick, av] of [['Тұлпар', 'at'], ['Аққу', 'tura']]) await addKid(t, nick, av);
   ok('группа создана с треком «Ойыншылар»: в кабинете блок «Тапсырма»');
 
   await t.click('[data-act=hwNew]'); await t.waitForSelector('form[data-form=hw]');
@@ -66,10 +66,10 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   /* ---- 2. ребёнок (телефон 360): вход по коду, только тренажёр, «Тапсырма» сверху ---- */
   const [dctx, d] = await mk(360, 740);
   await settings(d, true); await d.click('#sndp [data-space=join]'); await d.fill('input[name=code]', code); await d.press('input[name=code]', 'Enter');
-  await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Алихан"))');
+  await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Тұлпар"))');
   await d.waitForSelector('.pt-hw');
   assert.equal(await d.locator('.mapview').count(), 0);
-  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'adults'], 'в меню тренажёр и дебюты без игры (и вход для взрослых)');
+  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'test'], 'в меню тренажёр, дебюты и «Талдау», без игры');
   await settings(d, true); assert.equal(await d.locator('#sndp [data-trk]').count(), 0, 'трек в настройках не меняется'); await d.click('#sndBtnM');
   await d.evaluate(() => { location.hash = ''; }); await d.goto(BASE + '/#tasks'); await d.waitForSelector('.pz-dash');
   assert.equal(await d.locator('.mapview').count(), 0, 'прямая ссылка на задачник ведёт в тренажёр');
@@ -94,7 +94,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   let row = null;
   for (let i = 0; i < 30 && !row; i++) {
     await t.reload(); await settings(t, false); await t.click('#sndp [data-space=teacher]'); await gate(t); await t.waitForSelector('.sp-hw');
-    row = await t.evaluate(() => { const r = [...document.querySelectorAll('.sp-hw .sp-hwr[data-kid]')].find((e) => e.textContent.includes('Алихан')); const s = r && r.querySelector('.sp-hws'); return s ? [s.textContent, r.querySelector('.sp-hwe').textContent, r.querySelector('.sp-hwn').textContent] : null; });
+    row = await t.evaluate(() => { const r = [...document.querySelectorAll('.sp-hw .sp-hwr[data-kid]')].find((e) => e.textContent.includes('Тұлпар')); const s = r && r.querySelector('.sp-hws'); return s ? [s.textContent, r.querySelector('.sp-hwe').textContent, r.querySelector('.sp-hwn').textContent] : null; });
     if (!row) await t.waitForTimeout(300);
   }
   assert.deepEqual(row, ['2/5', '1', '1']);
@@ -109,10 +109,10 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   const b = await t.evaluate(() => { const r = document.querySelector('#scene svg').getBoundingClientRect(); return [r.width, r.bottom, innerHeight]; });
   assert.ok(b[0] >= 700 && b[1] <= b[2] + 1, 'доска крупная и помещается: ' + b.join(','));
   await solve(t); await t.waitForSelector('#clsstars:not([hidden]) .cls-kid');
-  await t.click('#clsstars .cls-kid:has(span:text-is("Дана"))'); await t.waitForSelector('#clsstars[hidden]', { state: 'attached' });
+  await t.click('#clsstars .cls-kid:has(span:text-is("Аққу"))'); await t.waitForSelector('#clsstars[hidden]', { state: 'attached' });
   await t.click('#clsbar [data-c=next]'); await phase(t, 'play'); assert.equal((await dbg(t)).i, 1);
   await t.click('#clsbar [data-c=finish]'); await t.waitForSelector('#clsdone'); await t.click('#clsdone [data-c=cab]'); await t.waitForSelector('.sp-hwbox');
-  assert.match(await t.textContent('.sp-kid:has(b:text-is("Дана"))'), /Жұлдыз: 1/);
+  assert.match(await t.textContent('.sp-kid:has(b:text-is("Аққу"))'), /Жұлдыз: 1/);
   ok('режим класса: задача на экране, звёздочка Дане, «Келесі», завершение, возврат в кабинет');
 
   /* ---- 5. смена трека в кабинете → у ребёнка снова карта; группа «сказки» не задета ---- */

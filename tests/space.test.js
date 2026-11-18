@@ -77,17 +77,17 @@ test('не больше 3 новых групп и семей в сутки с �
 
 test('дети: добавить, переименовать, удалить; лимит 10 в семье; чужая группа недоступна', async () => {
   const f = await make('family');
-  for (let i = 0; i < 10; i++) assert.equal((await f.api.post('/api/space/children', { nickname: 'Бала' + i, avatar: 'tulpar' })).status, 201);
-  const over = await f.api.post('/api/space/children', { nickname: 'Лишний', avatar: 'at' });
+  for (let i = 0; i < 10; i++) assert.equal((await f.api.post('/api/space/children', { nickname: i ? `Елік ${i + 1}` : 'Елік', avatar: 'tulpar' })).status, 201);
+  const over = await f.api.post('/api/space/children', { nickname: 'Боран 2', avatar: 'at' });
   assert.equal(over.status, 409); assert.equal(over.data.error.code, 'CHILD_LIMIT'); assert.equal(over.data.error.max, 10);
   const list = (await f.api.get('/api/space')).data.children;
   assert.equal(list.length, 10);
   const id = list[0].id;
-  assert.equal((await f.api.put('/api/space/children/' + id, { nickname: 'Аян', avatar: 'at' })).data.child.nickname, 'Аян');
+  assert.equal((await f.api.put('/api/space/children/' + id, { nickname: 'Арлан', avatar: 'at' })).data.child.nickname, 'Арлан');
   assert.equal((await f.api.post('/api/space/children', { nickname: '', avatar: 'at' })).data.error.code, 'INVALID_NICKNAME');
-  assert.equal((await f.api.post('/api/space/children', { nickname: 'А', avatar: 'zzz' })).data.error.code, 'INVALID_AVATAR');
+  assert.equal((await f.api.post('/api/space/children', { nickname: 'Барыс 5', avatar: 'zzz' })).data.error.code, 'INVALID_AVATAR');
   const other = await make('group');
-  assert.equal((await other.api.put('/api/space/children/' + id, { nickname: 'Чужой' })).status, 404);
+  assert.equal((await other.api.put('/api/space/children/' + id, { nickname: 'Бөрі' })).status, 404);
   assert.equal((await other.api.del('/api/space/children/' + id)).status, 404);
   assert.equal((await f.api.del('/api/space/children/' + id)).status, 200);
   assert.equal((await f.api.get('/api/space')).data.children.length, 9);
@@ -97,13 +97,13 @@ test('дети: добавить, переименовать, удалить; л
 
 test('вход устройства по коду: группа и семья; место не пишется и не возвращается; прогресс и последний вход видны в кабинете', async () => {
   const g = await make('group');
-  const kid = (await g.api.post('/api/space/children', { nickname: 'Дана', avatar: 'samuryk' })).data.child;
+  const kid = (await g.api.post('/api/space/children', { nickname: 'Аққу', avatar: 'samuryk' })).data.child;
   const dev = client();
   assert.equal((await dev.post('/api/group/join', { code: 'XXXXXX' })).data.error.code, 'GROUP_CODE_INVALID');
   const j = await dev.post('/api/group/join', { code: g.space.join_code.toLowerCase(), place: 'center' });   // старый клиент мог прислать place: сервер его игнорирует
   assert.equal(j.status, 200);
   assert.equal(j.data.group.type, 'group'); assert.ok(!('place' in j.data));
-  assert.deepEqual(j.data.children.map((c) => c.nickname), ['Дана']);
+  assert.deepEqual(j.data.children.map((c) => c.nickname), ['Аққу']);
   assert.ok(j.data.expires_in >= 30 * 86400);
   const auth = { authorization: 'Bearer ' + j.data.token };
   assert.equal((await dev.post('/api/group/pick', { child_id: kid.id }, auth)).status, 200);
@@ -115,7 +115,7 @@ test('вход устройства по коду: группа и семья; �
   assert.equal(sql("SELECT COUNT(*) AS n FROM group_tokens WHERE place IS NOT NULL")[0].n, 0);
 
   const f = await make('family');
-  await f.api.post('/api/space/children', { nickname: 'Айя', avatar: 'at' });
+  await f.api.post('/api/space/children', { nickname: 'Аққу 2', avatar: 'at' });
   const jf = await client().post('/api/group/join', { code: f.space.join_code, place: 'center' });
   assert.ok(!('place' in jf.data));
   const me = await client().get('/api/group/me', { authorization: 'Bearer ' + jf.data.token });
@@ -134,7 +134,7 @@ test('выход устройства: токен удаляется на сер
 
 test('режим класса: аул отмечается для группы, звёздочки детям, у семьи нельзя', async () => {
   const g = await make('group');
-  const kid = (await g.api.post('/api/space/children', { nickname: 'Нұр', avatar: 'burkit' })).data.child;
+  const kid = (await g.api.post('/api/space/children', { nickname: 'Шолпан', avatar: 'burkit' })).data.child;
   assert.equal((await g.api.post('/api/space/class/star', { child_id: kid.id, aul_id: 'chess.board' })).status, 200);
   assert.equal((await g.api.post('/api/space/class/star', { child_id: kid.id, aul_id: 'chess.board' })).status, 200);
   assert.equal((await g.api.post('/api/space/class/star', { child_id: 'нет', aul_id: 'chess.board' })).status, 404);
@@ -161,7 +161,7 @@ test('новый код для детей: старый перестаёт ра�
 test('удаление группы: дети, прогресс, звёзды, токены удалены; переименование', async () => {
   const g = await make('group');
   assert.equal((await g.api.put('/api/space', { name: 'Новое имя' })).data.space.name, 'Новое имя');
-  const kid = (await g.api.post('/api/space/children', { nickname: 'Қайрат', avatar: 'pil' })).data.child;
+  const kid = (await g.api.post('/api/space/children', { nickname: 'Қыран', avatar: 'pil' })).data.child;
   const j = (await client().post('/api/group/join', { code: g.space.join_code })).data;
   const auth = { authorization: 'Bearer ' + j.token };
   await client().put('/api/group/progress', { child_id: kid.id, items: [{ aul_id: 'chess.board', task_id: 'lesson', status: 'solved' }] }, auth);
@@ -200,7 +200,7 @@ const apply = (text) => {
 
 test('скрипт space_admin: новый ключ, новый код, удаление и статистика (SQL для D1 Console)', async () => {
   const g = await make('group');
-  await g.api.post('/api/space/children', { nickname: 'Мәлік', avatar: 'at' });
+  await g.api.post('/api/space/children', { nickname: 'Сұңқар', avatar: 'at' });
   const out = adminSql(['new-key', '--code', g.space.join_code]);
   const newKey = /Новый ключ: (TAY-\S+)/.exec(out)[1];
   apply(out);

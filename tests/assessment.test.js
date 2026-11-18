@@ -12,8 +12,8 @@ async function make(body) { const c = client(); const r = await c.post('/api/spa
 
 test('отчёт теста: тренер видит уровень, темы и историю; 20 последних; проверка полей и прав', async () => {
   const g = await make({ type: 'group', name: 'Ойыншылар', track: 'puzzles' });
-  const a = (await g.api.post('/api/space/children', { nickname: 'Алихан', avatar: 'at' })).data.child;
-  const b = (await g.api.post('/api/space/children', { nickname: 'Дана', avatar: 'tura' })).data.child;
+  const a = (await g.api.post('/api/space/children', { nickname: 'Тұлпар', avatar: 'at' })).data.child;
+  const b = (await g.api.post('/api/space/children', { nickname: 'Аққу', avatar: 'tura' })).data.child;
   const dev = client();
   const j = await dev.post('/api/group/join', { code: g.space.join_code });
   const auth = { authorization: 'Bearer ' + j.data.token };
@@ -34,7 +34,7 @@ test('отчёт теста: тренер видит уровень, темы и
   assert.equal(await bad({ themes: [] }), 'BAD_REQUEST');
   assert.equal((await dev.post('/api/group/assessment', rep)).data.error.code, 'GROUP_TOKEN_INVALID', 'без токена устройства нельзя');
   const other = await make({ type: 'group', name: 'Чужая', track: 'puzzles' });
-  const stranger = (await other.api.post('/api/space/children', { nickname: 'Әли', avatar: 'at' })).data.child;
+  const stranger = (await other.api.post('/api/space/children', { nickname: 'Ертіс', avatar: 'at' })).data.child;
   assert.equal((await send({ ...rep, child_id: stranger.id })).status, 404, 'чужой ребёнок');
   for (let i = 0; i < 22; i++) assert.equal((await send({ ...rep, child_id: b.id, rating: 1000 + i })).status, 200);
   cab = (await g.api.get('/api/space')).data;

@@ -34,7 +34,7 @@ kz:{
   linkGo:'Аккаунтпен кіріп, байланыстыру',linkDone:'Аккаунтқа байланыстырылды',accNoKey:'кілт керек емес',createNoAcc:'Тіркелусіз құру (кілтпен)',copyParents:'Ата-аналарға мәтінді көшіру',
   parentText:c=>`Сәлеметсіз бе! Балалар «Тайбурылда» шахмат үйренеді. Үйде ойнау үшін: taiburyl.com → Баптаулар → «Кодпен кіру» → код: ${c}. Бала өз лақап атын таңдап, тоқтаған жерінен жалғастырады.`,
   newCode:'Жаңа код',newCodeAsk:'Жаңа код берейік пе? Ескі код жұмыс істемейді. Жаңа кодты балаларға беріңіз.',
-  kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',
+  kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',nickPick:'Тізімнен лақап ат таңдаңыз. Баланың нақты аты сақталмайды.',
   kidsLimitG:'Топта 40 баладан артық болмайды',kidsLimitF:'Отбасында 10 баладан артық болмайды',noKids:'Әзірге бала жоқ. Біріншісін қосыңыз.',
   rename1:'Атын өзгерту',auls:n=>`Ауыл: ${n}/12`,stars:n=>`Жұлдыз: ${n}`,last:d=>`Соңғы кіру: ${d}`,never:'Әлі кірмеген',
   trackQ:'Топ кімдерге арналған?',trackTales:'Бастаушылар (ертегілер)',trackPuzzles:'Ойыншылар (есептер)',trackHint:'Кейін кабинетте өзгертуге болады',
@@ -91,7 +91,7 @@ ru:{
   linkGo:'Войти и привязать',linkDone:'Привязано к аккаунту',accNoKey:'ключ не нужен',createNoAcc:'Создать без регистрации (с ключом)',copyParents:'Скопировать текст для родителей',
   parentText:c=>`Здравствуйте! Дети занимаются шахматами в «Тайбурыле». Чтобы играть дома: taiburyl.com → Настройки → «Вход по коду» → код: ${c}. Ребёнок выберет своё прозвище и продолжит с того места, где остановился.`,
   newCode:'Новый код',newCodeAsk:'Выдать новый код? Старый перестанет работать. Дайте новый код детям.',
-  kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',
+  kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',nickPick:'Выберите ник из списка. Настоящее имя не сохраняется.',
   kidsLimitG:'В группе не больше 40 детей',kidsLimitF:'В семье не больше 10 детей',noKids:'Пока нет детей. Добавьте первого.',
   rename1:'Переименовать',auls:n=>`Аулов: ${n}/12`,stars:n=>`Звёзд: ${n}`,last:d=>`Последний вход: ${d}`,never:'Ещё не заходил(а)',
   trackQ:'Для кого группа?',trackTales:'Начинающие (сказки)',trackPuzzles:'Играющие (задачи)',trackHint:'Позже можно изменить в кабинете',
@@ -285,7 +285,7 @@ function kidRow(c,fam,open){
      <div class="sp-kidbtns"><button type="button" class="btn btn-sm" data-act="editKid" data-id="${esc(c.id)}">${esc(T.rename1)}</button>
      <button type="button" class="btn btn-sm" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></div>
     ${editing?`<form class="sp-edit" data-form="editKid" data-id="${esc(c.id)}" autocomplete="off" novalidate>
-      <label class="sp-f"><span>${esc(T.nick)}</span><input name="nick" maxlength="20" value="${esc(S.form.enick!=null?S.form.enick:c.nickname)}"></label>
+      ${nickPicker(String(S.form.enick!=null?S.form.enick:c.nickname).replace(/ \d+$/,''),'enick')}
       ${avatarPicker(S.form.eavatar||c.avatar,'eavatar')}
       <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn" data-act="cancelEdit">${esc(T.cancel)}</button></div></form>`:''}
   </li>`;
@@ -303,7 +303,7 @@ function kidWeak(id){
 function kidTest(c){
   const T=tx(),ts=kidTests(c.id),t=ts[0],weak=kidWeak(c.id),nm=k=>TR()?TR().themeName(k):k;
   const d=t&&ts[1]?t.rating-ts[1].rating:null;
-  return `<span class="sp-ts" data-ts="${t?t.rating:''}"><b class="sp-tsl">${esc(T.tsCol)}: ${t?`≈${t.rating}${d!=null?` (${d>0?'+':''}${d})`:''}`:esc(T.tsNone)}</b>${t?` · ${esc(T.tsLast(fmtDate(t.created_at)))}`:''}</span>
+  return `<span class="sp-ts" data-ts="${t?t.rating:''}"><b class="sp-tsl">${esc(T.tsCol)}: ${t?`≈${t.rating}${d?` (${d>0?'+':''}${d})`:''}`:esc(T.tsNone)}</b>${t?` · ${esc(T.tsLast(fmtDate(t.created_at)))}`:''}</span>
     ${weak.length?`<span class="sp-tsw">${esc(T.tsWeak(weak.map(nm).join(', ')))}</span>`:''}
     ${ts.length>1?`<details class="sp-tsh"><summary>${esc(T.tsHist)}</summary><ul>${ts.map(x=>`<li>${esc(T.tsRow(fmtDate(x.created_at),x.rating))}</li>`).join('')}</ul></details>`:''}`;
 }
@@ -328,6 +328,12 @@ function weakHw(){
     await reloadCab();setMsg(T.weakHwDone,false);
   }));
 }
+/* v2: ник ребёнка только из списка (nicks.js); занятый в группе — с номером («Барыс 2») */
+function nickPicker(sel,name){
+  const L=window.TB_NICKS||[],T=tx();
+  return `<p class="note">${esc(T.nickPick)}</p><div class="ax-nicks" role="radiogroup" aria-label="${esc(T.nick)}">${L.map(n=>`<button type="button" role="radio" aria-checked="${n===sel}" class="ax-nick ${n===sel?'on':''}" data-act="nick" data-name="${name}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+}
+const nickNext=(base,exceptId)=>window.TB_NICK_NEXT?TB_NICK_NEXT(base,((S.cab&&S.cab.children)||[]).filter(c=>c.id!==exceptId).map(c=>c.nickname)):base;
 function avatarPicker(sel,name){
   return `<div class="ax-avs" role="radiogroup" aria-label="${esc(tx().avatar)}">${AVATARS.map(a=>`<button type="button" role="radio" aria-checked="${a===sel}" class="ax-avb ${a===sel?'on':''}" data-act="av" data-name="${name}" data-av="${a}" aria-label="${esc(avatarName(a))}">${avatarHTML(a)}<small>${esc(avatarName(a))}</small></button>`).join('')}</div>`;
 }
@@ -358,8 +364,7 @@ function cabHTML(){
    ${children.length?`<ul class="sp-kids">${children.map(c=>kidRow(c,fam)).join('')}</ul>`:`<p class="note">${esc(T.noKids)}</p>`}
    ${full?`<p class="note">${esc(fam?T.kidsLimitF:T.kidsLimitG)}</p>`:`<form class="box sp-form" data-form="addKid" autocomplete="off" novalidate>
      <h3>${esc(T.addKid)}</h3>
-     <label class="sp-f"><span>${esc(T.nick)}</span><input name="nick" maxlength="20" value="${esc(S.form.nick||'')}"></label>
-     <p class="note">${esc(T.nickHint)}</p>
+     ${nickPicker(S.form.nick||'','nick')}
      ${avatarPicker(S.form.avatar||'tulpar','avatar')}
      <button type="submit" class="btn btn-red" ${S.busy?'disabled':''}>${esc(T.add)}</button></form>`}
    <div class="sp-danger"><button type="button" class="btn btn-sm" data-act="delSpace">${esc(fam?T.delFamily:T.delGroup)}</button></div>`;
@@ -460,6 +465,7 @@ function onClick(e){
   if(a==='editKid'){S.edit=el.dataset.id;S.form={};rerender();return;}
   if(a==='cancelEdit'){S.edit=null;S.form={};rerender();return;}
   if(a==='delKid'){const c=S.cab.children.find(x=>x.id===el.dataset.id);if(c)confirmDialog(tx().del,tx().delKidAsk(c.nickname),tx().del,()=>delKid(c.id),true);return;}
+  if(a==='nick'){S.form[el.dataset.name]=el.dataset.v;const f=el.closest('form');if(f){f.querySelectorAll('.ax-nick').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
   if(a==='av'){const n=el.dataset.name;S.form[n]=el.dataset.av;const f=el.closest('form');if(f){f.querySelectorAll('.ax-avb').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
   if(a==='track'){const k=el.dataset.track;
     if(S.screen==='create'){S.form.track=k;el.parentNode.querySelectorAll('[data-track]').forEach(b=>b.setAttribute('aria-checked',b===el));return;}
@@ -510,11 +516,12 @@ function onSubmit(e){
   }else if(n==='addKid'){
     const nick=String(S.form.nick||'').trim();
     if(!nick){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
-    run(async()=>{await api('POST','/api/space/children',{nickname:nick,avatar:S.form.avatar||'tulpar'},cred());S.form={};S.msg=null;await reloadCab();});
+    const sent=S.form.nick;
+    run(async()=>{await api('POST','/api/space/children',{nickname:nickNext(nick),avatar:S.form.avatar||'tulpar'},cred());if(S.form.nick===sent)S.form={};S.msg=null;await reloadCab();});
   }else if(n==='editKid'){
     const nick=String(S.form.enick!=null?S.form.enick:'').trim();
     const c=S.cab.children.find(x=>x.id===f.dataset.id);
-    const nn=S.form.enick!=null?nick:c.nickname;
+    const nn=S.form.enick!=null&&nick!==String(c.nickname).replace(/ \d+$/,'')?nickNext(nick,c.id):c.nickname;
     if(!nn){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
     run(async()=>{await api('PUT','/api/space/children/'+encodeURIComponent(f.dataset.id),{nickname:nn,avatar:S.form.eavatar||c.avatar},cred());S.edit=null;S.form={};S.msg=null;await reloadCab();});
   }else if(n==='hw'){
@@ -530,10 +537,12 @@ function onSubmit(e){
 }
 async function run(fn){
   S.busy=true;S.msg=null;
+  document.querySelectorAll('#app form[data-form] button[type=submit]').forEach(b=>{b.disabled=true;b.setAttribute('aria-busy','true');});   /* быстрые повторные нажатия не теряются молча */
   try{await fn();}catch(e){setMsg(errText(e),true);}
   finally{S.busy=false;rerender();}
 }
-async function reloadCab(){const r=await api('GET','/api/space',undefined,cred());S.cab=r;S.cabErr='';}
+let cabSeq=0;
+async function reloadCab(){const my=++cabSeq;const r=await api('GET','/api/space',undefined,cred());if(my!==cabSeq)return;S.cab=r;S.cabErr='';}
 
 /* ---------- кабинет: действия ---------- */
 function finishKeySave(){S.fresh=null;S.screen='cab';S.cab=null;S.form={};S.kind=kindOfType((meta()||{}).type);rerender();}
@@ -588,7 +597,7 @@ function applyTrack(){
   if(!app||!app.forceTrack)return;
   const t=S.dev&&S.dev.track==='puzzles'?'puzzles':null,was=app.track();
   app.forceTrack(t);
-  if(window.TBTrainer)TBTrainer.setExtra(t?HW_EXTRA:null);
+  if(window.TBTrainer&&(t||TBTrainer.extra()===HW_EXTRA))TBTrainer.setExtra(t?HW_EXTRA:null);   /* надстройку «Өзім үшін» (auth.js) не трогаем */
   if(booting)return;   /* при запуске страница ещё не отрисована: app.js сам выберет вид по треку */
   if(was!==app.track()&&app.view()!=='space'){if(app.view()==='ptrain'&&app.track()==='tales')app.go('map');else app.render();}
   else if(window.TBTrainer)TBTrainer.refresh();

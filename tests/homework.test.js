@@ -65,8 +65,8 @@ test('домашнее задание: создание, проверка пол
 
 test('ребёнок видит задание; попытки (решено, ошибки, подсказки) видны в кабинете по заданию и по темам', async () => {
   const g = await make({ type: 'group', name: 'Ойыншылар', track: 'puzzles' });
-  const a = (await g.api.post('/api/space/children', { nickname: 'Алихан', avatar: 'at' })).data.child;
-  const b = (await g.api.post('/api/space/children', { nickname: 'Дана', avatar: 'tura' })).data.child;
+  const a = (await g.api.post('/api/space/children', { nickname: 'Тұлпар', avatar: 'at' })).data.child;
+  const b = (await g.api.post('/api/space/children', { nickname: 'Аққу', avatar: 'tura' })).data.child;
   const ids = IDS(5, 'h');
   const hw = (await g.api.post('/api/space/homework', { theme: 'fork', level: 1, puzzle_ids: ids, due_at: now() + 86400 })).data.homework;
   const dev = client();
@@ -95,7 +95,7 @@ test('ребёнок видит задание; попытки (решено, о
   assert.equal((await send(a.id, [{ ...it('h0', true, 0, 0), theme: 'zz' }])).data.error.code, 'BAD_REQUEST');
   assert.equal((await send(a.id, [])).data.error.code, 'BAD_REQUEST');
   const other = await make({ type: 'group', name: 'Чужая', track: 'puzzles' });
-  const stranger = (await other.api.post('/api/space/children', { nickname: 'Ж', avatar: 'pil' })).data.child;
+  const stranger = (await other.api.post('/api/space/children', { nickname: 'Барыс 3', avatar: 'pil' })).data.child;
   assert.equal((await send(stranger.id, [it('h0', true, 0, 0)])).status, 404, 'ребёнок чужой группы');
   assert.equal((await dev.post('/api/group/attempt', { child_id: a.id, items: [it('h0', true, 0, 0)] })).data.error.code, 'GROUP_TOKEN_INVALID');
   // удаление ребёнка и группы убирает попытки и задания

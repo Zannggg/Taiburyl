@@ -14,7 +14,8 @@ export const onRequest = route({
   async POST(ctx) {
     const user = await requireUser(ctx);
     const body = await readJson(ctx.request);
-    const nickname = v.nickname(body.nickname);
+    if (user.self_learner) throw new ApiError(403, 'PARENT_ONLY');   // у роли «для себя» нет детей
+    const nickname = v.childNickname(body.nickname);
     const avatar = v.oneOf(body.avatar, v.AVATARS, 'INVALID_AVATAR', 'avatar');
     if ((await ctx.db.countChildren(user.id)) >= v.MAX_CHILDREN[user.role]) {
       throw new ApiError(409, 'CHILD_LIMIT', { max: v.MAX_CHILDREN[user.role] });

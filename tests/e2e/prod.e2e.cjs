@@ -38,7 +38,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
     await p.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /\/api\/auth\/config/.test(e.name)));
     await p.waitForTimeout(300);
     assert.equal(await p.locator('[data-act=google], .ax-google').count(), 0, `${tag}: без GOOGLE_CLIENT_ID кнопки Google нет на входе`);
-    await p.click('[data-act=toReg]'); await p.waitForSelector('[data-form=register]');
+    await p.click('[data-act=toReg]'); await p.waitForSelector('[data-act=regRole]'); await p.click('[data-act=regRole][data-v=parent]'); await p.waitForSelector('[data-form=register]');   /* v2: шаг 1 — «Кім үшін?» */
     assert.equal(await p.locator('[data-act=google], .ax-google').count(), 0, `${tag}: …и на регистрации`);
     ok(`${tag}: ключи Google не заданы — «Google арқылы кіру» нет ни на входе, ни на регистрации`);
     google = true;

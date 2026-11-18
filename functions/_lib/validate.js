@@ -3,6 +3,8 @@ import { ApiError } from './http.js';
 
 export const AVATARS = ['tulpar', 'samuryk', 'burkit', 'at', 'tura', 'uazir', 'pil', 'patsha'];
 export const ROLES = ['parent', 'teacher'];
+// роли при регистрации и смене роли; 'self' — взрослый учится сам (в базе role = 'parent' + self_learner = 1, миграция 0007)
+export const REG_ROLES = ['parent', 'teacher', 'self'];
 export const LANGS = ['kk', 'ru'];
 export const PLANS = ['family_month', 'family_lifetime', 'center_month'];
 export const PLAN_SECONDS = { family_month: 30 * 86400, center_month: 30 * 86400, family_lifetime: null };
@@ -38,6 +40,19 @@ export function passwordInput(v, field = 'password') {
 export function oneOf(v, list, code, field) {
   if (typeof v !== 'string' || !list.includes(v)) throw new ApiError(400, code, { field });
   return v;
+}
+
+// Ник ребёнка — только из этого списка (тот же список в nicks.js на сайте; проверяет tests/nicks.test.js).
+// Если ник уже есть в семье или группе, к нему добавляется номер 2–99: «Барыс 2».
+export const NICKS = ['Тұлпар', 'Қыран', 'Сұңқар', 'Бүркіт', 'Барыс', 'Арлан', 'Бөрі', 'Түлкі', 'Құлан', 'Арқар', 'Елік', 'Аққу', 'Тарлан', 'Жұлдыз', 'Шолпан', 'Темірқазық', 'Алтай', 'Ертіс', 'Самал', 'Боран'];
+const NICK_RE = /^(.+?)(?: ([2-9]|[1-9][0-9]))?$/;
+// Новый или изменённый ник. current — нынешний ник ребёнка: прежние ники (до v2) остаются, пока их не меняют.
+export function childNickname(v, current) {
+  const n = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
+  if (current !== undefined && n === current) return n;
+  const m = NICK_RE.exec(n);
+  if (!m || !NICKS.includes(m[1])) throw new ApiError(400, 'INVALID_NICKNAME', { field: 'nickname' });
+  return n;
 }
 
 export function nickname(v) {

@@ -32,8 +32,10 @@ export const onRequest = route({
       } else {
         const d = st.data || {};
         if (!d.role || !d.consent || d.adult !== true) return go('google-consent');
+        const self = d.role === 'self';
+        if (self && !(await ctx.db.selfReady())) return go('google-fail');
         try {
-          const id = await ctx.db.createUser({ email: g.email, password_hash: NO_PASSWORD, role: d.role, lang: d.lang === 'ru' ? 'ru' : 'kk',
+          const id = await ctx.db.createUser({ email: g.email, password_hash: NO_PASSWORD, role: self ? 'parent' : d.role, self, lang: d.lang === 'ru' ? 'ru' : 'kk',
             consent_version: d.consent, now: ctx.now, name: g.name, google_sub: g.sub });
           user = { id };
         } catch (e) {

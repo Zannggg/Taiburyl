@@ -2,6 +2,38 @@
 
 Короткая карта проекта: что сейчас есть, как устроена карта и конфиги, как запускать тесты, какие правила нельзя нарушать. Подробности: `TASKS.md` (правила и задачи), `GLOSSARY.md` (термины), `docs/API.md`, `docs/DEPLOY.md`, `docs/REDESIGN.md`.
 
+## v2 (ветка `feature/v2-foundation`, 17–18.11.2026) — не смержено, не запушено
+Ответвлена от `feature/self-learner` (там 0007 и роль «Өзім үшін»). Подробности по пунктам ТЗ — `PROGRESS_A.md`, скриншоты kk/ru 390/1280 — `docs/v2-screenshots/`.
+
+**Дизайн-система.** `ui.css` — единственный источник токенов (подключается последним): `--ink --paper --surface --line --muted --gold` (только декор) `--gold-t --ok --err`, доска `--sq-*`, тёмная тема `html[data-theme=dark]`, детская палитра степи `--k-*`. Старые `--tb-*`, `--pz-*`, `--ink/--paper` сказок сопоставлены токенам (в селекторе `html.trk-pz` — чтобы не было цикла с `pz.css`). `v2.css` — оболочка, лендинг, главная, аккаунт, отдельные страницы, детская карта. Шрифты Inter и PT Serif italic, иконки Lucide — локально (`fonts/`, `vendor/lucide.js` → `TBI(name)`). Знак — `assets/brand/*.svg`, PNG и OG-картинки собирает `node scripts/build_brand.cjs`. Тема по умолчанию светлая (`tb-pzth`: light | dark | auto), тёмная действует во взрослой части; сказки всегда светлые.
+
+| Новый файл | Что внутри |
+|---|---|
+| `v2.js` | `TBV2`: знак, мини-доска `board(fen,opt)`, статус-иконки, приветствие по времени суток |
+| `landing.js` | лендинг (view `intro`, только новым посетителям): меню, герой с живой задачей «Айыр», аудитории, цены из `plans.json`, FAQ |
+| `nicks.js` | 20 ников детей (`TB_NICKS`) и номер при повторе; тот же список — `NICKS` в `functions/_lib/validate.js` (`tests/subs.test.js` сверяет) |
+| `plans.json` | тарифы, цены, лимиты бесплатного уровня, фичи — единый конфиг для сайта и бэкенда |
+| `pricing.html`, `admin/index.html`, `admin/stats.html`, `pages.js` | `/pricing`, `/admin`, `/admin/stats` (общий скрипт, kk/ru) |
+| `functions/_lib/subs.js` | `activateSubscription()` (единственная точка включения тарифа), `requireAdmin` (ADMIN_EMAILS → иначе 404), `entitlements`, время Алматы |
+| `functions/api/admin/*`, `functions/api/pay-info.js` | админка, статистика, номер Kaspi |
+| `migrations/0008_subscriptions.sql` (+ `console/`) | таблицы `plans`, `subscriptions` |
+
+**Трек «Ойнай аламын».** Главная (`trainer.js → renderHome`, корень `.pz-dash.hm`): «следующая задача» с мини-доской (`TBTrainer.open(key,{startId})`), цель дня 5 задач (`tb-pday`), план (`tb-plan`: онбординг, тест уровня или рекомендация), плитки. Меню телефона: Басты · Есептер · Дебюттер · Талдау; на компьютере + Ойын. Шапка телефона: уровень (последний тест) и аватарка → профиль (`#avM`).
+
+**Аккаунт (`auth.js`).** Регистрация в 3 шага: `regRole` (Өзім үшін / Балам үшін / Мен мұғаліммін) → форма (для «Өзім үшін» галочка «Маған 16 жас толды») или Google → `regdone` → онбординг `onboard` (цель `tb-goal:<id>`: нөлден → заглушка «Негіздер» + mateIn1-1; иначе тест с «Кейін»). Онбординг только если регистрация была на этом устройстве (`S.regJust`, для Google — `sessionStorage tb-reg-google`). Профиль «Өзім үшін»: показатели, график, слабые темы, прогресс по темам, история, настройки (язык, тема), смена пароля, выход, удаление. Плашка подписки (`subBar`) за 3 дня до конца и после окончания.
+
+**Детский режим.** Карта-степь по макетам `_design_v2/Kids*` (`redesign.js → renderKidsMap`, корень `.kmap.mapview`): плоская сцена (небо, солнце, холмы, песок, юрты), тропа с пунктиром, аулы — объёмные круглые кнопки (`.k-done` / `.k-cur` с `#goPlate` / `.k-lock`), бонусы `.k-bonus` на тропе, маскот `assets/characters/tai.png` с облачком, карточка сказки Қорқыт ата с орнаментом (на телефоне — над картой, на компьютере — справа). Компьютер: тёмная боковая панель (`.shell[data-track=tales]`), правая колонка `fillRightV2`. **Прежняя карта в перспективе — флаг `localStorage tb-map3d = 1`** (её проверяют `map.e2e` и `trail.e2e`).
+
+**Тесты v2 (18.11.2026).** `npm test` 67/67. e2e: kidsmap 7, map 51, trail 30, layout 51, feedback 28, prod 16, polish 4, trainer 16, openings 7, assess 8, contrast 5, self 10, space 28, auth 35, homework 8, coach 6, trainer-sync 5, accounts 11. Бэкенд для e2e: `npx wrangler d1 migrations apply taiburyl --local --persist-to .e2e-state`, затем `npx wrangler pages dev deploy --port 8790 --persist-to .e2e-state --ip 127.0.0.1 --binding ADMIN_EMAILS=admin@example.test --binding KASPI_PHONE=… --binding GOOGLE_CLIENT_ID=test-client --binding GOOGLE_CLIENT_SECRET=test-secret --binding GOOGLE_TOKEN_URL=http://127.0.0.1:8796/token --binding GOOGLE_AUTH_URL=http://127.0.0.1:8796/auth`; `BASE=http://127.0.0.1:8790 PORT=8790 node tests/e2e/<набор>.e2e.cjs`. Лимит регистраций 10/час с IP: между прогонами `npx wrangler d1 execute taiburyl --local --persist-to .e2e-state --command "DELETE FROM rate_limits"`.
+
+**Ждёт владельца.** Миграции `0007`, затем `0008` (сначала `taiburyl-preview`, потом `taiburyl`); переменные `ADMIN_EMAILS`, `KASPI_PHONE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (`PAYWALL_ENABLED` не задавать) — `docs/GOOGLE_SETUP.md`, часть 5; проверка политики v6 (`docs/PRIVACY_V6_DRAFT.md`). Тариф «Отбасы» — 1 990 ₸/ай, 19 900 ₸/жыл (`plans.json`).
+- SQL `0008` для D1 Console — `migrations/console/0008_subscriptions.sql`. Проверочный запрос после 0008 (ожидаем `tables`=2, `plans_n`=3, `subs_n`=0, `users_n` как до миграции):
+```sql
+SELECT
+ (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('plans','subscriptions')) AS tables,
+ (SELECT COUNT(*) FROM plans) AS plans_n, (SELECT COUNT(*) FROM subscriptions) AS subs_n, (SELECT COUNT(*) FROM users) AS users_n;
+```
+
 ## Состояние продукта
 - Детская платформа (5–10 лет): шахматы через казахские сказки + математика и логика с Алдаром Көсе. Казахский по умолчанию (`tb-lang`), есть русский.
 - Главный экран — карта «Тайбурылдың жолы»: 12 аулов (уроков), бонусы-загадки между ними, Тайбурыл и Қобыланды рядом с аулами. Разделы: Ойын (партия вдвоём и с ботом), Есептер, Ертегілер, Тұмарлар, Алдар Көсе.
@@ -114,6 +146,30 @@ SELECT
  (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_users_google') AS google_idx,
  (SELECT COUNT(*) FROM users) AS users_n;
 ```
+
+## Роль «Өзім үшін / Для себя» (ветка `feature/self-learner`, 15.11.2026) — не смержено
+План и утверждённые тексты — `docs/SELF_PLAN.md`; API — `docs/API.md` («Роль «для себя»»).
+- **Хранение (миграция 0007, только добавление столбцов):** `users.self_learner`, `children.is_self` и уникальный индекс «один свой профиль на аккаунт». В базе роль `parent` + признак; API отдаёт `role: 'self'`. Прогресс, попытки и тесты пишутся на скрытый «свой профиль» (`children.is_self = 1`) в существующие таблицы. Без 0007 код работает как раньше, «для себя» → 503 `NOT_AVAILABLE` (`tests/self_guard.test.js`).
+- **Сайт (`auth.js`):** третья роль при регистрации (и при Google); ru «Учитель» вместо «Мұғалім». После входа устройство работает от «своего профиля»: задачи и дебюты — `/api/progress`; дни серии — записи `st.days/d<день>` (серия видна на любом устройстве); отчёты теста и итоги задач — очереди `tb-sq:<id>` / `tb-sa:<id>` → `/api/self/*` (надстройка тренажёра `SELF_EXTRA`); история теста приходит с `/api/self`. Первый вход на устройстве переключает на трек «Ойнай аламын» (`tb-self-trk:<id>`). Гостевой прогресс (задачи, дебюты, тесты, серия) — окно «Прогресті аккаунтқа көшіру керек пе?» один раз (`tb-self-tr:<id>`), молча не переносим.
+- **«Менің прогресім»** вместо кабинета и пункт меню с тем же названием: уровень и график, слабые темы с «Бастау», решено · точность, история тестов; аккаунт (смена роли, выход, удаление со своим текстом). Тон — «сіз / вы»; приветствие «Сәлем, {имя из Google}!» или просто «Сәлем!». «Рөлді өзгерту» есть у всех ролей; учителю с группами — «Рөлді өзгерту үшін алдымен топтарды өшіріңіз.»
+- **Политика v6** — только черновик `docs/PRIVACY_V6_DRAFT.md`, в `privacy.html` не опубликована, `CONSENT_VERSION` прежний (`2026-11-v5`).
+- **Миграцию 0007 владелец применяет сам** (сначала `taiburyl-preview`, потом `taiburyl`): файл `migrations/console/0007_self_learner.sql`
+  ```sql
+  ALTER TABLE users ADD COLUMN self_learner INTEGER NOT NULL DEFAULT 0 CHECK (self_learner IN (0,1));
+  ALTER TABLE children ADD COLUMN is_self INTEGER NOT NULL DEFAULT 0 CHECK (is_self IN (0,1));
+  CREATE UNIQUE INDEX idx_children_self ON children(owner_id) WHERE is_self = 1;
+  ```
+  Проверка (ожидаем `users_col`=1, `children_col`=1, `self_idx`=1, `users_n` и `children_n` как до миграции, `self_n`=0):
+  ```sql
+  SELECT
+   (SELECT COUNT(*) FROM pragma_table_info('users') WHERE name='self_learner') AS users_col,
+   (SELECT COUNT(*) FROM pragma_table_info('children') WHERE name='is_self') AS children_col,
+   (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_children_self') AS self_idx,
+   (SELECT COUNT(*) FROM users) AS users_n, (SELECT COUNT(*) FROM children) AS children_n,
+   (SELECT COUNT(*) FROM children WHERE is_self=1) AS self_n;
+  ```
+- **Тесты:** `npm test` 61/61 (`self.test.js`, `self_guard.test.js`, 0007 в `migration.test.js`). e2e `node tests/e2e/self.e2e.cjs` (10): регистрация «для себя», перенос, два устройства (1920 и 360), тест с Б виден на А, смена роли, Google с ролью, удаление; бэкенд — как для `accounts.e2e.cjs`, в `.e2e-state` нужна 0007. Остальные e2e зелёные: map 51, trail 30, feedback 28, prod 16, trainer 16, openings 7, assess 8, polish 4, layout 51, space 28, auth 35, accounts 11, homework 8, trainer-sync 5, coach 6, contrast 5.
+- Нижнее меню телефона: подписи до двух строк (длинная «Менің прогресім»).
 
 ## После P5: тёмная тема и игра без персонажей (15.11.2026)
 - **Боты трека «играющих»:** «Бот · 1–5-деңгей», рейтинг ≈400/800/1100/1400/1800 (`BOTS_PZ` в `app.js`; сила — как у прежних ботов + уровень 5: Stockfish skill 10, 800 мс). У сказок боты-персонажи остаются (проверяет `trainer.e2e`).
