@@ -11,3 +11,8 @@ export*.json
 codes_*.sql
 tests/.state/
 .e2e-state/
+
+# Внешние базы для scripts/build_*.js (lichess TSV, база задач) — держим вне репозитория, в ~/Desktop/taiburyl-data/
+taiburyl-data/
+*.csv.zst
+*.tsv

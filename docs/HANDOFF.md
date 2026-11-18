@@ -54,7 +54,7 @@ SELECT
 | `styles.css` | базовые стили, `.ov/.ovc` окна |
 | `brand.css` | единая дизайн-система «Дала» (P5): токены, шапка и меню обоих треков, кнопки, карточки, шрифты |
 | `pz.css` | строгий вариант трека «Ойнай аламын» (только под `html.trk-pz`): темы `data-pz` dark/light, доска, дашборд, дебюты, тест, кабинет |
-| `openings.js` | раздел «Дебюттер»: 12 дебютов, «Қарау / Өзің ойна / Қайталау / Есептер», прогресс `tb-op` |
+| `openings.js` | раздел «Дебюттер»: 26 дебютов (11 за белых, 15 за чёрных, уровни 1–3), «Қарау / Өзіңіз ойнаңыз / Қайталау / Есептер», обращение на «сіз / вы», прогресс `tb-op`. Линии ≥ 6 полных ходов, кроме london (длиннее в базе нет) и старых scandi/twoknights/french (не меняем: повторения привязаны к линии). Сборка: `node scripts/build_openings.js ~/Desktop/taiburyl-data/chess-openings ~/Desktop/taiburyl-data/lichess_db_puzzle.csv.zst` (базы вне репо) |
 | `openings/index.json` | линии дебютов (lichess-org/chess-openings, CC0) и 10 задач на дебют (OpeningTags). Пересборка: `node scripts/build_openings.js <папка a–e.tsv> <lichess_db_puzzle.csv.zst>` |
 | `assess.js` | «Талдау»: тест уровня (12 задач, 10 минут), отчёт, история `tb-ts`, отчёт ребёнка группы — тренеру |
 | `vendor/cburnett-pieces.js` | классические фигуры Cburnett (Wikimedia Commons, BSD 3-Clause, `vendor/cburnett-LICENSE.txt`) |

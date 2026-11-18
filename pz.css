@@ -212,9 +212,15 @@ html.trk-pz .pz-op b{font:700 1.08rem var(--pz-font);margin-top:4px}
 html.trk-pz .pz-op small{color:var(--pz-mute);font-size:.85rem}
 html.trk-pz .pz-opl{font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html.trk-pz .pz-ops{display:flex;gap:6px;flex-wrap:wrap}
+html.trk-pz .pz-op-sec{margin-top:20px}
+html.trk-pz .pz-op-sec h2{margin:0 0 10px;font:700 1.15rem var(--pz-font);color:var(--pz-text)}
+html.trk-pz .pz-lv-2{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
+html.trk-pz .pz-lv-3{background:color-mix(in srgb,var(--pz-text) 12%,transparent);color:var(--pz-text)}
 html.trk-pz .pz-due-l{display:flex;flex-wrap:wrap;gap:8px}
-html.trk-pz .op-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--pz-line2);border-radius:var(--tb-r-btn);overflow:hidden}
-html.trk-pz .op-tabs button{border:0;background:transparent;color:var(--pz-mute);font:600 .86rem var(--pz-font);min-height:40px;padding:0 4px;cursor:pointer}
+html.trk-pz .op-tabs{display:flex;border:1px solid var(--pz-line2);border-radius:var(--tb-r-btn);overflow:hidden}
+html.trk-pz .op-tabs button{flex:1 1 auto;white-space:nowrap;border:0;background:transparent;color:var(--pz-mute);font:600 .84rem var(--pz-font);letter-spacing:-.005em;min-height:40px;padding:0 4px;cursor:pointer}
+/* телефон: 4 вкладки в одну строку не помещаются без переноса — сетка 2×2 */
+@media (max-width:420px){html.trk-pz .op-tabs{display:grid;grid-template-columns:1fr 1fr}html.trk-pz .op-tabs button:nth-child(3){border-left:0}html.trk-pz .op-tabs button:nth-child(n+3){border-top:1px solid var(--pz-line2)}}
 html.trk-pz .op-tabs button+button{border-left:1px solid var(--pz-line2)}
 html.trk-pz .op-tabs button[aria-selected="true"]{background:var(--pz-acc-bg);color:var(--pz-acc-t)}
 html.trk-pz .op-h{margin:4px 0 0;font:700 .76rem var(--pz-font);letter-spacing:.08em;text-transform:uppercase;color:var(--pz-mute)}
@@ -300,9 +306,10 @@ html.trk-pz .botcard{background:var(--pz-card);border:1px solid var(--pz-line);b
 html.trk-pz .botcard[aria-pressed="true"]{border-color:var(--pz-acc-t);background:var(--pz-acc-bg)}
 html.trk-pz .botcard small,html.trk-pz .botcard em{color:var(--pz-mute)}
 html.trk-pz .opts .btn[aria-pressed="true"]{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-acc-t)}
-html.trk-pz .op-nav{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px}
-html.trk-pz .op-nav .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:420px){html.trk-pz .op-nav{grid-template-columns:auto minmax(0,1fr)}html.trk-pz .op-nav [data-nav="1"]{grid-column:1/-1}}
+/* «Дебюттер»: ⏮ и «← Алдыңғы» в первой строке, «Келесі →» — во всю ширину второй; текст не обрезается */
+html.trk-pz .op-nav{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+html.trk-pz .op-nav [data-nav="1"]{grid-column:1/-1}
+html.trk-pz .op-nav .btn{white-space:nowrap}
 
 /* ---------- главный экран P5: Бүгін, уровень, карта тем, неделя, Тайбурыл ---------- */
 html.trk-pz .pz-tai{display:block;flex:none}
