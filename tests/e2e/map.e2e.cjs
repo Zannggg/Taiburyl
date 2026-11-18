@@ -1,4 +1,5 @@
-/* Карта: при любой прокрутке (от начала до конца) ничто видимое не обрезается краями карты (аулы, бонусы, декор, персонажи, облачка, лента аула),
+/* v2: эти проверки — для прежней карты в перспективе, она включается флагом tb-map3d = 1 (по умолчанию — карта-степь v2, kidsmap.e2e.cjs).
+ Карта: при любой прокрутке (от начала до конца) ничто видимое не обрезается краями карты (аулы, бонусы, декор, персонажи, облачка, лента аула),
    каждый аул целиком виден хотя бы в одном положении. Дальше: последовательное открытие аулов (карта, список, тұмары, прямая ссылка).
    Запуск: sh deploy.sh && (cd deploy && python3 -m http.server 8765) &   PORT=8765 node tests/e2e/map.e2e.cjs  (хост taiburyl.com → 127.0.0.1) */
 const { chromium } = require('playwright');
@@ -42,7 +43,7 @@ async function probe(p) {
   for (const [name, w, h] of [['390', 390, 844], ['430', 430, 932], ['1440', 1440, 900]]) for (const done of [0, 3, 6, 12]) {
     const phone = w < 760;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
-    await ctx.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
+    await ctx.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
     const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
     await p.goto(BASE + '/'); await p.waitForSelector('#mapbox'); await p.waitForTimeout(400);
     const max = await p.evaluate(() => { const b = document.getElementById('mapbox'); return b.scrollHeight - b.clientHeight; });
@@ -61,7 +62,7 @@ async function probe(p) {
     const phone = w < 760;
     const mk = async (done, hash) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
-      await ctx.addInitScript((d) => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); } }, done);
+      await ctx.addInitScript((d) => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); } }, done);
       const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
       await p.goto(BASE + '/' + (hash || '')); await p.waitForFunction(() => document.documentElement.dataset.view, null, { timeout: 8000 }); await p.waitForTimeout(500);
       return [ctx, p];
@@ -98,7 +99,7 @@ async function probe(p) {
   /* ---- 3. телефон: у каждого прокручиваемого экрана последний элемент прокручивается над нижним меню, сверху первый не уходит под шапку ---- */
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    await ctx.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-prog', JSON.stringify({ done: ['board', 'story', 'rook'] })); });
+    await ctx.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-prog', JSON.stringify({ done: ['board', 'story', 'rook'] })); });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
     await p.goto(BASE + '/'); await p.waitForSelector('.mapview');
     const check = async (label) => {
@@ -155,7 +156,7 @@ async function probe(p) {
     /* размер персонажей в пределах (телефон 90–110 px, компьютер 140–170 px, не больше 1,5 высоты юрты текущего аула) и неподвижность в покое */
     {
       const ctx3 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
-      await ctx3.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); });
+      await ctx3.addInitScript(() => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); });
       const p3 = await ctx3.newPage(); await p3.goto(BASE + '/'); await p3.waitForSelector('#mapbox'); await p3.waitForTimeout(700);
       const snap = () => p3.evaluate(() => [...document.querySelectorAll('.chr')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.3).map((e) => { const r = e.querySelector('img,.chr-ph').getBoundingClientRect(); return { id: e.dataset.ch, x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10, w: Math.round(r.width), h: Math.round(r.height) }; }));
       const yurtH = await p3.evaluate(() => { const c = document.querySelector('.aul.cur .yurt'); return c ? c.getBoundingClientRect().height : 0; });
@@ -177,7 +178,7 @@ async function probe(p) {
     }
     for (const done of [0, 3, 6, 12]) {
       const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
-      await ctx2.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
+      await ctx2.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
       const p2 = await ctx2.newPage(); await p2.goto(BASE + '/'); await p2.waitForSelector('#mapbox'); await p2.waitForTimeout(500);
       assert.equal(await taiOk(p2), 'ok', `${name}px, пройдено ${done}: Тайбурыл на карте`);
       await ctx2.close();
@@ -187,7 +188,7 @@ async function probe(p) {
   /* ---- 5. низкие экраны (Safari с панелями): текущий аул и Тайбурыл на месте ---- */
   for (const [w, h] of [[390, 560], [390, 660], [360, 520], [375, 600], [393, 700]]) for (const done of [0, 3, 12]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
-    await ctx.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
+    await ctx.addInitScript((d) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); }, IDS.slice(0, done));
     const p = await ctx.newPage(); await p.goto(BASE + '/'); await p.waitForSelector('#mapbox'); await p.waitForTimeout(500);
     const st = await p.evaluate(() => { const vis = (e) => e && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.3; const cur = document.querySelector('.aul.cur') || [...document.querySelectorAll('.aul')].pop(); const t = document.querySelector('.chr[data-ch="taiburyl"]'); return { cur: vis(document.querySelector('.aul.cur')) || document.querySelector('.aul.cur') === null, tai: vis(t), img: t && t.querySelector('img') ? Math.round(t.querySelector('img').getBoundingClientRect().height) : 0 }; });
     assert.ok(st.cur && st.tai && st.img > 60, `${w}x${h}, пройдено ${done}: текущий аул/Тайбурыл не видны ${JSON.stringify(st)}`);

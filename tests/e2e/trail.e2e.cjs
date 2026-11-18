@@ -1,4 +1,5 @@
-/* Тропа, юрты и цель пути: тропа не проходит сквозь юрты, юрты без синего, стрик только в шапке (телефон) и в красной плашке (компьютер),
+/* v2: эти проверки — для прежней карты в перспективе, она включается флагом tb-map3d = 1 (по умолчанию — карта-степь v2, kidsmap.e2e.cjs).
+ Тропа, юрты и цель пути: тропа не проходит сквозь юрты, юрты без синего, стрик только в шапке (телефон) и в красной плашке (компьютер),
    ставка батыра видна у горизонта с самого начала, при пройденных аулах яркая, с подписью «Жақында / Скоро».
    Запуск: sh deploy.sh && (cd deploy && python3 -m http.server 8765) &   PORT=8765 node tests/e2e/trail.e2e.cjs  (хост taiburyl.com → 127.0.0.1) */
 const { chromium } = require('playwright');
@@ -16,7 +17,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
     const phone = w < 760;
     for (const done of [0, 6, 12]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
-      await ctx.addInitScript(([d, day]) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); localStorage.setItem('tb-streak', JSON.stringify({ last: day, n: 4 })); }, [IDS.slice(0, done), today()]);
+      await ctx.addInitScript(([d, day]) => { localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-map3d', '1'); localStorage.setItem('tb-tut', '1'); if (d.length) localStorage.setItem('tb-prog', JSON.stringify({ done: d })); localStorage.setItem('tb-streak', JSON.stringify({ last: day, n: 4 })); }, [IDS.slice(0, done), today()]);
       const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
       await p.goto(BASE + '/'); await p.waitForSelector('.mapview'); await p.waitForTimeout(700);
       /* 1. тропа не проходит сквозь юрты (во всех положениях камеры) */

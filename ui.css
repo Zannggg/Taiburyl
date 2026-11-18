@@ -47,6 +47,11 @@
   --btn2:#FFFFFF; --btn2-t:#141414; --btn2-h:#F1EFE9;
   --track:#ECE9E1;        /* пустые сегменты прогресса, неактивные дорожки */
   --sq-l:#EDE6D6; --sq-d:#B9A27A; --sq-hl:rgba(212,154,30,.45);   /* доска */
+  /* детский режим (степь, макеты _design_v2/Kids*): только для сказочного трека */
+  --k-sky:#DCEEF5; --k-hill:#C7DDB0; --k-sand:#E9D9A6; --k-sand-2:#E2CF94; --k-path:#F7EED6; --k-path-dot:#D2B978; --k-sun:#F2C14E;
+  --k-ink:#2A2117; --k-muted:#6E5A3E; --k-red:#B93A2B; --k-red-d:#8C2A1C; --k-gold:#E4B43C; --k-gold-d:#B98A1E; --k-gold-t:#8A6210;
+  --k-ok:#58A55C; --k-ok-d:#3E7F42; --k-lock:#EDE6D6; --k-lock-d:#C9BFA8; --k-lock-i:#8E7F63; --k-blue:#2F6CA8; --k-flame:#984A0C; --k-side:#141414;
+  --k-shadow:0 3px 0 rgba(42,33,23,.12);
   --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --serif:"PT Serif",Georgia,serif;
   --r-card:18px; --r-sm:12px; --r-pill:999px;

@@ -312,3 +312,120 @@ body.pg{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font
 .ax-subbar span{flex:1;min-width:200px}
 /* основные кнопки: текст всегда из токена --btn-t (в тёмной теме кнопка светлая, текст тёмный). pz.css задавал #fff */
 html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .pz-hw .btn-red,html.trk-pz .pz-btn,.btn-red,.btn-gold{color:var(--btn-t)}
+
+/* ================= детский режим: карта-степь (макеты _design_v2/Kids, KidsDesktop) ================= */
+.k-orn{display:block;height:6px;margin:-14px -16px 12px;border-radius:22px 22px 0 0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6'%3E%3Crect width='12' height='6' fill='%23B93A2B'/%3E%3Crect x='12' width='12' height='6' fill='%23E4B43C'/%3E%3C/svg%3E") 0 0/24px 6px repeat-x}
+.k-card{position:relative;display:block;background:#fff;border:0;border-radius:22px;padding:14px 16px;box-shadow:0 4px 0 rgba(42,33,23,.12);color:var(--k-ink);font-family:var(--font);text-align:left}
+.k-eye{display:block;font:800 .78rem var(--font);color:var(--k-red);letter-spacing:0}
+.k-note{margin:6px 0 0;font:600 .88rem/1.45 var(--font);color:var(--k-muted)}
+.k-tale{display:flex;align-items:center;gap:12px;overflow:hidden}
+.k-tale .k-orn{position:absolute;left:0;right:0;top:0;margin:0;border-radius:0}
+.k-tale-t{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;padding-top:4px}
+.k-tale-t b{font:900 1.06rem/1.25 var(--font);letter-spacing:-.01em}
+.k-tale-t small{font:600 .82rem var(--font);color:var(--k-muted)}
+.k-play{width:52px;height:52px;flex:none;border-radius:50%;border:0;background:var(--k-red);box-shadow:0 4px 0 var(--k-red-d);color:#fff;display:grid;place-items:center;cursor:pointer}
+.k-play svg{width:20px;height:20px}
+.k-play:active,.k-btn:active,.k-3d:active{transform:translateY(3px);box-shadow:none}
+/* объёмные кнопки детского режима */
+.k-3d{min-height:48px;padding:0 18px;border:0;border-radius:999px;font:800 .95rem var(--font);cursor:pointer;color:var(--k-ink)}
+.k-3d-g{background:var(--k-gold);box-shadow:0 4px 0 var(--k-gold-d)}
+.k-3d-w{background:#fff;box-shadow:0 0 0 1.5px var(--k-lock-d),0 4px 0 var(--k-lock-d)}
+.k-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+/* карта */
+.kmap{position:relative;background:var(--k-sky);color:var(--k-ink);font-family:var(--font)}
+.kmap .k-tale-top{margin:10px 16px 0;z-index:3}
+.k-box{position:relative;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.kmob .k-box{height:calc(100dvh - 64px - 70px - 112px)}
+.k-scene{position:relative;width:100%}
+.k-bg{position:absolute;left:0;top:0;display:block}
+.k-node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2}
+.k-btn{width:66px;height:62px;border-radius:33px;border:0;display:grid;place-items:center;cursor:pointer;font:900 1rem var(--font);color:var(--k-ink);padding:0}
+.k-btn svg{width:28px;height:28px}
+.k-done .k-btn{background:var(--k-ok);box-shadow:0 6px 0 var(--k-ok-d);color:#fff}
+.k-lock .k-btn{background:var(--k-lock);box-shadow:0 6px 0 var(--k-lock-d);color:var(--k-lock-i)}
+.k-lock .k-btn svg{width:24px;height:24px}
+.k-cur .k-btn{width:92px;height:86px;border-radius:46px;background:var(--k-gold);box-shadow:0 7px 0 var(--k-gold-d),0 0 0 7px rgba(255,255,255,.85);font-size:1.02rem}
+.k-lbl{font:800 .78rem var(--font);background:#fff;padding:3px 10px;border-radius:999px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--k-shadow)}
+.k-cur .k-lbl{font-size:.86rem;margin-top:4px}
+.k-lock .k-lbl{color:var(--k-muted)}
+.k-bonus{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 0 var(--k-lock-d);display:grid;place-items:center;cursor:pointer;z-index:2;padding:0}
+.k-bonus svg{width:24px;height:24px}
+.k-bonus.locked{opacity:.75}
+.k-bonus.open{box-shadow:0 4px 0 var(--k-gold-d),0 0 0 3px var(--k-gold)}
+.k-tai{position:absolute;z-index:2;pointer-events:none}
+.k-tai img{width:100%;height:auto;display:block}
+.k-bub{position:absolute;bottom:100%;left:0;margin-bottom:4px;width:max-content;max-width:170px;background:#fff;border-radius:16px;padding:9px 12px;font:800 .82rem/1.3 var(--font);box-shadow:var(--k-shadow)}
+.k-tai.k-left .k-bub{left:auto;right:0}
+.k-region{position:absolute;left:24px;top:22px;z-index:3;cursor:pointer;padding:12px 18px}
+.k-region b{display:block;font:900 1.35rem var(--font);letter-spacing:-.02em;margin-top:2px}
+.k-soon{position:absolute;transform:translateX(-50%);z-index:3;background:#fff;border-radius:999px;padding:6px 14px;font:800 .85rem var(--font);box-shadow:var(--k-shadow)}
+.kmap .pathchip{position:absolute;right:14px;top:14px;z-index:3}
+.k-foot{background:#fff}
+/* шапка телефона на карте: белые «таблетки» поверх неба */
+.shell[data-track="tales"][data-view="map"] .mtop{background:var(--k-sky);border-bottom:0}
+.shell[data-track="tales"] .mtop .rnd,.shell[data-track="tales"] .mtop .tcount,.shell[data-track="tales"] .mtop .streak,.shell[data-track="tales"] .who-chip{background:#fff;border:0;border-radius:999px;box-shadow:0 2px 0 rgba(42,33,23,.12);color:var(--k-ink)}
+.shell[data-track="tales"] .mtop .tcount,.shell[data-track="tales"] .mtop .streak{padding:0 12px;min-height:40px;font:900 .9rem var(--font)}
+.shell[data-track="tales"] .mtop .streak{color:var(--k-flame)}
+/* правая колонка (компьютер) */
+.rcol .k-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:var(--k-shadow);font:900 .95rem var(--font);color:var(--k-ink);cursor:default}
+.k-chip svg{width:18px;height:18px}
+.k-fl{color:var(--k-flame)}
+.k-st{color:var(--k-gold-t);cursor:pointer}
+.k-st svg{color:var(--k-gold)}
+.rcol .k-card{margin-top:14px;padding:16px 18px}
+.rcol .k-day{padding-top:20px}
+.rcol .k-day .k-orn{position:absolute;left:0;right:0;top:0;margin:0;border-radius:22px 22px 0 0}
+.k-task{margin-top:10px}
+.k-task b{display:block;font:900 1.02rem var(--font)}
+.k-bar{display:block;height:12px;border-radius:999px;background:var(--k-lock);overflow:hidden;margin:8px 0 4px}
+.k-bar i{display:block;height:100%;background:var(--k-ok);border-radius:999px}
+.k-task small{font:700 .82rem var(--font);color:var(--k-muted)}
+.k-good{margin:10px 0 0;font:800 .9rem var(--font);color:var(--k-ok-d)}
+.k-par b{font:900 1.02rem var(--font)}
+/* компьютер: тёмная боковая панель в сказочном треке */
+@media (min-width:760px){
+  .shell[data-track="tales"]{flex-direction:row;background:var(--paper)}
+  .shell[data-track="tales"] .snav{flex-direction:column;align-items:stretch;position:sticky;top:0;height:100vh;width:250px;flex:none;padding:22px 16px;gap:14px;background:var(--k-side);border:0;color:#fff}
+  .shell[data-track="tales"] .snav .brand{padding:4px 8px 10px;color:#fff}
+  .shell[data-track="tales"] .snav .brand b{display:inline;color:#fff;font:800 1.15rem var(--font)}
+  .shell[data-track="tales"] .snav .brand .v-mark{background:#fff;border-radius:9px}
+  .shell[data-track="tales"] .snav .nav{flex-direction:column;height:auto;gap:4px}
+  .shell[data-track="tales"] .snav .nav button{height:auto;min-height:50px;width:100%;justify-content:flex-start;padding:0 14px;border-radius:14px;color:#E9E5DA;font:700 1rem var(--font);box-shadow:none}
+  .shell[data-track="tales"] .snav .nav button svg{display:inline-block!important;width:20px;height:20px}
+  .shell[data-track="tales"] .snav .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+  .shell[data-track="tales"] .snav .nav button[aria-current="true"]{background:var(--k-gold);color:var(--k-ink);box-shadow:none}
+  .shell[data-track="tales"] .snav-foot{margin:auto 0 0;flex-direction:column;align-items:stretch;gap:10px}
+  .shell[data-track="tales"] .snav .who-chip{background:#262522;color:#fff;border-radius:16px;min-height:56px;width:100%;max-width:none;box-shadow:none}
+  .shell[data-track="tales"] .snav .adult-btn{background:transparent;color:#fff;border-color:#3A3833}
+  .shell[data-track="tales"] .lgs{border-color:#3A3833;align-self:flex-start}
+  .shell[data-track="tales"] .lgs button{color:#C9C4B8}
+  .shell[data-track="tales"] .lgs button[aria-pressed="true"]{background:var(--k-gold);color:var(--k-ink)}
+  .shell[data-track="tales"] .snav .rnd{background:transparent;border-color:#3A3833;color:#fff}
+  .shell[data-track="tales"] .stage{flex:1;min-width:0;padding:0}
+  .shell[data-track="tales"][data-view="map"] .stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+  .shell[data-track="tales"][data-view="map"] .book{border-radius:0;border:0;box-shadow:none;max-width:none;margin:0;height:100vh}
+  .shell[data-track="tales"][data-view="map"] .kmap,.shell[data-track="tales"][data-view="map"] .k-box{height:100vh}
+  .shell[data-track="tales"][data-view="map"] .rcol{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 24px 24px;background:var(--paper);border-left:1px solid var(--line);box-sizing:border-box}
+  .shell[data-track="tales"][data-view="map"] .foot{grid-column:1/-1}
+  .shell[data-track="tales"][data-view="page"] .stage{padding:24px}
+}
+@media (min-width:760px) and (max-width:1199px){
+  .shell[data-track="tales"] .snav{width:84px;padding:18px 10px}
+  .shell[data-track="tales"] .snav .brand b,.shell[data-track="tales"] .snav .nav button span{display:none}
+  .shell[data-track="tales"] .snav .nav button{justify-content:center;padding:0}
+  .shell[data-track="tales"][data-view="map"] .stage{grid-template-columns:minmax(0,1fr) 300px}
+}
+/* поправки: старые правила карты в перспективе (.aul, .bonus — position:absolute) не должны действовать на новую карту */
+.k-node .aul{position:static;left:auto;top:auto;transform:none;width:66px;margin:0}
+.k-node.k-cur .aul{width:92px}
+.k-bonus.bonus{width:46px;height:46px;left:auto;top:auto}
+.shell[data-track="tales"][data-view="map"] .rcol{display:flex;flex-direction:column;gap:14px}
+.rcol .k-card{margin-top:0;flex:none}
+.kmap .k-region{position:absolute;left:24px;top:22px;z-index:4}
+.shell[data-track="tales"][data-view="map"] .rcol{align-items:stretch}
+.kmap.mapview{gap:0;display:block;background:var(--k-sky)}
+.shell[data-track="tales"] .mtop .tcount{white-space:nowrap}
+.shell[data-track="tales"] .foot{color:var(--muted);background:var(--paper)}
+.shell[data-track="tales"] .foot a{color:var(--ink)}
