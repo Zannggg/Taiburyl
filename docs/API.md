@@ -10,7 +10,8 @@
 | Код | HTTP | Когда |
 |---|---|---|
 | `INVALID_EMAIL`, `WEAK_PASSWORD` (`min`), `PASSWORD_TOO_LONG` (`max`), `INVALID_ROLE`, `INVALID_LANG`, `CONSENT_REQUIRED`, `ADULT_REQUIRED` | 400 | проверка полей регистрации (`field` — какое поле) |
-| `INVALID_NICKNAME`, `INVALID_AVATAR`, `INVALID_GROUP_NAME` | 400 | поля ребёнка/группы |
+| `INVALID_NICKNAME`, `INVALID_AVATAR`, `INVALID_GROUP_NAME` | 400 | поля ребёнка/группы; v2: ник не из списка `NICKS` (см. «Дети») |
+| `INVALID_PLAN`, `INVALID_DATE`, `INVALID_AMOUNT` | 400 | v2, админка: тариф, дата «до», сумма подписки |
 | `BAD_REQUEST` (`field`) | 400/413/415 | некорректное тело, id, прогресс |
 | `UNAUTHORIZED` | 401 | нет входа |
 | `BAD_CREDENTIALS` | 401 | неверный email или пароль |
@@ -18,7 +19,7 @@
 | `TEACHER_ONLY` | 403 | только для преподавателя |
 | `PARENT_ONLY` | 403 | только родителю (роль «для себя» не добавляет детей) |
 | `ROLE_HAS_GROUPS` | 409 | смена роли учителя, пока у него есть группы |
-| `NOT_AVAILABLE` | 503 | роль «для себя» до миграции 0007 |
+| `NOT_AVAILABLE` | 503 | роль «для себя» до миграции 0007; подписки и админка до миграции 0008 |
 | `BAD_ORIGIN` | 403 | запрос с чужого домена |
 | `NOT_FOUND` | 404 | нет такого или чужой объект |
 | `EMAIL_TAKEN` | 409 | email уже есть |
@@ -37,7 +38,7 @@
 - `POST /api/auth/register` `{ email, password, role: "parent"|"teacher"|"self", lang: "kk"|"ru", consent_version, adult_confirmed: true }` → 201 `{ user }` + cookie (сразу вошли). Лимит: 10/час с IP, 3/час на email.
 - `POST /api/auth/login` `{ email, password }` → `{ user }` + cookie. Лимит: 30/15 мин с IP, 10/15 мин на email.
 - `POST /api/auth/logout` → `{ ok }`.
-- `GET /api/auth/me` → `{ user: { id, email, role, lang, consent_version, created_at, name, google, has_password, self_child_id? } }` или 401. `self_child_id` — «свой профиль» роли «для себя» (после 0007).
+- `GET /api/auth/me` → `{ user: { id, email, role, lang, consent_version, created_at, name, google, has_password, self_child_id?, subscription, access } }` или 401. v2: `subscription` — `null` или `{ plan, status: "active"|"expired", ends_at, days_left, remind }` (`remind: true` за ≤ 3 дня до конца — плашка в кабинете; `expired` — тариф кончился не больше 30 дней назад, мягкий переход); `access` — `{ paywall, plan, features: [...], limits }` из `plans.json` (пока `PAYWALL_ENABLED` ≠ `true` — все фичи, `limits: null`). `self_child_id` — «свой профиль» роли «для себя» (после 0007).
 - `PUT /api/auth/role` `{ role: "parent"|"teacher"|"self" }` → `{ user }`. Прогресс «своего профиля» не удаляется: при возврате к «для себя» он на месте. Учитель с группами — 409 `ROLE_HAS_GROUPS`.
 - `POST /api/auth/change-password` `{ current_password, new_password }` → `{ ok }`; остальные сессии закрываются.
 - `DELETE /api/auth/account` `{ password }` → `{ ok }`; удаляет всё (дети, прогресс, группы, сессии).
@@ -50,7 +51,7 @@
 - До миграции 0007 эти запросы и регистрация с `role: "self"` отвечают 503 `NOT_AVAILABLE`; родители и учителя работают как раньше.
 
 ## Дети
-Поля ребёнка: `{ id, nickname (1–20), avatar, group_id, created_at, owned }`. Аватары: `tulpar, samuryk, burkit, at, tura, uazir, pil, patsha` (список — `AVATARS` в `functions/_lib/validate.js`). Других полей нет, лишние поля в запросе игнорируются.
+Поля ребёнка: `{ id, nickname (1–20), avatar, group_id, created_at, owned }`. **v2: ник — только из списка `NICKS` (`functions/_lib/validate.js`, тот же список — `nicks.js` на сайте), при повторе в семье или группе — с номером 2–99 («Барыс 2»); прежние ники детей не ломаются, пока их не меняют. Повтор `POST` с тем же ником у того же владельца (или в той же группе) в течение 20 секунд возвращает уже созданного ребёнка (двойное нажатие не создаёт второго).** Аватары: `tulpar, samuryk, burkit, at, tura, uazir, pil, patsha` (список — `AVATARS` в `functions/_lib/validate.js`). Других полей нет, лишние поля в запросе игнорируются.
 - `GET /api/children` → `{ children }` — свои; у преподавателя ещё и дети его групп (`owned: false`).
 - `POST /api/children` `{ nickname, avatar, group_id?, join_code? }` → 201 `{ child }`. Лимит 10 (родитель) / 40 (преподаватель).
 - `GET|PUT|DELETE /api/children/:id` — менять и удалять может только владелец. В `PUT`: `nickname`, `avatar`, `group_id` (своя группа преподавателя или `null` — отвязать), `join_code` (родитель привязывает ребёнка к группе преподавателя по коду).
@@ -91,3 +92,18 @@
 
 ## GET /api/auth/config
 Что включено на окружении. Ответ: `{ "google": true|false }` — `true`, если заданы `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`. Без авторизации, `cache-control: no-store`. Сайт спрашивает только на экранах для взрослых; без `google: true` кнопку «Google арқылы кіру» не показывает.
+
+
+## v2: тарифы, подписки и админка (миграция 0008)
+Конфиг тарифов, цен, лимитов и фич — `plans.json` (читают сайт и `functions/_lib/subs.js`). Включение тарифа — только через `activateSubscription()` в `functions/_lib/subs.js` (сейчас её вызывает админка, позже — webhook платёжного сервиса). Храним только тариф, даты, сумму, комментарий и кто включил (email админа).
+Переменные окружения: `ADMIN_EMAILS` (секрет, email через запятую), `KASPI_PHONE` (номер для /pricing), `PAYWALL_ENABLED` (`true` — включить ограничения; по умолчанию выключено).
+
+- `GET /api/pay-info` → `{ kaspi_phone: string|null, paywall: bool }` — для страницы `/pricing`, без входа.
+- Все `/api/admin/*` — только вошедшим взрослым с email из `ADMIN_EMAILS`; остальным **404** `NOT_FOUND` (админку не раскрываем).
+- `GET /api/admin/me` → `{ admin: { email }, paywall, subs_ready }` (`subs_ready: false` — миграция 0008 не применена).
+- `GET /api/admin/accounts?email=<начало email, ≥3 символов>` → `{ accounts: [{ id, email, role, created_at, subscriptions: [...] }] }` (до 20).
+- `POST /api/admin/subscriptions` `{ account_id, plan: "personal"|"family"|"coach", ends_at: "YYYY-MM-DD" (конец дня по Алматы), amount_kzt, note? (до 300) }` → 201 `{ subscription }`. Начало — сейчас. Несколько записей у аккаунта = продления; действует запись с самым поздним концом.
+- `GET /api/admin/subscriptions` → `{ active: [...], expiring: [...] (конец в ближайшие 7 дней), founder: { used, limit, price_kzt } }`.
+- `DELETE /api/admin/subscriptions/:id` → `{ ok }` — отмена ошибочной записи (`status = 'cancelled'`, запись остаётся).
+- `GET /api/admin/stats` → `{ generated_at, timezone, registrations: { today|d7|d30: { self, parent, teacher, total }, by_day: [{ date, self, parent, teacher, total }] (30 дней) }, active_users: { today, d7 }, puzzles_solved: { today, d7, d30 }, tests_taken: { today, d7, d30 }, teacher_groups: { active7, total }, homework: { d7, d30, total }, subscriptions: { active, expiring7, month_kzt } | null }`. Сутки и месяц — по Алматы (UTC+5). «Активные» — дети групп и аккаунты, решившие ≥ 1 задачу (гости без регистрации в базе не видны).
+- Удаление аккаунта удаляет и его подписки (`ON DELETE CASCADE`).

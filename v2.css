@@ -404,18 +404,18 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
   .shell[data-track="tales"] .lgs button[aria-pressed="true"]{background:var(--k-gold);color:var(--k-ink)}
   .shell[data-track="tales"] .snav .rnd{background:transparent;border-color:#3A3833;color:#fff}
   .shell[data-track="tales"] .stage{flex:1;min-width:0;padding:0}
-  .shell[data-track="tales"][data-view="map"] .stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
-  .shell[data-track="tales"][data-view="map"] .book{border-radius:0;border:0;box-shadow:none;max-width:none;margin:0;height:100vh}
-  .shell[data-track="tales"][data-view="map"] .kmap,.shell[data-track="tales"][data-view="map"] .k-box{height:100vh}
-  .shell[data-track="tales"][data-view="map"] .rcol{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 24px 24px;background:var(--paper);border-left:1px solid var(--line);box-sizing:border-box}
-  .shell[data-track="tales"][data-view="map"] .foot{grid-column:1/-1}
+  .shell[data-track="tales"][data-view="map"]:has(.kmap) .stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+  .shell[data-track="tales"][data-view="map"]:has(.kmap) .book{border-radius:0;border:0;box-shadow:none;max-width:none;margin:0;height:100vh}
+  .shell[data-track="tales"] .kmap:not(.kmob),.shell[data-track="tales"] .kmap:not(.kmob) .k-box{height:100vh}
+  .shell[data-track="tales"][data-view="map"]:has(.kmap) .rcol{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 24px 24px;background:var(--paper);border-left:1px solid var(--line);box-sizing:border-box}
+  .shell[data-track="tales"][data-view="map"]:has(.kmap) .foot{grid-column:1/-1}
   .shell[data-track="tales"][data-view="page"] .stage{padding:24px}
 }
 @media (min-width:760px) and (max-width:1199px){
   .shell[data-track="tales"] .snav{width:84px;padding:18px 10px}
   .shell[data-track="tales"] .snav .brand b,.shell[data-track="tales"] .snav .nav button span{display:none}
   .shell[data-track="tales"] .snav .nav button{justify-content:center;padding:0}
-  .shell[data-track="tales"][data-view="map"] .stage{grid-template-columns:minmax(0,1fr) 300px}
+  .shell[data-track="tales"][data-view="map"]:has(.kmap) .stage{grid-template-columns:minmax(0,1fr) 300px}
 }
 /* поправки: старые правила карты в перспективе (.aul, .bonus — position:absolute) не должны действовать на новую карту */
 .k-node .aul{position:static;left:auto;top:auto;transform:none;width:66px;margin:0}
@@ -443,3 +443,5 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
   .kmob .k-foot{flex:none;padding:0 8px}
   .kmob .k-tools{top:auto;margin-top:0;bottom:auto}
 }
+/* длинные подписи кнопок переносятся, а не обрезаются (кабинеты на 360–390 px) */
+.sheet .btn,.sp .btn,.box .btn,.v-btn{white-space:normal;text-align:center;line-height:1.25;padding-top:8px;padding-bottom:8px;max-width:100%;box-sizing:border-box}
