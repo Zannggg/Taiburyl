@@ -24,3 +24,6 @@
 - 0007 → проверка: users_col 1, children_col 1, self_idx 1, self_n 0, users 1, children 19 — совпало.
 - 0008 → проверка: tables 2, plans_n 3, family_price 1990, subs_n 0, users 1, children 19, groups 9, progress 20 — совпало.
 - Секреты production: `ADMIN_EMAILS` (только владелец), `KASPI_PHONE`. `GOOGLE_*`, `PAYWALL_ENABLED` не заданы.
+- PR #13 смержен владельцем (main = 5e96415), прод-деплой `0db4f29a` (предыдущий — `ff54a783`, коммит d04a2c3).
+- Проверка taiburyl.com (Playwright, 390/1280, kk/ru): 31/31 — `docs/prod-check/results.txt`. Лендинг без запросов к /api, ҚАЗ↔РУС, /pricing (Kaspi, «Отбасы» 1 990 и 19 900), /admin и /admin/stats гостю — «только для администраторов», /api/admin/* без входа → 404, регистрация «Өзім үшін» → главная; тестовый аккаунт удалён.
+- После проверки: users 1, children 19, groups 9, progress 20, subscriptions 0 — как до выката.
