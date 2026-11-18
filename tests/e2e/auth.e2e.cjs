@@ -7,6 +7,11 @@ const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 
+/* Регистрация по почте выключена флагом REGISTRATION_OVERRIDE=false в auth.js (везде, включая Preview и localhost): этот тест пропускается.
+   Код регистрации сохранён; чтобы вернуть тест, включите флаг (REGISTRATION_OVERRIDE=true). Замена: tests/e2e/spaces.e2e.cjs. */
+if (/REGISTRATION_OVERRIDE=false/.test(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../auth.js'), 'utf8'))) {
+  console.log('пропущено: регистрация по почте выключена (REGISTRATION_OVERRIDE=false)'); process.exit(0);
+}
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 const STATE = process.env.STATE || '.e2e-state';
 const run = Date.now().toString(36);

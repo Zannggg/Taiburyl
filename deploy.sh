@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")"
 rm -rf deploy
 mkdir deploy
-cp index.html _headers app.js auth.js styles.css privacy.html licenses.html redesign.js redesign.css redesign-config.js redesign-texts.js deploy/
+cp index.html _headers app.js auth.js styles.css privacy.html licenses.html redesign.js redesign.css spaces.css redesign-config.js redesign-texts.js deploy/
 cp -R fonts audio assets deploy/
 rm -rf deploy/assets/src
 if [ -d vendor ] && [ -n "$(ls vendor | head -1)" ]; then cp -R vendor deploy/; fi

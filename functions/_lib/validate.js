@@ -8,6 +8,10 @@ export const PLANS = ['family_month', 'family_lifetime', 'center_month'];
 export const PLAN_SECONDS = { family_month: 30 * 86400, center_month: 30 * 86400, family_lifetime: null };
 
 export const MAX_CHILDREN = { parent: 10, teacher: 40 };
+export const MAX_CHILDREN_SPACE = { group: 40, family: 10 };
+export const SPACE_TYPES = ['group', 'family'];
+export const MAX_CREATE_PER_DAY = 3;
+export const INACTIVE_DAYS = 60;
 export const MAX_GROUPS_PER_TEACHER = 30;
 export const MAX_PROGRESS_BATCH = 500;
 export const MAX_PROGRESS_PER_CHILD = 2000;

@@ -17,9 +17,11 @@ export const onRequest = route({
     const group = code.length === 6 ? await ctx.db.getGroupByCode(code) : null;
     if (!group) throw new ApiError(404, 'GROUP_CODE_INVALID', { field: 'code' });
 
+    await ctx.db.touchGroup(group.id, ctx.now);
     const token = newToken();
     await ctx.db.createGroupToken(group.id, await sha256Hex(token), ctx.now + GROUP_TOKEN_TTL, ctx.now);
     const children = await ctx.db.listChildrenOfGroup(group.id);
-    return json({ group: { name: group.name }, children, token, expires_in: GROUP_TOKEN_TTL });
+    const class_auls = group.type === 'group' ? await ctx.db.listClassAuls(group.id) : [];
+    return json({ group: { name: group.name, type: group.type }, children, class_auls, token, expires_in: GROUP_TOKEN_TTL });
   },
 });

@@ -289,7 +289,7 @@ function charHTML(ch,role,line,side){
 const si=()=>X.streakInfo?X.streakInfo():{n:0,had:false};
 function streakChip(){const n=si().n;return n>0?`<span class="schip" title="${esc(tr('streak.label',{n}))}" aria-label="${esc(tr('streak.label',{n}))}">${ICO.flame}<b>${n}</b></span>`:'';}
 const footLink=(f,k)=>`<a href="${f}.html#${lang()==='kz'?'kk':'ru'}">${esc(tr(k))}</a>`;
-const footLinks=()=>footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses');
+const footLinks=()=>footLink('privacy','foot.privacy')+' · '+footLink('licenses','foot.licenses')+(window.TBAuth&&window.TBAuth.footHTML?' · '+window.TBAuth.footHTML():'');
 
 function renderMap(keepCam){
   const n=X.LESSONS.length,done=doneCount(),ci=curIdx(),allDone=X.nextIdx()==null,mob=isMobile();
@@ -684,7 +684,7 @@ function sndPanelHTML(){
    <div class="sp-h sp-sub"><h3>${esc(tr('snd.title'))}</h3><button type="button" class="pbtn dark" id="spOnOff">${esc(SND.on?tr('snd.off'):tr('snd.on'))}</button></div>
    ${sl('m',tr('snd.music'))}${sl('v',tr('snd.voice'),`<small class="sp-soon">${esc(tr('snd.voiceSoon'))}</small>`)}${sl('f',tr('snd.fx'))}
    <button type="button" class="lnk" id="spIntro">${esc(tr('nav.intro'))}</button>
-   <button type="button" class="lnk lnk-fb" data-fb>${ICO.chat}<span>${esc(tr('fb.title'))}</span></button><div class="sp-foot">${footLinks()}</div>${adultsOn()&&isMobile()?'<div id="authHomeP"></div>':''}</div>`;
+   <button type="button" class="lnk lnk-fb" data-fb>${ICO.chat}<span>${esc(tr('fb.title'))}</span></button><div class="sp-foot">${footLinks()}</div><div id="authHomeP"></div></div>`;
 }
 let spOpen=false;
 function ensurePanel(){
@@ -693,7 +693,7 @@ function ensurePanel(){
     p.addEventListener('input',e=>{const r=e.target.closest('[data-vk]');if(!r)return;const k=r.dataset.vk;SND.vol[k]=+r.value/100;$('volv-'+k).textContent=r.value+'%';saveSnd();applyVol();if(k==='m')syncMusic();if(k==='f')fx('ok');});
     p.addEventListener('click',e=>{
       e.stopPropagation();
-      if(e.target.closest('#authHomeP')){closeSndPanel();return;}
+      if(e.target.closest('#authHomeP')||e.target.closest('[data-sp]')){closeSndPanel();return;}
       if(e.target.closest('[data-fb]')){closeSndPanel();openFeedback();return;}
       if(e.target.closest('#spOnOff')){toggleSound();p.innerHTML=sndPanelHTML();mountPanelExtras(p);return;}
       const lg=e.target.closest('[data-lg]');if(lg){X.setLang(lg.dataset.lg);return;}

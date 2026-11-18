@@ -1,4 +1,4 @@
-/* Production-хосты: регистрация закрыта полностью. Страница не делает ни одного запроса к /api/*, ?auth=1 ничего не открывает,
+/* Production-хосты: старая регистрация по почте закрыта. Гость без группы и семьи не делает ни одного запроса к /api/*, ?auth=1 ничего не открывает,
    нет «Ересектерге», карточки кабинета и ссылок на вход; в нижнем меню телефона Жол, Ойын, Ертегілер, Тұмарлар; в подвале есть ссылки на политику и лицензии.
    Запуск: sh deploy.sh && (cd deploy && python3 -m http.server 8765) &   PORT=8765 node tests/e2e/prod.e2e.cjs
    Хосты taiburyl.com и www.taiburyl.com направляются на 127.0.0.1 через host-resolver-rules. */
@@ -9,7 +9,7 @@ const PORT = process.env.PORT || '8765';
 const HOSTS = ['taiburyl.com', 'www.taiburyl.com'];
 const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../auth.js'), 'utf8');
 for (const h of ['taiburyl.com', 'www.taiburyl.com', 'taiburyl-app.pages.dev']) assert.ok(src.includes("'" + h + "'"), 'PROD_HOSTS без ' + h);
-assert.ok(/authParam=!ON_PROD&&/.test(src) && /if\(ON_PROD\)return;/.test(src), '?auth=1 и init на проде не отключены');
+assert.ok(/REGISTRATION_OVERRIDE=false/.test(src) && /authParam=REGISTRATION_ENABLED&&!ON_PROD&&/.test(src), 'регистрация по почте не выключена флагом');
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
 (async () => {
@@ -28,11 +28,11 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
       const tag = `${host}${q} ${name}px`;
       assert.deepEqual(reqs.filter((u) => /\/api\//.test(u)), [], `${tag}: запросы к /api`);
       const vis = await p.evaluate(() => {
-        const re = /ересектерге|для взрослых|ата-ана кабинет|кабинет родител|топқа кіру|вход для группы|регистр|тіркел(?!усіз)/i;
+        const re = /ересектерге|для взрослых|ата-ана кабинет|кабинет родител|регистр|тіркел(?!усіз)/i;
         return [...document.querySelectorAll('body *')].filter((e) => e.offsetParent !== null && !e.children.length && re.test(e.textContent || '')).map((e) => e.textContent.trim());
       });
       assert.deepEqual(vis, [], `${tag}: видны ${vis}`);
-      assert.equal(await p.locator('#adultBtn:visible, #cardPar, #axHomeGroup').count(), 0, `${tag}: кнопки взрослых`);
+      assert.equal(await p.locator('#adultBtn:visible, #cardPar').count(), 0, `${tag}: кнопки взрослых`);
       if (phone) assert.deepEqual(await p.locator('#bnav button').allTextContents().then((a) => a.map((s) => s.trim())), ['Жол', 'Ойын', 'Ертегілер', 'Тұмарлар'], `${tag}: нижнее меню`);
       else assert.ok(await p.locator('.rcol #cardTum').isVisible(), `${tag}: карточка «Тұмарлар»`);
       /* принудительный вход в кабинет не открывается */
@@ -45,6 +45,11 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
       const links = await p.locator('a[href^="privacy.html"]:visible, a[href^="licenses.html"]:visible').count();
       assert.ok(links >= 2, `${tag}: ссылки подвала видны (${links})`);
       ok(`${tag}: ссылки «Құпиялылық» и «Лицензиялар» видны`);
+      /* «Мұғалімдерге», «Ата-аналарға», «Кодпен кіру» видны и на production */
+      const sp = await p.locator('[data-sp]:visible').evaluateAll((a) => a.map((e) => e.dataset.sp));
+      assert.deepEqual([...new Set(sp)].sort(), ['join', 'parent', 'teacher'], `${tag}: входы для учителей, родителей и по коду: ${sp}`);
+      assert.deepEqual(reqs.filter((u) => /\/api\//.test(u)), [], `${tag}: запросы к /api из-за подвала`);
+      ok(`${tag}: входы «Мұғалімдерге», «Ата-аналарға», «Кодпен кіру» видны, запросов к /api нет`);
       await ctx.close();
     }
   }

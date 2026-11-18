@@ -21,7 +21,9 @@
 | `EMAIL_TAKEN` | 409 | email уже есть |
 | `CHILD_LIMIT` (`max`), `GROUP_LIMIT` (`max`), `PROGRESS_LIMIT` (`max`) | 409 | превышены лимиты |
 | `CODE_INVALID`, `CODE_USED` | 404/409 | код доступа |
-| `GROUP_CODE_INVALID` | 404 | неверный код группы |
+| `GROUP_CODE_INVALID` | 404 | неверный код группы или семьи |
+| `KEY_INVALID` | 401 | неверный ключ группы или семьи (10 ошибок за 10 минут с одного IP → `RATE_LIMITED`) |
+| `GROUP_ONLY` | 403 | действие режима класса есть только у группы, не у семьи |
 | `GROUP_TOKEN_INVALID` | 401 | токен группы неверен или истёк |
 | `RATE_LIMITED` (`retry_after` секунд) | 429 | слишком часто |
 | `INTERNAL` | 500 | сбой сервера |
@@ -57,3 +59,15 @@
 - `POST /api/group/join` `{ code }` → `{ group: { name }, children: [{ id, nickname, avatar }], token, expires_in: 14400 }`. 60 попыток/10 мин с IP.
 - `PUT /api/group/progress` с заголовком `Authorization: Bearer <token>`, тело как у `/api/progress` → `{ ok, saved }`; только дети этой группы. `GET /api/group/progress?child_id=…` — прочитать.
 - Токен хранить в `sessionStorage` (не в `localStorage`). join-код — общий секрет класса: если он утёк, преподаватель меняет его (`regenerate_code`).
+
+## Группы и семьи по ключу (без аккаунта, без персональных данных)
+Хранятся только название (до 40 символов), прозвища детей, аватар, прогресс и служебные даты. Ключ взрослого: заголовок `X-Tb-Key: TAY-XXXX-XXXX-XXXX` (регистр, дефисы и пробелы не важны); в базе только `sha256("key:" + 12 знаков)`. Поля `plan` и `plan_expires_at` в таблице `groups` зарезервированы под подписку и пока не используются.
+- `POST /api/space` `{ type: "group"|"family", name }` → 201 `{ space: { id, type, name, join_code, created_at }, key }`. Ключ показывается один раз. Не больше 3 в сутки с одного IP (`RATE_LIMITED`).
+- `GET /api/space` (ключ) → `{ space, children: [{ id, nickname, avatar, created_at, last_seen_at, auls_done, class_stars }], class_auls: ["chess.rook", …], max_children }`. `auls_done` — число аулов с записью `chess.<урок>/lesson`; `class_auls` только у группы.
+- `DELETE /api/space` (ключ) → `{ ok }`: удаляет группу/семью, детей, прогресс, звёзды, токены.
+- `POST /api/space/children` `{ nickname (1–20), avatar }` → 201 `{ child }`; `PUT|DELETE /api/space/children/:id`. Лимиты: 40 детей в группе, 10 в семье (`CHILD_LIMIT`).
+- Режим класса (только группа): `POST /api/space/class/star` `{ child_id, aul_id }` — звёздочка ребёнку; `POST /api/space/class/done` `{ aul_id }` → `{ ok, class_auls }` — аул пройден группой (повтор безопасен). `aul_id` вида `chess.<id урока>`.
+- Вход ребёнка: `POST /api/group/join { code }` работает и для семьи; в ответе `group: { name, type }`, `class_auls`. Устройство хранит код в `localStorage` (`tb-dev`) до «Выйти» и сам получает новый токен (4 часа). `POST /api/group/seen { child_id }` (Bearer) отмечает «последний вход». «Где занимались» кабинет определяет по типу: группа — в центре, семья — дома.
+- Автоудаление: группы и семьи по ключу без входа 60 дней (`groups.last_active_at`) удаляются при обращениях к серверу (`maybePurge`, при создании — всегда).
+- `rate_limits`: ключ — `sha256(RATE_SALT + область + ":" + значение)`, сырого IP в базе нет; без секрета `RATE_SALT` хеш IPv4 теоретически подбирается перебором, поэтому секрет нужно задать (Cloudflare → Settings → Variables and Secrets). Запись живёт до конца окна (10 минут – сутки), просроченные удаляются при ближайших обращениях.
+- Администрирование без wrangler: `node scripts/space_admin.js newkey|newcode|delete <код>` и `stats` печатают SQL для D1 Console (сам SQL — `adminSql` в `functions/_lib/db.js`).

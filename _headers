@@ -18,6 +18,8 @@
   Cache-Control: public, max-age=2592000
 /styles.css
   Cache-Control: no-cache
+/spaces.css
+  Cache-Control: no-cache
 /vendor/*
   Cache-Control: no-cache
 /fonts/*

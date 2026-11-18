@@ -1,0 +1,62 @@
+/* Группы и семьи по ключу, вход по коду, режим класса. Стиль сайта не меняется: используются его переменные и классы. */
+.sp-home{display:grid;gap:8px}
+.sp-home .btn{min-height:44px}
+.lnk-b{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;min-height:44px;text-decoration:underline;cursor:pointer}
+.sp-keybox{display:grid;gap:4px;margin:12px 0;padding:14px 16px;border:2px solid var(--ink);border-radius:16px;background:var(--paper)}
+.sp-keybox span{font-weight:800}
+.sp-key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(1.35rem,6.2vw,2.4rem);letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+.sp-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.8rem;letter-spacing:.2em}
+.sp-code-l{display:block;font-size:clamp(2rem,10vw,3.4rem);margin:4px 0 8px}
+.sp-btns{flex-wrap:wrap;gap:10px}
+.sp-btns .btn,.ax-choose .btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.ax-choose{display:grid;gap:12px;margin-top:12px}
+.sp-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:800;margin:10px 0}
+.sp-chk input{width:28px;height:28px}
+.ax-sec{display:grid;gap:10px;margin:14px 0}
+.sp-kids{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sp-kid{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px;border:2px solid var(--ink);border-radius:14px;background:var(--paper)}
+.sp-kid-i{display:grid;gap:2px;flex:1 1 180px;min-width:0}
+.sp-kid-i span{font-size:.92rem}
+.sp-kid-b{display:flex;gap:8px;flex-wrap:wrap}
+.sp-kid-b .btn,.sp-foot-b .btn{min-height:44px}
+.sp-foot-b{flex-wrap:wrap;gap:10px;margin-top:10px}
+.sp-auls{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.sp-auls .btn{width:100%;min-height:48px;text-align:left}
+.sp-auls .n{display:inline-block;min-width:1.6em;font-weight:900}
+.ax-dlg input{min-height:44px}
+/* печать карточки с ключом */
+#spPrintCard{display:none}
+@media print{
+  html.sp-printing body>*:not(#spPrintCard){display:none!important}
+  html.sp-printing #spPrintCard{display:block;padding:24mm 18mm;color:#000;font-family:system-ui,sans-serif}
+  html.sp-printing #spPrintCard h1{font-size:28pt;margin:0 0 12mm}
+  html.sp-printing #spPrintCard .sp-key{display:block;font-size:26pt;margin:2mm 0 10mm}
+  html.sp-printing #spPrintCard .sp-code{display:block;font-size:34pt;margin:2mm 0 10mm}
+}
+/* ===== режим класса (проектор 1920×1080 и больше; масштаб --cz считает app.js) ===== */
+html.cls .snav,html.cls .mtop,html.cls .bnav,html.cls .rcol,html.cls .foot,html.cls #whoChip,html.cls .sndp{display:none!important}
+html.cls .shell{display:block}
+html.cls .stage{margin:0;max-width:none;width:100%}
+html.cls #app{zoom:var(--cz,1);max-width:none;width:calc(100vw / var(--cz,1) - 8px);margin:4px 0 0 4px;box-sizing:border-box;min-height:0;height:calc((100vh - 8px) / var(--cz,1));padding-bottom:calc(104px / var(--cz,1))}
+html.cls #app>.spread{min-height:0;height:100%}
+html.cls .shell,html.cls .stage{min-height:0;height:100vh;overflow:hidden}
+html.cls #app .pager,html.cls #app .steps,html.cls #app .closeX,html.cls #app #toMap,html.cls #app #nextL{display:none!important}
+html.cls #app .scene svg{touch-action:none}
+html.cls #app .btn{min-height:56px}
+#clsBar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--paper,#fbf3e0);border-top:3px solid var(--ink,#2a1e1a)}
+#clsBar .cls-b{min-height:76px;min-width:220px;font-size:1.6rem;font-weight:900}
+#clsLbl{flex:1;text-align:center;font-size:1.5rem;font-weight:900}
+#clsTop{position:fixed;top:10px;right:10px;z-index:60;display:flex;gap:10px}
+#clsTop .cls-t{min-height:56px;font-size:1.1rem;font-weight:800}
+#clsStars{position:fixed;left:0;right:0;bottom:96px;z-index:63;margin:0 auto;width:max-content;max-width:min(1400px,96vw);padding:10px 18px;border:3px solid var(--ink,#2a1e1a);border-radius:18px;background:var(--gold-l,#f6e3a8);text-align:center;font-size:1.15rem;font-weight:800;box-shadow:0 6px 0 rgba(42,30,26,.3)}
+#clsStars p{margin:0 0 4px}
+#clsStars .cls-kids{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0}
+#clsStars .cls-kid{font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:96px;min-height:92px;padding:6px 8px;border:2px solid var(--ink,#2a1e1a);border-radius:16px;background:var(--paper,#fbf3e0);cursor:pointer;font-weight:900;color:var(--ink,#2a1e1a)}
+#clsStars .cls-kid .ax-av{width:52px;height:52px}
+#clsStars .cls-skip{min-height:48px}
+#clsStars .cls-ok{font-size:1.6rem;margin:0}
+#clsDone{position:fixed;inset:0;z-index:62;display:grid;place-items:center;background:rgba(42,30,26,.82)}
+#clsDone .cls-dc{background:var(--paper,#fbf3e0);border:4px solid var(--ink,#2a1e1a);border-radius:24px;padding:40px 56px;text-align:center;max-width:min(900px,92vw)}
+#clsDone h1{font-size:clamp(2.6rem,6vw,4.4rem);margin:0 0 12px}
+#clsDone p{font-size:clamp(1.3rem,2.6vw,2rem)}
+@media (max-width:700px){#clsBar .cls-b{min-width:0;flex:1;font-size:1.2rem}}

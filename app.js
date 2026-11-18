@@ -612,7 +612,10 @@ let openAll=false;try{openAll=localStorage.getItem('tb-openall')==='1';}catch(e)
 const maxDone=()=>{let m=-1;LESSONS.forEach((l,i)=>{if(prog.done.includes(l.id))m=i;});return m;};
 /* последовательное открытие: открыты пройденные аулы и текущий (первый непройденный); «Открыть все аулы» из кабинета работает только там, где доступны взрослые экраны (Preview, localhost) */
 const openAllOn=()=>openAll&&!!(window.TBAuth&&TBAuth.entryVisible&&TBAuth.entryVisible());
-const isGated=i=>!openAllOn()&&!(isDone(i)||i===nextIdx());
+/* режим класса (проектор): учитель открывает любой аул; аулы, пройденные группой, открыты детям этой группы */
+const CLS={on:false};
+const classOpen=new Set();
+const isGated=i=>CLS.on?false:(!openAllOn()&&!(isDone(i)||i===nextIdx()||classOpen.has(LESSONS[i].id)));
 const canOpen=i=>i>=0&&i<LESSONS.length&&!isGated(i);
 /* значки вместо эмодзи (единый стиль сайта) */
 const _ic=(d,x)=>`<svg class="ic" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" ${x||'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
@@ -659,7 +662,7 @@ function render(){
   const T_=t();
   document.documentElement.lang=L==='kz'?'kk':'ru';
   $('foot').textContent=T_.foot;
-  if(window.TBAuth&&!TBAuth.entryVisible()&&['adult','group','parent','teacher'].includes(view))view='map';
+  if(window.TBAuth&&!TBAuth.entryVisible()&&['parent','teacher'].includes(view))view='map';
   if(view==='lesson'&&isGated(cur)){view='map';setTimeout(()=>TBR.sayGate(null),350);}
   if(view==='home')view='map';
   if(view==='korkyt'){view='tales';TBR.setTab(0);}
@@ -1092,6 +1095,7 @@ function journey(i){
   raf=requestAnimationFrame(f);
 }
 function complete(i){
+  if(CLS.on){classFinish(i);return;}
   const id=LESSONS[i].id,wasNew=!prog.done.includes(id);
   if(wasNew){prog.done.push(id);save();TBR.fx('tumar');}
   step();
@@ -3086,7 +3090,7 @@ const AQL2=[
 
 /* ================= Задачник, экран родителя, три входа ================= */
 Object.assign(T.ru,{
-  whoKid:'Ребёнку',whoPar:'Родителю',whoTea:'Педагогу',navTasks:'Задачник',
+  whoKid:'Ребёнку',whoPar:'Родителю',whoTea:'Учителю',navTasks:'Задачник',
   tasksT:'Задачник',tasksLead:'Лёгкие задачи для 5–7 лет, трудные для 8–10. Каждая новая решённая задача — шаг на Пути батыра.',
   tkChess:'Шахматы на доске',tkChessD:'Мат в 1 ход, «съешь фигуру», вилка коня и «спаси короля».',
   tkMath:'Математика Алдара',tkMathD:'Счёт, сложение и вычитание, умножение и деление, деньги, время и длина.',
@@ -3106,7 +3110,7 @@ Object.assign(T.ru,{
   parNote:'Сменили устройство или браузер? Прогресс начнётся заново: так мы не собираем данные о детях.'
 });
 Object.assign(T.kz,{
-  whoKid:'Балаға',whoPar:'Ата-анаға',whoTea:'Педагогке',navTasks:'Есептер',
+  whoKid:'Балаға',whoPar:'Ата-анаға',whoTea:'Мұғалімге',navTasks:'Есептер',
   tasksT:'Есептер жинағы',tasksLead:'Жеңіл есептер 5–7 жасқа, қиындары 8–10 жасқа. Әр жаңа шешілген есеп — Батыр жолындағы бір қадам.',
   tkChess:'Тақтадағы шахмат',tkChessD:'1 жүрісте мат, «фигураны же», аттың айыры және «патшаны құтқар».',
   tkMath:'Алдардың математикасы',tkMathD:'Санау, қосу мен азайту, көбейту мен бөлу, ақша, уақыт және ұзындық.',
@@ -3363,7 +3367,7 @@ const AULS={};
 let au=null;
 const auDone=new Set();
 const loadAu=()=>{auDone.clear();try{const a=JSON.parse(LS.getItem('tb-aul')||'[]');if(Array.isArray(a))a.forEach(x=>{if(typeof x==='string')auDone.add(x);});}catch(e){}};RELOAD.push(loadAu);loadAu();
-const saveAu=()=>{touchStreak();try{LS.setItem('tb-aul',JSON.stringify([...auDone]));}catch(e){}};
+const saveAu=()=>{touchStreak();try{LS.setItem('tb-aul',JSON.stringify([...auDone]));}catch(e){}if(CLS.on)setTimeout(()=>{if(CLS.on)classSolved();},1200);};
 const auData=()=>AULS[LESSONS[cur].id];
 PIECE.rules={art:()=>`<rect x="-30" y="-92" width="60" height="84" rx="7" fill="${C.cream}" ${SW(4)}/><path d="M-18,-72 H18 M-18,-56 H18 M-18,-40 H18 M-18,-24 H4" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/>`,k:1};
 PIECE.mates={art:()=>person(as(WHITE,{kind:'khansha'})),k:1};
@@ -4409,7 +4413,7 @@ function revDrawAll(R){
 }
 
 /* ================= звук: три канала (музыка, голос сказок, звуки игры) — redesign.js ================= */
-{const _render=render;render=function(){_render();syncStreak();if(window.TBAuth)TBAuth.chrome();TBR.afterRender();};}
+{const _render=render;render=function(){_render();syncStreak();if(window.TBAuth)TBAuth.chrome();TBR.afterRender();if(CLS.on)classBarUpdate();};}
 /* ================= мост для auth.js: регистрация, кабинеты, прогресс на сервере =================
    Записи прогресса для API (aul_id / task_id; status всегда 'solved', stars 0, tumar_id только у уроков шахмат):
      chess.<урок>/lesson · chess.<урок>/<задача аула> · aldar.<урок>/lesson · tales.<id>/tale · legends.<id>/legend
@@ -4475,6 +4479,136 @@ const AV_ART={
   pil:['-34 -132 68 138',()=>person(as(WHITE,{kind:'archer'}))],patsha:['-34 -132 68 138',()=>person(as(WHITE,{kind:'khan',elder:true}))]
 };
 const brAvatar=id=>AV_ART[id]?`<svg viewBox="${AV_ART[id][0]}" aria-hidden="true">${AV_ART[id][1]()}</svg>`:'';
+
+/* ================= режим класса: урок на большом экране, ведёт учитель =================
+   Запускается из кабинета учителя (auth.js → startClass). Всё, что происходит на экране, живёт в памяти и не попадает ни в гостевой,
+   ни в детский прогресс: на сервер уходит только «аул пройден группой» и звёздочки детям (hooks.done / hooks.star). */
+const clsT=()=>window.TBAuth.sp();
+function classScale(){
+  const z=Math.max(1,Math.min(2.4,Math.min(innerWidth/1280,innerHeight/760)));
+  document.documentElement.style.setProperty('--cz',z.toFixed(3));
+}
+window.addEventListener('resize',()=>{if(CLS.on)classScale();});
+function classFs(){
+  const el=document.documentElement;
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}
+    else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{});}
+  }catch(e){}
+}
+function classStart(i,hooks){
+  clearTimers();
+  CLS.on=true;CLS.hooks=hooks;CLS.mem={};
+  LS.ov={get:k=>CLS.mem[k]==null?null:CLS.mem[k],set:(k,v)=>{CLS.mem[k]=v;}};
+  RELOAD.forEach(f=>f());
+  document.documentElement.classList.add('cls');
+  classScale();
+  try{const el=document.documentElement,r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{});}catch(e){}
+  view='lesson';cur=i;lstep=0;spage=0;lph=0;au=null;
+  render();window.scrollTo({top:0});
+}
+function classPos(){
+  const T=clsT(),Ls=LESSONS[cur];
+  if(view!=='lesson')return {label:'',first:true,last:true};
+  if(AULS[Ls.id]&&au){
+    const D=auData();
+    if(au.step===0)return {label:T.clsTale,first:true,last:false};
+    if(au.step===1)return {label:`${T.clsExplain} ${au.card+1}/${D.cards.length}`,first:false,last:false};
+    return {label:`${T.clsTasks} ${au.ti+1}/${D.tasks.length}`,first:false,last:au.ti===D.tasks.length-1};
+  }
+  if(Ls.kind==='story')return {label:`${T.clsTale} ${spage+1}/${SP.length}`,first:spage===0,last:spage===SP.length-1};
+  return {label:(t().stepNames||[])[lstep]||'',first:lstep===0,last:lstep>=2};
+}
+function classBarUpdate(){
+  if(!CLS.on)return;
+  const T=clsT();
+  let bar=$('clsBar');
+  if(!bar){
+    bar=document.createElement('div');bar.id='clsBar';
+    bar.innerHTML=`<button type="button" class="btn cls-b" id="clsBack"></button><span id="clsLbl" aria-live="polite"></span><button type="button" class="btn btn-red cls-b" id="clsNext"></button>`;
+    document.body.appendChild(bar);
+    let top=document.createElement('div');top.id='clsTop';
+    top.innerHTML=`<button type="button" class="btn cls-t" id="clsFs"></button><button type="button" class="btn cls-t" id="clsExit"></button>`;
+    document.body.appendChild(top);
+    $('clsBack').onclick=classBack;$('clsNext').onclick=classNext;$('clsFs').onclick=classFs;$('clsExit').onclick=classExit;
+  }
+  const p=classPos();
+  $('clsBack').textContent='← '+T.clsBack;$('clsBack').disabled=p.first;
+  $('clsNext').textContent=p.last?T.clsFinish+' ✓':T.clsNext+' →';
+  $('clsLbl').textContent=p.label;
+  $('clsFs').textContent=T.clsFull;$('clsExit').textContent='✕ '+T.clsExit;
+}
+function classNext(){
+  clearTimers();classHideStars();
+  const Ls=LESSONS[cur];
+  if(view!=='lesson')return;
+  if(AULS[Ls.id]&&au){
+    const D=auData();
+    if(au.step===0){au.step=1;au.card=0;renderAul();}
+    else if(au.step===1){if(au.card<D.cards.length-1){au.card++;auFill();auDraw();}else{au.step=2;renderAul();}}
+    else if(au.ti<D.tasks.length-1){auStart(au.ti+1);auFill();auDraw();}
+    else classFinish(cur);
+  }else if(Ls.kind==='story'){if(spage<SP.length-1){spage++;renderStory();}else classFinish(cur);}
+  else if(lstep<2)setStep(lstep+1);
+  else classFinish(cur);
+  classBarUpdate();
+}
+function classBack(){
+  clearTimers();classHideStars();
+  const Ls=LESSONS[cur];
+  if(view!=='lesson')return;
+  if(AULS[Ls.id]&&au){
+    const D=auData();
+    if(au.step===2){if(au.ti>0){auStart(au.ti-1);auFill();auDraw();}else{au.step=1;au.card=D.cards.length-1;renderAul();}}
+    else if(au.step===1){if(au.card>0){au.card--;auFill();auDraw();}else{au.step=0;renderAul();}}
+  }else if(Ls.kind==='story'){if(spage>0){spage--;renderStory();}}
+  else if(lstep>0)setStep(lstep-1);
+  classBarUpdate();
+}
+function classHideStars(){const el=$('clsStars');if(el)el.remove();}
+/* ряд аватаров: учитель нажимает на ребёнка, решавшего у доски, и тот получает звёздочку (можно пропустить) */
+function classSolved(){
+  if(!CLS.on||!CLS.hooks||CLS.finished)return;
+  classHideStars();
+  const T=clsT(),kids=CLS.hooks.kids||[];
+  const el=document.createElement('div');el.id='clsStars';
+  if(!kids.length){el.innerHTML=`<p>${T.clsNoKids}</p>`;document.body.appendChild(el);setTimeout(()=>{if(el.isConnected)el.remove();},4000);return;}
+  el.innerHTML=`<p>${T.clsWho}</p><div class="cls-kids">${kids.map(k=>`<button type="button" class="cls-kid" data-id="${k.id}"><span class="ax-av">${brAvatar(k.avatar)}</span><b></b></button>`).join('')}</div><button type="button" class="btn cls-skip">${T.clsSkip}</button>`;
+  el.querySelectorAll('.cls-kid b').forEach((b,i)=>{b.textContent=kids[i].nickname;});
+  document.body.appendChild(el);
+  setTimeout(()=>{if(el.isConnected&&el.querySelector('.cls-kids'))el.remove();},20000);
+  el.onclick=e=>{
+    if(e.target.closest('.cls-skip')){el.remove();return;}
+    const b=e.target.closest('.cls-kid');if(!b)return;
+    const k=kids.find(x=>x.id===b.dataset.id);if(!k)return;
+    CLS.hooks.star(k.id);
+    el.innerHTML=`<p class="cls-ok">★ ${T.clsStarGiven(k.nickname)}</p>`;
+    setTimeout(()=>{if(el.isConnected)el.remove();},1400);
+  };
+}
+async function classFinish(i){
+  if(CLS.finished)return;
+  CLS.finished=true;clearTimers();classHideStars();
+  const T=clsT();
+  const n=await CLS.hooks.done();
+  const ov=document.createElement('div');ov.id='clsDone';
+  ov.innerHTML=`<div class="cls-dc"><h1>${T.clsDone}</h1><p>${T.clsDoneMark}</p><p><b>${T.clsDoneProg(n).replace(/__N__/g,LESSONS.length)}</b></p><button type="button" class="btn btn-red cls-b" id="clsDoneExit">${T.clsExit}</button></div>`;
+  document.body.appendChild(ov);
+  $('clsDoneExit').onclick=classExit;$('clsDoneExit').focus();
+  classSolved0();
+}
+function classSolved0(){CLS.finished=false;classSolved();CLS.finished=true;}
+function classExit(){
+  if(!CLS.on)return;
+  CLS.on=false;CLS.finished=false;clearTimers();
+  ['clsBar','clsTop','clsStars','clsDone'].forEach(id=>{const el=$(id);if(el)el.remove();});
+  document.documentElement.classList.remove('cls');
+  try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);}catch(e){}
+  LS.ov=null;RELOAD.forEach(f=>f());syncStreak();
+  const h=CLS.hooks;CLS.hooks=null;
+  if(h)h.exit();
+}
+new MutationObserver(()=>{if(CLS.on)requestAnimationFrame(classBarUpdate);}).observe($('app'),{childList:true,subtree:true});
 const TBAPP={
   lang:()=>L,view:()=>view,setLang:l=>setLang(l),
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});},
@@ -4485,7 +4619,10 @@ const TBAPP={
   addRecords:brAdd,catalog:brCatalog,avatar:brAvatar,
   enterChild(ov){LS.ov=ov;RELOAD.forEach(f=>f());syncStreak();},
   leaveChild(){LS.ov=null;RELOAD.forEach(f=>f());syncStreak();},
-  setAccess(a){accessState=a;}
+  setAccess(a){accessState=a;},
+  lessons:()=>LESSONS.map(l=>({id:l.id,name:l.name})),
+  setClassAuls(list){classOpen.clear();(list||[]).forEach(a=>{if(typeof a==='string'&&a.indexOf('chess.')===0)classOpen.add(a.slice(6));});},
+  startClass:classStart
 };
 if(window.TBAuth)window.TBAuth.init(TBAPP);
 TBR.init({LS,step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,

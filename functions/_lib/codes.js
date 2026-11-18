@@ -22,3 +22,16 @@ export function normalizeCode(v) {
 export function formatAccessCode(code) {
   return code.match(/.{1,4}/g).join('-');
 }
+
+// Ключ группы/семьи: TAY-XXXX-XXXX-XXXX (12 случайных знаков из того же алфавита, ≈59 бит). В базе только хеш.
+export const KEY_LEN = 12;
+export function generateKey() {
+  const c = generateCode(KEY_LEN);
+  return `TAY-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}`;
+}
+// «tay-abcd efgh-jk2m» или «ABCDEFGHJK2M» → «ABCDEFGHJK2M»; не ключ → ''
+export function normalizeKey(v) {
+  let c = normalizeCode(v);
+  if (c.startsWith('TAY') && c.length === 3 + KEY_LEN) c = c.slice(3);
+  return c.length === KEY_LEN && [...c].every((ch) => CODE_ALPHABET.includes(ch)) ? c : '';
+}

@@ -3,9 +3,46 @@
 // Диалект: обычный SQL; специфика D1 ограничена API prepare/bind/batch (см. docs/MIGRATION.md).
 import { newId } from './crypto.js';
 
-export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens'];
+export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_auls', 'class_stars'];
 
 export const isUniqueViolation = (err) => /UNIQUE constraint failed|SQLITE_CONSTRAINT/i.test(String((err && err.message) || ''));
+
+
+// Каскадное удаление групп/семей по ключу: список SQL-строк для подзапроса «какие группы» (where — условие по groups).
+const spaceCascade = (where) => {
+  const ids = `SELECT id FROM groups WHERE ${where}`;
+  const kids = `SELECT id FROM children WHERE group_id IN (${ids})`;
+  return [
+    `DELETE FROM progress WHERE child_id IN (${kids})`,
+    `DELETE FROM class_stars WHERE child_id IN (${kids})`,
+    `DELETE FROM class_auls WHERE group_id IN (${ids})`,
+    `DELETE FROM group_tokens WHERE group_id IN (${ids})`,
+    `DELETE FROM children WHERE group_id IN (${ids})`,
+    `DELETE FROM groups WHERE ${where}`,
+  ];
+};
+const sqlLit = (v) => {
+  if (!/^[A-Za-z0-9_.:-]+$/.test(String(v))) throw new Error('unsafe literal');
+  return `'${v}'`;
+};
+
+// SQL для ручного администрирования в D1 Console (скрипт scripts/space_admin.js только печатает эти строки).
+export const adminSql = {
+  newKey: (joinCode, keyHash) =>
+    [`UPDATE groups SET key_hash = ${sqlLit(keyHash)} WHERE join_code = ${sqlLit(joinCode)} AND key_hash IS NOT NULL;`],
+  newCode: (oldCode, newCode) => [
+    `DELETE FROM group_tokens WHERE group_id IN (SELECT id FROM groups WHERE join_code = ${sqlLit(oldCode)});`,
+    `UPDATE groups SET join_code = ${sqlLit(newCode)} WHERE join_code = ${sqlLit(oldCode)};`,
+  ],
+  deleteSpace: (joinCode) => spaceCascade(`join_code = ${sqlLit(joinCode)} AND key_hash IS NOT NULL`).map((x) => `${x};`),
+  stats: () => [
+    `SELECT type, COUNT(*) AS total,
+  SUM(last_active_at >= CAST(strftime('%s','now') AS INTEGER) - 7 * 86400) AS active_7d,
+  SUM(last_active_at >= CAST(strftime('%s','now') AS INTEGER) - 30 * 86400) AS active_30d
+FROM groups WHERE key_hash IS NOT NULL GROUP BY type;`,
+    `SELECT COUNT(*) AS children FROM children WHERE group_id IN (SELECT id FROM groups WHERE key_hash IS NOT NULL);`,
+  ],
+};
 
 export function createDb(d1) {
   const q = (sql, ...args) => d1.prepare(sql).bind(...args);
@@ -58,8 +95,8 @@ export function createDb(d1) {
     // ---------- groups ----------
     async createGroup(teacherId, name, joinCode, now) {
       const id = newId();
-      await run('INSERT INTO groups (id, teacher_id, name, join_code, created_at) VALUES (?, ?, ?, ?, ?)',
-        id, teacherId, name, joinCode, now);
+      await run('INSERT INTO groups (id, teacher_id, name, join_code, created_at, last_active_at) VALUES (?, ?, ?, ?, ?, ?)',
+        id, teacherId, name, joinCode, now, now);
       return id;
     },
     getGroup: (id) => one('SELECT * FROM groups WHERE id = ?', id),
@@ -173,6 +210,44 @@ export function createDb(d1) {
     },
     clearRate: (key) => run('DELETE FROM rate_limits WHERE key = ?', key),
 
+
+    // ---------- группы и семьи по ключу ----------
+    async createSpace(type, name, joinCode, keyHash, now) {
+      const id = newId();
+      await run(
+        `INSERT INTO groups (id, type, teacher_id, name, join_code, key_hash, created_at, last_active_at)
+         VALUES (?, ?, NULL, ?, ?, ?, ?, ?)`, id, type, name, joinCode, keyHash, now, now);
+      return id;
+    },
+    getSpaceByKeyHash: (keyHash) => one('SELECT * FROM groups WHERE key_hash = ?', keyHash),
+    // Не чаще раза в час: отметка «был вход» для автоудаления неактивных
+    touchGroup: (id, now) => run('UPDATE groups SET last_active_at = ? WHERE id = ? AND last_active_at < ?', now, id, now - 3600),
+    countGroupChildren: async (groupId) => (await one('SELECT COUNT(*) AS n FROM children WHERE group_id = ?', groupId)).n,
+    listSpaceChildren: (groupId) => all(
+      `SELECT c.id, c.nickname, c.avatar, c.created_at, c.last_seen_at,
+         (SELECT COUNT(*) FROM progress p WHERE p.child_id = c.id AND p.status = 'solved'
+            AND p.task_id = 'lesson' AND p.aul_id LIKE 'chess.%') AS auls_done,
+         (SELECT COALESCE(SUM(s.stars), 0) FROM class_stars s WHERE s.child_id = c.id) AS class_stars
+       FROM children c WHERE c.group_id = ? ORDER BY c.created_at, c.id`, groupId),
+    async createSpaceChild(groupId, nickname, avatar, now) {
+      const id = newId();
+      await run('INSERT INTO children (id, owner_id, nickname, avatar, group_id, created_at) VALUES (?, NULL, ?, ?, ?, ?)',
+        id, nickname, avatar, groupId, now);
+      return id;
+    },
+    updateSpaceChild: (groupId, id, nickname, avatar) =>
+      run('UPDATE children SET nickname = ?, avatar = ? WHERE id = ? AND group_id = ?', nickname, avatar, id, groupId),
+    touchChild: (id, now) => run('UPDATE children SET last_seen_at = ? WHERE id = ?', now, id),
+    async deleteSpace(id) {
+      await d1.batch(spaceCascade('id = ?1 AND key_hash IS NOT NULL').map((x) => q(x, id)));
+    },
+    listClassAuls: async (groupId) => (await all('SELECT aul_id FROM class_auls WHERE group_id = ? ORDER BY completed_at', groupId)).map((r) => r.aul_id),
+    completeClassAul: (groupId, aulId, now) =>
+      run('INSERT OR IGNORE INTO class_auls (group_id, aul_id, completed_at) VALUES (?, ?, ?)', groupId, aulId, now),
+    addClassStar: (childId, aulId) => run(
+      `INSERT INTO class_stars (child_id, aul_id, stars) VALUES (?, ?, 1)
+       ON CONFLICT (child_id, aul_id) DO UPDATE SET stars = MIN(50, stars + 1)`, childId, aulId),
+
     // ---------- обслуживание ----------
     async purgeExpired(now) {
       await d1.batch([
@@ -180,6 +255,11 @@ export function createDb(d1) {
         q('DELETE FROM group_tokens WHERE expires_at <= ?', now),
         q('DELETE FROM rate_limits WHERE reset_at <= ?', now),
       ]);
+    },
+    // Группы и семьи по ключу без единого входа дольше days дней удаляются целиком.
+    async purgeInactiveSpaces(now, days) {
+      const cutoff = now - days * 86400;
+      await d1.batch(spaceCascade('key_hash IS NOT NULL AND last_active_at < ?1').map((x) => q(x, cutoff)));
     },
   };
 }

@@ -1,4 +1,4 @@
-/* Тайбурыл: «Взрослая зона» (регистрация, кабинеты родителя и педагога), вход группы в центре, прогресс на сервере.
+/* Тайбурыл: «Взрослая зона» (регистрация, кабинеты родителя и учителя), вход группы в центре, прогресс на сервере.
    Подключается ДО app.js; app.js в конце вызывает TBAuth.init(мост). Если этого файла нет, сайт работает как раньше (гость).
    Запросы только на свой /api (CSP: connect-src 'self'). Вся работа сервера описана в docs/API.md. */
 (function(){
@@ -8,7 +8,7 @@
    REGISTRATION_ENABLED: true на Preview-адресах (*.pages.dev, кроме production), на localhost; false на taiburyl.com и taiburyl-app.pages.dev.
    Если false, кнопка «Для взрослых» скрыта, но открывается по адресу с ?auth=1.
    ВКЛЮЧИТЬ ДЛЯ ВСЕХ: поставить REGISTRATION_OVERRIDE=true (выключить для всех: false), закоммитить и смержить в main. */
-const REGISTRATION_OVERRIDE=null;
+const REGISTRATION_OVERRIDE=false; /* регистрация по почте выключена везде (production, Preview, localhost); код сохранён, включается этим флагом */
 const PROD_HOSTS=['taiburyl.com','www.taiburyl.com','taiburyl-app.pages.dev'];
 const CONSENT_VERSION='2026-10-v2';
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha']; /* как AVATARS в functions/_lib/validate.js */
@@ -23,12 +23,12 @@ const hostDefault=()=>{
 const REGISTRATION_ENABLED=REGISTRATION_OVERRIDE===null?hostDefault():!!REGISTRATION_OVERRIDE;
 /* на production-хостах регистрация закрыта полностью: ни ?auth=1, ни запросов к /api */
 const ON_PROD=PROD_HOSTS.includes(location.hostname);
-let authParam=false;try{authParam=!ON_PROD&&new URLSearchParams(location.search).get('auth')==='1';}catch(e){}
+let authParam=false;try{authParam=REGISTRATION_ENABLED&&!ON_PROD&&new URLSearchParams(location.search).get('auth')==='1';}catch(e){}
 
 /* ================= тексты (kz / ru). Ошибки сервера: AT.*.err[код] ================= */
 const AT={
 ru:{
-  adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и педагогов',whoNone:'Кто играет?',whoGuest:'Гость',
+  adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',whoNone:'Кто играет?',whoGuest:'Гость',
   homeGroup:'Вход для группы',homeGroupD:'Для занятий в центре',
   /* входная проверка */
   gateT:'Раздел для взрослых',gateKid:'Здесь взрослые занимаются своими делами. Вернёмся к игре?',gateLead:'Чтобы продолжить, решите пример:',
@@ -42,11 +42,11 @@ ru:{
   noAcc:'Ещё нет аккаунта?',toReg:'Зарегистрироваться',haveAcc:'Уже есть аккаунт?',toLogin:'Войти',
   guestNote:'Бесплатная часть сайта работает без регистрации. Прогресс гостя хранится на этом устройстве.',
   regT:'Регистрация',regLead:'Регистрация только для взрослых. О детях мы храним лишь ник, картинку и прогресс.',
-  role:'Кто вы',roleParent:'Родитель',roleTeacher:'Педагог',lang:'Язык',langKz:'Қазақша',langRu:'Русский',
+  role:'Кто вы',roleParent:'Родитель',roleTeacher:'Учитель',lang:'Язык',langKz:'Қазақша',langRu:'Русский',
   adultChk:'Мне есть 18 лет',privChk:'Согласен(на) с',privLink:'политикой конфиденциальности',regGo:'Зарегистрироваться',
   chkNeed:'Отметьте обе галочки, чтобы продолжить.',
   /* кабинет */
-  cabParT:'Кабинет родителя',cabTeaT:'Кабинет педагога',signedAs:'Вы вошли как',guestKept:'Прогресс гостя на этом устройстве не меняется.',
+  cabParT:'Кабинет родителя',cabTeaT:'Кабинет учителя',signedAs:'Вы вошли как',guestKept:'Прогресс гостя на этом устройстве не меняется.',
   kids:'Дети',kidsLead:`Выберите, кто играет: прогресс сохранится у этого ребёнка. Можно добавить до ${MAX_CHILDREN} детей.`,
   noKids:'Пока нет ни одного ребёнка. Добавьте первого: нужны только ник и картинка.',
   guestHas:n=>`На этом устройстве есть прогресс гостя (выполнено: ${n}). Когда добавите ребёнка, предложим перенести его.`,
@@ -54,7 +54,7 @@ ru:{
   playNow:'Сейчас играет',play:'Играть',kidLimit:`Добавлено ${MAX_CHILDREN} детей: это предел.`,
   unsent:n=>`Не отправлено на сервер: ${n}. Отправится, когда появится связь.`,
   delKidT:n=>`Удалить ребёнка «${n}»?`,delKidD:'Профиль и весь прогресс этого ребёнка будут удалены. Это нельзя отменить.',
-  grpLinkT:'Группа в центре',grpLinkD:'Если ребёнок занимается в центре, введите код группы от педагога. Педагог увидит ник, картинку и прогресс.',
+  grpLinkT:'Группа в центре',grpLinkD:'Если ребёнок занимается в центре, введите код группы от учителя. Учитель увидит ник, картинку и прогресс.',
   grpCode:'Код группы (6 символов)',grpLinkGo:'Привязать',grpLinked:'Привязан к группе.',grpUnlink:'Отвязать от группы',
   grpLinkOk:'Готово: ребёнок привязан к группе.',grpUnlinkOk:'Ребёнок отвязан от группы.',
   trT:'Перенести прогресс гостя?',trD:(n,k)=>`На этом устройстве уже выполнено: ${n}. Перенести это на профиль «${k}»? Гостевой прогресс на устройстве останется, ничего не пропадёт.`,
@@ -70,7 +70,7 @@ ru:{
   delAccWarnT:'Будет удалено всё: аккаунт, группы, профили детей и весь их прогресс. Вернуть это нельзя.',
   delAccKeep:'Прогресс гостя на этом устройстве останется.',delAccPass:'Чтобы подтвердить, введите пароль',delAccGo:'Да, удалить всё',delAccNo:'Нет, оставить',
   accDeleted:'Аккаунт удалён.',loggedOut:'Вы вышли из аккаунта.',
-  /* педагог */
+  /* учитель */
   groups:'Группы',groupsLead:`Создайте группу и дайте детям её код. Дети вводят код на странице «Вход для группы». Можно создать до ${MAX_GROUPS} групп.`,
   noGroups:'Групп пока нет.',groupName:'Название группы (до 40 символов)',addGroup:'Создать группу',kidsN:n=>`Детей: ${n}`,
   joinCode:'Код группы',codeHelp:'Дети вводят этот код на странице «Вход для группы». Не публикуйте код в открытом доступе.',
@@ -80,9 +80,9 @@ ru:{
   addKidGroup:'Добавить ребёнка в группу',summary:'Прогресс по аулам',doneN:n=>`Выполнено: ${n}`,noProg:'Пока ничего не выполнено.',
   byParent:'добавлен родителем',
   /* вход группы (для детей) */
-  gT:'Вход для группы',gLead:'Введи код, который дал педагог.',gCode:'Код группы',gGo:'Войти',
-  gBad:'Такого кода нет. Проверь и попробуй ещё раз.',gNet:'Не получилось. Попроси педагога помочь.',gWait:'Подожди немного и попробуй снова.',
-  gPickT:'Кто ты?',gPickLead:'Нажми на свою картинку и ник.',gEmpty:'Здесь пока никого нет. Попроси педагога добавить тебя.',
+  gT:'Вход для группы',gLead:'Введи код, который дал учитель.',gCode:'Код группы',gGo:'Войти',
+  gBad:'Такого кода нет. Проверь и попробуй ещё раз.',gNet:'Не получилось. Попроси учителя помочь.',gWait:'Подожди немного и попробуй снова.',
+  gPickT:'Кто ты?',gPickLead:'Нажми на свою картинку и ник.',gEmpty:'Здесь пока никого нет. Попроси учителя добавить тебя.',
   gLeave:'Выйти из группы',gEnded:'Время занятия вышло. Если хочешь играть дальше, введи код ещё раз.',gHello:n=>`Привет, ${n}!`,
   whoT:'Кто играет?',whoGuestD:'Играть как гость',gLabel:n=>`Группа: ${n}`,
   avatars:{tulpar:'Тұлпар',samuryk:'Самұрық',burkit:'Беркут',at:'Конь',tura:'Ладья',uazir:'Ферзь',pil:'Слон',patsha:'Король'},
@@ -91,14 +91,14 @@ ru:{
     INVALID_EMAIL:'Проверьте адрес почты: он должен выглядеть как name@example.com.',
     WEAK_PASSWORD:x=>`Пароль слишком короткий: нужно не меньше ${x.min||MIN_PASS} символов.`,
     PASSWORD_TOO_LONG:x=>`Пароль слишком длинный: не больше ${x.max||128} символов.`,
-    INVALID_ROLE:'Выберите, кто вы: родитель или педагог.',INVALID_LANG:'Выберите язык.',
+    INVALID_ROLE:'Выберите, кто вы: родитель или учитель.',INVALID_LANG:'Выберите язык.',
     CONSENT_REQUIRED:'Нужно согласиться с политикой конфиденциальности.',
     ADULT_REQUIRED:'Регистрация только для взрослых: подтвердите, что вам есть 18 лет.',
     INVALID_NICKNAME:'Ник должен быть от 1 до 20 символов.',INVALID_AVATAR:'Выберите картинку из списка.',
     INVALID_GROUP_NAME:'Название группы должно быть от 1 до 40 символов.',
     BAD_REQUEST:'Не удалось обработать данные. Обновите страницу и попробуйте ещё раз.',
     UNAUTHORIZED:'Нужно войти в аккаунт.',BAD_CREDENTIALS:'Неверная почта или пароль.',WRONG_PASSWORD:'Неверный текущий пароль.',
-    TEACHER_ONLY:'Это доступно только педагогу.',BAD_ORIGIN:'Запрос отклонён. Откройте сайт по обычному адресу и повторите.',
+    TEACHER_ONLY:'Это доступно только учителю.',BAD_ORIGIN:'Запрос отклонён. Откройте сайт по обычному адресу и повторите.',
     NOT_FOUND:'Не найдено. Возможно, это уже удалено. Обновите страницу.',EMAIL_TAKEN:'Эта почта уже зарегистрирована. Попробуйте войти.',
     CHILD_LIMIT:x=>`Можно добавить не больше ${x.max||MAX_CHILDREN} детей.`,GROUP_LIMIT:x=>`Можно создать не больше ${x.max||MAX_GROUPS} групп.`,
     PROGRESS_LIMIT:'Достигнут предел сохранённого прогресса для этого ребёнка.',
@@ -110,7 +110,7 @@ ru:{
   }
 },
 kz:{
-  adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен педагогтерге арналған бөлім',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
+  adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
   homeGroup:'Топқа кіру',homeGroupD:'Орталықтағы сабақ үшін',
   gateT:'Ересектерге арналған бөлім',gateKid:'Мұнда үлкендер өз ісімен айналысады. Ойынға оралайық?',gateLead:'Жалғастыру үшін мысалды шешіңіз:',
   gateAns:'Жауап',gateGo:'Тексеру',gateBack:'Ойынға оралу',gateWrong:'Сәйкес келмеді. Міне, жаңа мысал.',
@@ -121,10 +121,10 @@ kz:{
   noAcc:'Аккаунт әлі жоқ па?',toReg:'Тіркелу',haveAcc:'Аккаунт бар ма?',toLogin:'Кіру',
   guestNote:'Сайттың тегін бөлімі тіркелусіз жұмыс істейді. Қонақтың прогресі осы құрылғыда сақталады.',
   regT:'Тіркелу',regLead:'Тіркелу тек ересектерге арналған. Балалар туралы тек лақап ат, сурет және прогресс сақталады.',
-  role:'Сіз кімсіз',roleParent:'Ата-ана',roleTeacher:'Педагог',lang:'Тіл',langKz:'Қазақша',langRu:'Русский',
+  role:'Сіз кімсіз',roleParent:'Ата-ана',roleTeacher:'Мұғалім',lang:'Тіл',langKz:'Қазақша',langRu:'Русский',
   adultChk:'Мен 18 жаста немесе одан үлкенмін',privChk:'Келісемін:',privLink:'құпиялылық саясаты',regGo:'Тіркелу',
   chkNeed:'Жалғастыру үшін екі белгіні де қойыңыз.',
-  cabParT:'Ата-ана кабинеті',cabTeaT:'Педагог кабинеті',signedAs:'Сіз мына поштамен кірдіңіз',guestKept:'Осы құрылғыдағы қонақ прогресі өзгермейді.',
+  cabParT:'Ата-ана кабинеті',cabTeaT:'Мұғалім кабинеті',signedAs:'Сіз мына поштамен кірдіңіз',guestKept:'Осы құрылғыдағы қонақ прогресі өзгермейді.',
   kids:'Балалар',kidsLead:`Кім ойнайтынын таңдаңыз: прогресс сол баланың атында сақталады. ${MAX_CHILDREN} балаға дейін қосуға болады.`,
   noKids:'Әзірге бала жоқ. Біріншісін қосыңыз: тек лақап ат пен сурет керек.',
   guestHas:n=>`Бұл құрылғыда қонақтың прогресі бар (орындалғаны: ${n}). Бала қосқанда, оны көшіруді ұсынамыз.`,
@@ -132,7 +132,7 @@ kz:{
   playNow:'Қазір ойнап жатыр',play:'Ойнау',kidLimit:`${MAX_CHILDREN} бала қосылды: бұл ең көбі.`,
   unsent:n=>`Серверге жіберілмегені: ${n}. Байланыс пайда болғанда жіберіледі.`,
   delKidT:n=>`«${n}» баласын өшіру керек пе?`,delKidD:'Осы баланың профилі мен бүкіл прогресі өшіріледі. Мұны қайтару мүмкін емес.',
-  grpLinkT:'Орталықтағы топ',grpLinkD:'Бала орталықта оқитын болса, педагог берген топ кодын енгізіңіз. Педагог лақап атты, суретті және прогресті көреді.',
+  grpLinkT:'Орталықтағы топ',grpLinkD:'Бала орталықта оқитын болса, мұғалім берген топ кодын енгізіңіз. Мұғалім лақап атты, суретті және прогресті көреді.',
   grpCode:'Топ коды (6 таңба)',grpLinkGo:'Қосу',grpLinked:'Топқа қосылған.',grpUnlink:'Топтан шығару',
   grpLinkOk:'Дайын: бала топқа қосылды.',grpUnlinkOk:'Бала топтан шығарылды.',
   trT:'Қонақтың прогресін көшіру керек пе?',trD:(n,k)=>`Бұл құрылғыда орындалғаны: ${n}. Соны «${k}» профиліне көшірейік пе? Қонақ прогресі құрылғыда қала береді, ештеңе жоғалмайды.`,
@@ -154,9 +154,9 @@ kz:{
   kidsInGroup:'Топ балалары',noKidsG:'Топта әзірге бала жоқ. Төменнен бала қосыңыз немесе ата-аналардан кодты өз кабинетінде енгізуін сұраңыз.',
   addKidGroup:'Топқа бала қосу',summary:'Ауылдар бойынша прогресс',doneN:n=>`Орындалды: ${n}`,noProg:'Әзірге ештеңе орындалған жоқ.',
   byParent:'ата-анасы қосқан',
-  gT:'Топқа кіру',gLead:'Педагог берген кодты енгіз.',gCode:'Топ коды',gGo:'Кіру',
-  gBad:'Мұндай код жоқ. Тексеріп, қайта байқап көр.',gNet:'Болмады. Педагогтан көмектесуін сұра.',gWait:'Сәл күтіп, қайта байқап көр.',
-  gPickT:'Сен кімсің?',gPickLead:'Өз суретің мен лақап атыңды бас.',gEmpty:'Мұнда әзірге ешкім жоқ. Педагогтан сені қосуын сұра.',
+  gT:'Топқа кіру',gLead:'Мұғалім берген кодты енгіз.',gCode:'Топ коды',gGo:'Кіру',
+  gBad:'Мұндай код жоқ. Тексеріп, қайта байқап көр.',gNet:'Болмады. Мұғалімнен көмектесуін сұра.',gWait:'Сәл күтіп, қайта байқап көр.',
+  gPickT:'Сен кімсің?',gPickLead:'Өз суретің мен лақап атыңды бас.',gEmpty:'Мұнда әзірге ешкім жоқ. Мұғалімнен сені қосуын сұра.',
   gLeave:'Топтан шығу',gEnded:'Сабақ уақыты бітті. Ары қарай ойнағың келсе, кодты қайта енгіз.',gHello:n=>`Сәлем, ${n}!`,
   whoT:'Кім ойнайды?',whoGuestD:'Қонақ ретінде ойнау',gLabel:n=>`Топ: ${n}`,
   avatars:{tulpar:'Тұлпар',samuryk:'Самұрық',burkit:'Бүркіт',at:'Ат',tura:'Тура',uazir:'Уәзір',pil:'Піл',patsha:'Патша'},
@@ -164,14 +164,14 @@ kz:{
     INVALID_EMAIL:'Пошта мекенжайын тексеріңіз: ол name@example.com сияқты болуы керек.',
     WEAK_PASSWORD:x=>`Құпия сөз тым қысқа: кемінде ${x.min||MIN_PASS} таңба керек.`,
     PASSWORD_TOO_LONG:x=>`Құпия сөз тым ұзын: ${x.max||128} таңбадан аспауы керек.`,
-    INVALID_ROLE:'Сіз кім екеніңізді таңдаңыз: ата-ана немесе педагог.',INVALID_LANG:'Тілді таңдаңыз.',
+    INVALID_ROLE:'Сіз кім екеніңізді таңдаңыз: ата-ана немесе мұғалім.',INVALID_LANG:'Тілді таңдаңыз.',
     CONSENT_REQUIRED:'Құпиялылық саясатымен келісу керек.',
     ADULT_REQUIRED:'Тіркелу тек ересектерге арналған: 18 жаста екеніңізді растаңыз.',
     INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
     INVALID_GROUP_NAME:'Топ атауы 1 мен 40 таңба аралығында болуы керек.',
     BAD_REQUEST:'Деректерді өңдеу мүмкін болмады. Бетті жаңартып, қайта байқап көріңіз.',
     UNAUTHORIZED:'Аккаунтқа кіру керек.',BAD_CREDENTIALS:'Пошта немесе құпия сөз дұрыс емес.',WRONG_PASSWORD:'Қазіргі құпия сөз дұрыс емес.',
-    TEACHER_ONLY:'Бұл тек педагогке қолжетімді.',BAD_ORIGIN:'Сұраныс қабылданбады. Сайтты әдеттегі мекенжайымен ашып, қайталаңыз.',
+    TEACHER_ONLY:'Бұл тек мұғалімге қолжетімді.',BAD_ORIGIN:'Сұраныс қабылданбады. Сайтты әдеттегі мекенжайымен ашып, қайталаңыз.',
     NOT_FOUND:'Табылмады. Мүмкін, ол бұрын өшірілген. Бетті жаңартыңыз.',EMAIL_TAKEN:'Бұл пошта тіркелген. Кіріп көріңіз.',
     CHILD_LIMIT:x=>`${x.max||MAX_CHILDREN} баладан артық қосуға болмайды.`,GROUP_LIMIT:x=>`${x.max||MAX_GROUPS} топтан артық жасауға болмайды.`,
     PROGRESS_LIMIT:'Осы бала үшін сақталатын прогрестің шегіне жеттіңіз.',
@@ -202,6 +202,7 @@ async function api(method,path,body,opt){
   const o=opt||{},headers={},init={method,credentials:'same-origin',headers};
   if(body!==undefined){headers['content-type']='application/json';init.body=JSON.stringify(body);}
   if(o.token)headers.authorization='Bearer '+o.token;
+  if(o.key)headers['x-tb-key']=o.key;
   const ac=typeof AbortController==='function'?new AbortController():null,to=ac?setTimeout(()=>ac.abort(),15000):0;
   if(ac)init.signal=ac.signal;
   let r;
@@ -293,7 +294,7 @@ const getRecs=ctx=>ctx.src==='group'
   :api('GET','/api/progress?child_id='+encodeURIComponent(ctx.child.id));
 async function flush(ctx,once){
   if(ctx.busy||!ctx.dirty.size||ctx.stop)return;
-  if(ctx.src==='group'&&!(S.grp&&S.grp.token))return;
+  if(ctx.src==='group'&&!(S.grp&&S.grp.token)){rejoin().then(r=>{if(r==='ok')flush(ctx);else if(r==='net'&&!once){clearTimeout(ctx.timer);ctx.timer=setTimeout(()=>flush(ctx),15000);}});return;}
   ctx.busy=true;
   try{
     while(ctx.dirty.size){
@@ -305,7 +306,7 @@ async function flush(ctx,once){
   finally{ctx.busy=false;}
 }
 function syncError(ctx,e,once){
-  if(e.code==='GROUP_TOKEN_INVALID'){endGroup(true);return;}
+  if(e.code==='GROUP_TOKEN_INVALID'){endGroup(true);return;} /* токен на 4 часа истёк: устройство само входит заново по запомненному коду */
   if(e.code==='UNAUTHORIZED'){ctx.needLogin=true;return;}               /* войдёт взрослый в кабинете: очередь уйдёт сама */
   if(e.code==='NOT_FOUND'){if(S.ctx===ctx){deactivate();app.go('home');}return;} /* ребёнка уже нет на сервере */
   if(e.code==='PROGRESS_LIMIT'){ctx.stop=true;return;}
@@ -346,21 +347,26 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.ctx)
 function loadGroup(){
   const g=jget(SESS,'tb-grp',null);
   if(g&&typeof g.token==='string'&&g.exp>Date.now()){S.grp=g;return true;}
-  SESS.del('tb-grp');S.grp=null;return false;
+  SESS.del('tb-grp');S.grp=null;
+  const d=devInfo(); /* код запомнен на устройстве: список детей из кэша, токен получим при первой записи */
+  if(d){S.grp={token:null,exp:0,code:d.code,name:d.name||'',type:d.type||'group',children:Array.isArray(d.kids)?d.kids:[],classAuls:Array.isArray(d.auls)?d.auls:[]};return true;}
+  return false;
 }
-function saveGroup(){if(S.grp)SESS.set('tb-grp',JSON.stringify(S.grp));}
+function saveGroup(){if(S.grp&&S.grp.token)SESS.set('tb-grp',JSON.stringify(S.grp));}
 function endGroup(expired){
-  const had=!!S.grp;
-  if(S.child&&S.child.src==='group')deactivate();
-  S.grp=null;SESS.del('tb-grp');SESS.del('tb-gactive');clearTimeout(S.grpT);
+  if(expired){ /* сеанс на 4 часа закончился: тихо входим заново по коду, который помнит устройство */
+    if(S.grp)S.grp.token=null;SESS.del('tb-grp');
+    rejoin().then(r=>{if(S.ctx)flush(S.ctx);if(r==='bad'){app.render();}});
+    return;
+  }
+  forgetDevice();
   if(S.user&&S.user.role==='parent')restoreParentChild();
-  if(expired&&had){S.gnote=tx().gEnded;S.screen='gcode';S.form={};app.go('group');}
-  else app.render();
+  app.render();
 }
-function checkGroupExpiry(){if(S.grp&&S.grp.exp<=Date.now())endGroup(true);}
+function checkGroupExpiry(){if(S.grp&&S.grp.token&&S.grp.exp<=Date.now())endGroup(true);}
 function armGroupTimer(){
   clearTimeout(S.grpT);
-  if(S.grp)S.grpT=setTimeout(checkGroupExpiry,Math.min(2147483000,Math.max(1000,S.grp.exp-Date.now()+500)));
+  if(S.grp&&S.grp.exp)S.grpT=setTimeout(checkGroupExpiry,Math.min(2147483000,Math.max(1000,S.grp.exp-Date.now()+500)));
 }
 function restoreParentChild(){
   const a=jget(LOCAL,'tb-active',null);
@@ -385,11 +391,17 @@ function chrome(){
   }
 }
 function mountHome(el){
-  if(!el||!entryVisible())return;
-  const T=tx();
-  el.innerHTML=`<div class="ax-homelink"><button type="button" class="btn btn-sm" id="axHomeGroup">${esc(T.homeGroup)}</button><span class="note">${esc(T.homeGroupD)}</span></div>`;
-  $('#axHomeGroup',el).onclick=()=>openGroupEntry();
+  if(!el)return;
+  const T=sp();
+  el.innerHTML=`<div class="ax-homelink sp-home"><button type="button" class="btn wide" data-sp="teacher">${esc(T.menuTeacher)}</button><button type="button" class="btn wide" data-sp="parent">${esc(T.menuParent)}</button><button type="button" class="btn wide" data-sp="join">${esc(T.menuJoin)}</button></div>`;
 }
+function footHTML(){const T=sp();return `<button type="button" class="lnk-b" data-sp="teacher">${esc(T.menuTeacher)}</button> · <button type="button" class="lnk-b" data-sp="parent">${esc(T.menuParent)}</button> · <button type="button" class="lnk-b" data-sp="join">${esc(T.menuJoin)}</button>`;}
+function openSpace(kind){
+  if(kind==='join'){S.screen=S.grp?'gpick':'gcode';S.msg=null;S.form={};S.gnote='';app.go('group');return;}
+  S.spKind=kind==='parent'?'family':'group';S.sp=null;
+  openAdult();
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sp]');if(!b||!app)return;e.preventDefault();openSpace(b.dataset.sp);},true); /* capture: панель настроек гасит всплытие кликов */
 function openAdult(){
   S.unlocked=false;S.screen='gate';S.msg=null;S.form={};newGate();
   app.go('adult');
@@ -424,18 +436,19 @@ async function openWho(){
   }
   const cur=S.child?S.child.id:null;
   const tile=k=>`<button type="button" class="ax-tile ${k.id===cur?'on':''}" data-pick="${esc(k.id)}"><span class="ax-av">${app.avatar(k.avatar)}</span><b>${esc(k.nickname)}</b></button>`;
-  const html=`<h2>${esc(T.whoT)}</h2>
+  const html=`<h2>${esc(S.grp?sp().who:T.whoT)}</h2>
     ${S.grp?`<p class="note">${esc(T.gLabel(S.grp.name))}</p>`:''}
     <div class="ax-tiles">${kids.map(tile).join('')}</div>
     ${S.grp?'':`<button type="button" class="btn ax-wide ${cur?'':'btn-gold'}" data-pick="">${esc(T.whoGuestD)}</button>`}
-    ${S.grp?`<button type="button" class="btn btn-sm" id="axLeaveGrp">${esc(T.gLeave)}</button>`:''}
+    ${S.grp?`<button type="button" class="btn" id="axOtherKid">${esc(sp().other)}</button><button type="button" class="btn btn-sm" id="axLeaveGrp">${esc(S.grp.type==='family'?sp().leaveFamily:sp().leaveGroup)}</button>`:''}
     <button type="button" class="btn btn-sm" id="axWhoClose">${esc(T.cancel)}</button>`;
   const o=openOv(html);
   o.addEventListener('click',e=>{
     const b=e.target.closest('[data-pick]');
     if(b){const id=b.dataset.pick;closeOv();pickChild(id);return;}
     if(e.target.id==='axWhoClose')closeOv();
-    if(e.target.id==='axLeaveGrp'){closeOv();endGroup(false);app.go('home');}
+    if(e.target.id==='axOtherKid'){closeOv();S.screen='gpick';app.go('group');}
+    if(e.target.id==='axLeaveGrp'){closeOv();spGateDialog(()=>{endGroup(false);app.go('home');});}
   });
 }
 function pickChild(id){
@@ -446,7 +459,7 @@ function pickChild(id){
   if(S.child&&S.child.id===id){app.go('home');return;}
   activate(k,src);
   app.go('home');
-  if(src==='group')app.toast(tx().gHello(k.nickname));
+  if(src==='group'){app.toast(sp().hi(k.nickname));afterPick(k);}
 }
 
 /* ================= данные взрослого ================= */
@@ -482,6 +495,7 @@ const needAdultView=()=>app.view()==='adult'||app.view()==='group';
 function render(root){
   const v=app.view();
   if(v==='group')return renderGroupKid(root);
+  if(!REGISTRATION_ENABLED)return renderSpace(root);
   if(!S.unlocked)return renderGate(root);
   if(!S.userKnown){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;
     loadUser().then(()=>{if(app.view()==='adult'){S.screen=S.user?'cab':'login';rerender();}});return;}
@@ -526,7 +540,7 @@ function renderGate(root){
 }
 function submitGate(){
   const T=tx(),n=parseInt(String(S.form.ans||'').trim(),10);
-  if(n===S.gate.a*S.gate.b){S.unlocked=true;S.form={};setMsg('');S.screen=S.user?'cab':'login';S.userKnown=S.userKnown;rerender();return;}
+  if(n===S.gate.a*S.gate.b){S.unlocked=true;S.form={};setMsg('');S.screen=REGISTRATION_ENABLED?(S.user?'cab':'login'):(jget(SESS,'tb-newkey',null)?'spkey':getKey()?'spcab':'spchoose');S.userKnown=S.userKnown;rerender();return;}
   newGate();S.form={};setMsg(T.gateWrong,true,'form');rerender();
   const i=$('#axAns');if(i)i.focus();
 }
@@ -647,7 +661,7 @@ function renderCab(root){
     ${body}${redeemBox()}${accountBox()}<p class="note">${esc(T.guestKept)}</p></div>`;
 }
 
-/* --- группа (педагог) --- */
+/* --- группа (учитель) --- */
 async function openGroup(id){
   S.screen='group';S.gd={id,group:null,children:[],prog:{}};S.gdLoading=true;S.msg=null;S.form={};S.edit=null;S.adding=false;
   rerender();
@@ -720,19 +734,18 @@ function kidErr(e){
   return T.gNet;
 }
 function renderGroupKid(root){
-  const T=tx();
-  const back=`<div class="ax-top"><button type="button" class="btn btn-gold ax-big" data-act="exit">← ${esc(T.gateBack)}</button></div>`;
+  const T=sp(),back=`<div class="ax-top"><button type="button" class="btn btn-gold ax-big" data-act="exit">← ${esc(tx().gateBack)}</button></div>`;
   if(S.screen==='gpick'&&S.grp){
     const kids=S.grp.children||[];
-    root.innerHTML=`<div class="sheet paper ax">${back}<h1>${esc(T.gPickT)}</h1><p class="lead">${esc(T.gPickLead)}</p><p class="note">${esc(T.gLabel(S.grp.name))}</p>
-      ${kids.length?`<div class="ax-tiles ax-tiles-l">${kids.map(k=>`<button type="button" class="ax-tile ${S.child&&S.child.id===k.id?'on':''}" data-act="gchild" data-id="${esc(k.id)}"><span class="ax-av">${app.avatar(k.avatar)}</span><b>${esc(k.nickname)}</b></button>`).join('')}</div>`:`<p class="lead">${esc(T.gEmpty)}</p>`}
-      <div class="row"><button type="button" class="btn btn-sm" data-act="gleave">${esc(T.gLeave)}</button></div></div>`;
+    root.innerHTML=`<div class="sheet paper ax">${back}<h1>${esc(T.who)}</h1><p class="note">${esc(tx().gLabel(S.grp.name))}</p>
+      ${kids.length?`<div class="ax-tiles ax-tiles-l">${kids.map(k=>`<button type="button" class="ax-tile ${S.child&&S.child.id===k.id?'on':''}" data-act="gchild" data-id="${esc(k.id)}"><span class="ax-av">${app.avatar(k.avatar)}</span><b>${esc(k.nickname)}</b></button>`).join('')}</div>`:`<p class="lead">${esc(tx().gEmpty)}</p>`}
+      <div class="row"><button type="button" class="btn btn-sm" data-act="gleave">${esc(S.grp.type==='family'?T.leaveFamily:T.leaveGroup)}</button></div></div>`;
     return;
   }
-  root.innerHTML=`<div class="sheet paper ax">${back}<h1>${esc(T.gT)}</h1>${S.gnote?`<p class="lead">${esc(S.gnote)}</p>`:`<p class="lead">${esc(T.gLead)}</p>`}
+  root.innerHTML=`<div class="sheet paper ax">${back}<h1>${esc(T.joinT)}</h1><p class="lead">${esc(T.joinLead)}</p>
     <form class="box ax-form" data-form="gcode" novalidate>${msgHTML('form')}
-      <label class="ax-f"><span>${esc(T.gCode)}</span><input name="gc" id="axGc" class="ax-code-in ax-code-big" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${val('gc')}"></label>
-      <button type="submit" class="btn btn-red ax-big">${esc(T.gGo)}</button></form></div>`;
+      <label class="ax-f"><span>${esc(T.joinField)}</span><input name="gc" id="axGc" class="ax-code-in ax-code-big" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${val('gc')}"></label>
+      <button type="submit" class="btn btn-red ax-big">${esc(T.joinGo)}</button></form></div>`;
 }
 
 /* ================= обработчики ================= */
@@ -832,14 +845,13 @@ const FORMS={
   },
   async gcode(){
     const code=normCode(S.form.gc);
-    if(code.length!==6){setMsg(tx().gBad,true);return;}
+    if(code.length!==6){setMsg(sp().err.code,true);return;}
     let r;
-    try{r=await api('POST','/api/group/join',{code});}catch(e){setMsg(kidErr(e),true);return;}
+    try{r=await api('POST','/api/group/join',{code});}catch(e){setMsg(spErr(e),true);return;}
     if(S.child)deactivate();
-    S.grp={token:r.token,exp:Date.now()+(r.expires_in||14400)*1000,name:r.group&&r.group.name||'',children:(r.children||[]).map(c=>({id:c.id,nickname:c.nickname,avatar:c.avatar}))};
-    saveGroup();armGroupTimer();
+    setGrpFromJoin(r,code);
     S.form={};setMsg('');S.gnote='';S.screen='gpick';
-    /* тот же ребёнок, что играл до окончания сеанса, продолжает сам */
+    /* тот же ребёнок, что играл до этого, продолжает сам */
     const prev=jget(SESS,'tb-gactive',null);
     const k=prev&&S.grp.children.find(c=>c.id===prev.id);
     if(k){pickChild(k.id);return;}
@@ -939,7 +951,7 @@ const ACTS={
     confirmDialog(T.delGroupT(g.name),T.delGroupD,T.del,async()=>{await api('DELETE','/api/groups/'+encodeURIComponent(S.gd.id));S.gd=null;S.screen='cab';await loadGroups();},true);
   },
   gchild(btn){pickChild(btn.dataset.id);},
-  gleave(){endGroup(false);app.go('home');}
+  gleave(){spGateDialog(()=>{endGroup(false);app.go('home');});}
 };
 
 function onClick(e){
@@ -971,29 +983,415 @@ function onSubmit(e){
   run(btn,fn);
 }
 
+/* ================= группы и семьи по ключу (без почты и персональных данных) =================
+   Ключ (TAY-XXXX-XXXX-XXXX) хранится на устройстве взрослого в localStorage (tb-key) до «Шығу / Выйти»; в базе только его хеш.
+   Дети входят по короткому коду (tb-dev на устройстве). Запросы к /api идут только если на устройстве есть ключ или код. */
+const SPT={
+ru:{
+  menuTeacher:'Для учителей',menuParent:'Родителям',menuJoin:'Вход по коду',
+  teacherT:'Для учителей',teacherLead:'Создайте группу, и дети получат код. Имена и контакты не нужны.',
+  parentT:'Родителям',parentLead:'Создайте семью, и дети получат код. Имена и контакты не нужны.',
+  createGroup:'Создать группу',createFamily:'Создать семью',loginKey:'Войти по ключу',
+  nameGroup:'Название группы',nameFamily:'Название семьи',phGroup:'Например: «Звёздочки»',phFamily:'Например: «Наш дом»',
+  nameHint:'Название без имён людей. До 40 символов.',createGo:'Создать',
+  keyT:'Сохраните ключ',keyWarnGroup:'Это единственный ключ для входа в группу. Восстановить его нельзя. Скопируйте или распечатайте.',
+  keyWarnFamily:'Это единственный ключ для входа в семью. Восстановить его нельзя. Скопируйте или распечатайте.',
+  keyLabel:'Ваш ключ',codeLabel:'Код для детей',copy:'Копировать',copied:'Скопировано',waSend:'Отправить в WhatsApp',print:'Распечатать',
+  waText:(name,key,code)=>`Тайбурыл. ${name}. Ключ: ${key}. Код для детей: ${code}`,
+  printKeep:'Не показывайте ключ посторонним.',saved:'Я сохранил(а)',savedNeed:'Сначала сохраните ключ и поставьте отметку.',next:'Продолжить',
+  loginT:'Вход по ключу',keyField:'Ключ',loginGo:'Войти',logout:'Выйти',
+  logoutAsk:'После выхода устройство забудет ключ. С ключом можно войти снова.',
+  titleGroup:'Кабинет учителя',titleFamily:'Кабинет семьи',
+  codeHint:'Дети входят с этим кодом через «Вход по коду».',parentTextBtn:'Скопировать текст для родителей',
+  parentText:code=>`Здравствуйте! Наша группа занимается шахматами на платформе «Тайбурыл». Чтобы продолжить дома: taiburyl.com → Настройки → «Вход по коду» → код: ${code}. Ребёнок выбирает своё прозвище и играет. Регистрироваться не нужно.`,
+  kids:'Дети',kidsEmpty:'Пока никого нет. Добавьте первого ребёнка.',add:'Добавить ребёнка',nick:'Прозвище',
+  nickHint:'Только прозвище, без фамилии и полного имени.',pickAvatar:'Выберите аватар',save:'Сохранить',rename:'Переименовать',del:'Удалить',
+  delKid:n=>`Удалить «${n}»? Прогресс тоже удалится.`,delGroup:'Удалить группу',delFamily:'Удалить семью',
+  delGroupAsk:'Группа, дети и их прогресс будут удалены насовсем.',delFamilyAsk:'Семья, дети и их прогресс будут удалены насовсем.',
+  prog:n=>`${n}/__N__ аулов`,stars:n=>`Звёзды из режима класса: ${n}`,last:d=>`Последний вход: ${d}`,never:'Входов пока не было',
+  where:'Где занимались:',whereCenter:'в центре',whereHome:'дома',
+  classAuls:'Аулы, пройденные в режиме класса',classNone:'Пока нет',classBtn:'Режим класса',
+  clsPickT:'Какой аул откроем?',clsSuggest:a=>`Следующий: ${a}`,clsStart:'Начать',clsTale:'Сказка',clsExplain:'Объяснение',clsTasks:'Задачи',
+  clsBack:'Назад',clsNext:'Далее',clsFull:'Во весь экран',clsExit:'Выйти из режима',
+  clsWho:'Кто решал у доски? Нажмите на ребёнка, чтобы дать звёздочку',clsSkip:'Пропустить',clsStarGiven:n=>`${n}: звёздочка`,
+  clsNoKids:'Детей пока нет. Можно продолжать без звёздочек.',clsDone:'Молодцы!',clsDoneMark:'Аул отмечен пройденным для группы.',
+  clsDoneProg:n=>`Класс: ${n}/__N__ аулов`,clsFinish:'Завершить',
+  joinT:'Вход по коду',joinLead:'Код вводит взрослый один раз. Устройство его запомнит.',joinField:'Код группы или семьи',joinGo:'Вход',
+  who:'Кто играет?',hi:n=>`Привет, ${n}!`,other:'Другой ребёнок',leaveGroup:'Выйти из группы',leaveFamily:'Выйти из семьи',
+  xferT:n=>`На этом устройстве уже есть прогресс. Перенести его для «${n}»?`,xferYes:'Да, перенести',xferNo:'Нет, оставить как есть',
+  xferNote:'Если оставить, он сохранится на устройстве.',xferOk:'Прогресс перенесён.',offline:'Нет связи. Прогресс отправится позже.',
+  gateLeave:'Чтобы выйти, решите пример:',
+  err:{key:'Ключ не подошёл. Проверьте и введите ещё раз.',code:'Код не подошёл. Проверьте и введите ещё раз.',rate:'Слишком много попыток. Подождите немного.',
+    createLimit:'Сегодня создано слишком много. Попробуйте завтра.',name:'Напишите название (1–40 символов).',nick:'Прозвище: от 1 до 20 символов.',
+    limitGroup:'В группе не больше 40 детей.',limitFamily:'В семье не больше 10 детей.',net:'Нет связи. Попробуйте позже.'}
+},
+kz:{
+  menuTeacher:'Мұғалімдерге',menuParent:'Ата-аналарға',menuJoin:'Кодпен кіру',
+  teacherT:'Мұғалімдерге',teacherLead:'Топ құрыңыз, балаларға код беріледі. Аты-жөні мен байланыс деректері қажет емес.',
+  parentT:'Ата-аналарға',parentLead:'Отбасын құрыңыз, балаларға код беріледі. Аты-жөні мен байланыс деректері қажет емес.',
+  createGroup:'Жаңа топ құру',createFamily:'Отбасы құру',loginKey:'Кілтпен кіру',
+  nameGroup:'Топтың атауы',nameFamily:'Отбасының атауы',phGroup:'Мысалы: «Жұлдызшалар»',phFamily:'Мысалы: «Біздің үй»',
+  nameHint:'Адамның аты емес, тек атау. Ең көбі 40 таңба.',createGo:'Құру',
+  keyT:'Кілтті сақтаңыз',keyWarnGroup:'Бұл — топқа кіретін жалғыз кілт. Оны қалпына келтіру мүмкін емес. Көшіріп алыңыз немесе басып шығарыңыз.',
+  keyWarnFamily:'Бұл — отбасына кіретін жалғыз кілт. Оны қалпына келтіру мүмкін емес. Көшіріп алыңыз немесе басып шығарыңыз.',
+  keyLabel:'Сіздің кілтіңіз',codeLabel:'Балаларға арналған код',copy:'Көшіру',copied:'Көшірілді',waSend:'WhatsApp-қа жіберу',print:'Басып шығару',
+  waText:(name,key,code)=>`Тайбурыл. ${name}. Кілт: ${key}. Балаларға арналған код: ${code}`,
+  printKeep:'Кілтті бөтен адамға көрсетпеңіз.',saved:'Сақтадым',savedNeed:'Алдымен кілтті сақтап, белгі қойыңыз.',next:'Жалғастыру',
+  loginT:'Кілтпен кіру',keyField:'Кілт',loginGo:'Кіру',logout:'Шығу',
+  logoutAsk:'Шықсаңыз, құрылғы кілтті ұмытады. Кілтіңіз болса, қайта кіре аласыз.',
+  titleGroup:'Мұғалім кабинеті',titleFamily:'Отбасы кабинеті',
+  codeHint:'Балалар осы кодпен «Кодпен кіру» арқылы кіреді.',parentTextBtn:'Ата-аналарға арналған мәтінді көшіру',
+  parentText:code=>`Сәлеметсіз бе! Біздің топ «Тайбурыл» платформасында шахмат ойнайды. Үйде жалғастыру үшін: taiburyl.com → Баптаулар → «Кодпен кіру» → код: ${code}. Бала өз лақап атын таңдап ойнайды. Тіркелу қажет емес.`,
+  kids:'Балалар',kidsEmpty:'Әзірге бала жоқ. Алғашқы баланы қосыңыз.',add:'Бала қосу',nick:'Лақап ат',
+  nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',pickAvatar:'Аватарды таңдаңыз',save:'Сақтау',rename:'Атын өзгерту',del:'Жою',
+  delKid:n=>`«${n}» жойылсын ба? Прогресі де жойылады.`,delGroup:'Топты жою',delFamily:'Отбасын жою',
+  delGroupAsk:'Топ, балалар және олардың прогресі біржола жойылады.',delFamilyAsk:'Отбасы, балалар және олардың прогресі біржола жойылады.',
+  prog:n=>`${n}/__N__ ауыл`,stars:n=>`Сынып режиміндегі жұлдызшалар: ${n}`,last:d=>`Соңғы кіру: ${d}`,never:'Әлі кірмеген',
+  where:'Қайда оқыды:',whereCenter:'орталықта',whereHome:'үйде',
+  classAuls:'Сынып режимінде өтілген ауылдар',classNone:'Әзірге жоқ',classBtn:'Сынып режимі',
+  clsPickT:'Қай ауылды ашамыз?',clsSuggest:a=>`Келесі: ${a}`,clsStart:'Бастау',clsTale:'Ертегі',clsExplain:'Түсіндірме',clsTasks:'Есептер',
+  clsBack:'Артқа',clsNext:'Келесі',clsFull:'Толық экран',clsExit:'Режимнен шығу',
+  clsWho:'Тақтада кім шешті? Жұлдызша беру үшін баланы басыңыз',clsSkip:'Өткізіп жіберу',clsStarGiven:n=>`${n} жұлдызша алды`,
+  clsNoKids:'Балалар қосылмаған. Жұлдызшасыз жалғастыра аласыз.',clsDone:'Жарайсыңдар!',clsDoneMark:'Бұл ауыл топ үшін өтілді деп белгіленді.',
+  clsDoneProg:n=>`Сынып: ${n}/__N__ ауыл`,clsFinish:'Аяқтау',
+  joinT:'Кодпен кіру',joinLead:'Кодты ересек бір рет енгізеді. Құрылғы оны есте сақтайды.',joinField:'Топ немесе отбасы коды',joinGo:'Кіру',
+  who:'Кім ойнайды?',hi:n=>`Сәлем, ${n}!`,other:'Басқа бала',leaveGroup:'Топтан шығу',leaveFamily:'Отбасынан шығу',
+  xferT:n=>`Бұл құрылғыда прогресс бар. «${n}» үшін көшірейік пе?`,xferYes:'Иә, көшіру',xferNo:'Жоқ, қалсын',
+  xferNote:'Қалса, ол құрылғыда сақталады.',xferOk:'Прогресс көшірілді.',offline:'Байланыс жоқ. Прогресс кейін жіберіледі.',
+  gateLeave:'Шығу үшін мысалды шешіңіз:',
+  err:{key:'Кілт дұрыс емес. Тексеріп, қайта жазыңыз.',code:'Код дұрыс емес. Тексеріп, қайта жазыңыз.',rate:'Әрекет тым көп. Біраз күтіп, қайталаңыз.',
+    createLimit:'Бүгін тым көп құрылды. Ертең қайталаңыз.',name:'Атауды жазыңыз (1–40 таңба).',nick:'Лақап ат 1–20 таңба болуы керек.',
+    limitGroup:'Топта 40 баладан артық болмайды.',limitFamily:'Отбасында 10 баладан артық болмайды.',net:'Байланыс жоқ. Кейінірек қайталаңыз.'}
+}};
+const sp=()=>SPT[app?app.lang():'kz'];
+const spN=()=>(app&&app.lessons?app.lessons().length:12);
+const spFmt=s=>String(s).replace(/__N__/g,spN());
+function spErr(e,ctx){
+  const E=sp().err,c=e&&e.code;
+  if(c==='KEY_INVALID')return E.key;
+  if(c==='GROUP_CODE_INVALID')return E.code;
+  if(c==='RATE_LIMITED')return ctx==='create'?E.createLimit:E.rate;
+  if(c==='INVALID_GROUP_NAME')return E.name;
+  if(c==='INVALID_NICKNAME')return E.nick;
+  if(c==='CHILD_LIMIT')return S.sp&&S.sp.space.type==='family'?E.limitFamily:E.limitGroup;
+  return E.net;
+}
+
+/* --- ключ на устройстве --- */
+const KEY_STORE='tb-key';
+const getKey=()=>LOCAL.get(KEY_STORE)||'';
+const setKey=k=>{LOCAL.set(KEY_STORE,k);};
+const spApi=(method,path,body)=>api(method,path,body,{key:getKey()});
+async function loadSpace(){
+  const r=await spApi('GET','/api/space');
+  S.sp=r;return r;
+}
+function spForget(){LOCAL.del(KEY_STORE);SESS.del('tb-newkey');S.sp=null;S.spKind=null;}
+
+/* --- экраны взрослого --- */
+function spTop(back){return `<div class="ax-top"><button type="button" class="btn btn-sm" data-act="${back||'exit'}">← ${esc(back?tx().back:tx().toGame)}</button></div>`;}
+function spAvatarPicker(sel){
+  return `<div class="ax-avs" role="radiogroup" aria-label="${esc(sp().pickAvatar)}">${AVATARS.map(a=>`<button type="button" role="radio" aria-checked="${a===sel}" class="ax-avb ${a===sel?'on':''}" data-act="spAv" data-av="${a}" aria-label="${esc(tx().avatars[a])}"><span class="ax-av">${app.avatar(a)}</span></button>`).join('')}</div>`;
+}
+function renderSpace(root){
+  if(!S.unlocked)return renderGate(root);
+  const sc=S.screen;
+  if(sc==='spchoose')return spChoose(root);
+  if(sc==='spcreate')return spCreate(root);
+  if(sc==='spkey')return spKeyShow(root);
+  if(sc==='splogin')return spLogin(root);
+  if(sc==='spclass')return spClassPick(root);
+  return spCabinet(root);
+}
+function spChoose(root){
+  const T=sp(),fam=S.spKind==='family';
+  root.innerHTML=`<div class="sheet paper ax">${spTop()}<h1>${esc(fam?T.parentT:T.teacherT)}</h1><p class="lead">${esc(fam?T.parentLead:T.teacherLead)}</p>
+    <div class="ax-choose"><button type="button" class="btn btn-red ax-big" data-act="spToCreate">${esc(fam?T.createFamily:T.createGroup)}</button>
+    <button type="button" class="btn ax-big" data-act="spToLogin">${esc(T.loginKey)}</button></div></div>`;
+}
+function spCreate(root){
+  const T=sp(),fam=S.spKind==='family';
+  root.innerHTML=`<div class="sheet paper ax">${spTop('spToChoose')}<h1>${esc(fam?T.createFamily:T.createGroup)}</h1>
+    <form class="box ax-form" data-form="spcreate" novalidate>${msgHTML('form')}
+      <label class="ax-f"><span>${esc(fam?T.nameFamily:T.nameGroup)}</span><input name="name" id="spName" maxlength="40" autocomplete="off" placeholder="${esc(fam?T.phFamily:T.phGroup)}" value="${val('name')}"></label>
+      <p class="note">${esc(T.nameHint)}</p>
+      <button type="submit" class="btn btn-red ax-big">${esc(T.createGo)}</button></form></div>`;
+}
+function spLogin(root){
+  const T=sp();
+  root.innerHTML=`<div class="sheet paper ax">${spTop('spToChoose')}<h1>${esc(T.loginT)}</h1>
+    <form class="box ax-form" data-form="splogin" novalidate>${msgHTML('form')}
+      <label class="ax-f"><span>${esc(T.keyField)}</span><input name="key" id="spKeyIn" class="ax-code-in" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TAY-XXXX-XXXX-XXXX" value="${val('key')}"></label>
+      <button type="submit" class="btn btn-red ax-big">${esc(T.loginGo)}</button></form></div>`;
+}
+function spKeyShow(root){
+  const T=sp(),n=jget(SESS,'tb-newkey',null);
+  if(!n){S.screen='spchoose';return spChoose(root);}
+  const fam=n.type==='family';
+  root.innerHTML=`<div class="sheet paper ax"><h1>${esc(T.keyT)}</h1><p class="lead">${esc(fam?T.keyWarnFamily:T.keyWarnGroup)}</p>
+    <div class="sp-keybox"><span>${esc(T.keyLabel)}</span><b class="sp-key" id="spKeyV">${esc(n.key)}</b></div>
+    <div class="sp-keybox"><span>${esc(T.codeLabel)}</span><b class="sp-code">${esc(n.code)}</b></div>
+    <div class="row sp-btns"><button type="button" class="btn ax-big" data-act="spCopyKey">${esc(T.copy)}</button>
+      <a class="btn ax-big" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(T.waText(n.name,n.key,n.code))}">${esc(T.waSend)}</a>
+      <button type="button" class="btn ax-big" data-act="spPrint">${esc(T.print)}</button></div>
+    <label class="ax-chk sp-chk"><input type="checkbox" name="saved" id="spSaved"> <span>${esc(T.saved)}</span></label>
+    <p class="note" id="spSavedNeed">${esc(T.savedNeed)}</p>
+    <button type="button" class="btn btn-red ax-big" id="spNext" data-act="spKeyNext" disabled>${esc(T.next)}</button></div>`;
+}
+const spWhen=sec=>sec?fmtDate(sec):sp().never;
+function spKidRow(c,isGroup,place){
+  const T=sp();
+  return `<li class="sp-kid"><span class="ax-av">${app.avatar(c.avatar)}</span>
+    <div class="sp-kid-i"><b>${esc(c.nickname)}</b>
+      <span>${esc(spFmt(T.prog(c.auls_done|0)))}${isGroup?' · '+esc(T.stars(c.class_stars|0)):''}</span>
+      <span>${c.last_seen_at?esc(T.last(spWhen(c.last_seen_at)))+' · '+esc(T.where)+' '+esc(place):esc(T.never)}</span></div>
+    <div class="sp-kid-b"><button type="button" class="btn btn-sm" data-act="spRename" data-id="${esc(c.id)}">${esc(T.rename)}</button>
+    <button type="button" class="btn btn-sm" data-act="spDelKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></li>`;
+}
+function spCabinet(root){
+  const T=sp();
+  if(!getKey()){S.screen='spchoose';return spChoose(root);}
+  if(!S.sp){
+    root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;
+    loadSpace().then(()=>rerender()).catch(e=>{
+      if(e.code==='KEY_INVALID'){spForget();S.screen='spchoose';S.spKind=S.spKind||'group';setMsg(spErr(e),true,'form');}
+      else setMsg(spErr(e),true,'form');
+      rerender();
+    });
+    return;
+  }
+  const {space,children,class_auls}=S.sp,isGroup=space.type==='group',place=isGroup?T.whereCenter:T.whereHome;
+  const names=(app.lessons?app.lessons():[]);
+  const doneNames=(class_auls||[]).map(id=>{const l=names.find(x=>'chess.'+x.id===id);return l?l.name[app.lang()]:null;}).filter(Boolean);
+  root.innerHTML=`<div class="sheet paper ax">${spTop()}<h1>${esc(isGroup?T.titleGroup:T.titleFamily)}</h1><p class="lead"><b>${esc(space.name)}</b></p>${msgHTML('form')}
+    <section class="box ax-sec"><span class="note">${esc(T.codeLabel)}</span>
+      <b class="sp-code sp-code-l" id="spCodeV">${esc(space.join_code)}</b>
+      <div class="row"><button type="button" class="btn ax-big" data-act="spCopyCode">${esc(T.copy)}</button>${isGroup?`<button type="button" class="btn ax-big" data-act="spCopyParent">${esc(T.parentTextBtn)}</button>`:''}</div>
+      <p class="note">${esc(T.codeHint)}</p></section>
+    <section class="box ax-sec"><h2>${esc(T.kids)} <small>${children.length}/${S.sp.max_children}</small></h2><p class="note">${esc(T.nickHint)}</p>
+      ${children.length?`<ul class="sp-kids">${children.map(c=>spKidRow(c,isGroup,place)).join('')}</ul>`:`<p class="lead">${esc(T.kidsEmpty)}</p>`}
+      <button type="button" class="btn btn-gold ax-big" data-act="spAddKid">${esc(T.add)}</button></section>
+    ${isGroup?`<section class="box ax-sec"><h2>${esc(T.classAuls)}</h2>
+      <p>${doneNames.length?doneNames.map(n=>`<span class="chip">✓ ${esc(n)}</span>`).join(' '):esc(T.classNone)}</p>
+      <button type="button" class="btn btn-red ax-big" data-act="spClassPick">${esc(T.classBtn)}</button></section>`:''}
+    <div class="row sp-foot-b"><button type="button" class="btn" data-act="spLogout">${esc(T.logout)}</button>
+      <button type="button" class="btn ax-danger-b" data-act="spDelAll">${esc(isGroup?T.delGroup:T.delFamily)}</button></div></div>`;
+}
+function spClassPick(root){
+  const T=sp(),ls=app.lessons(),done=new Set(S.sp.class_auls||[]);
+  if(S.clsSel==null){const i=ls.findIndex(l=>!done.has('chess.'+l.id));S.clsSel=i<0?0:i;}
+  root.innerHTML=`<div class="sheet paper ax">${spTop('spToCab')}<h1>${esc(T.clsPickT)}</h1><p class="lead">${esc(T.clsSuggest(ls[S.clsSel].name[app.lang()]))}</p>
+    <ol class="sp-auls">${ls.map((l,i)=>`<li><button type="button" class="btn ${i===S.clsSel?'btn-gold':''}" data-act="spClsSel" data-i="${i}" aria-pressed="${i===S.clsSel}"><span class="n">${i+1}</span> ${esc(l.name[app.lang()])}${done.has('chess.'+l.id)?' ✓':''}</button></li>`).join('')}</ol>
+    <button type="button" class="btn btn-red ax-big" data-act="spClsGo">${esc(T.clsStart)}</button></div>`;
+}
+function spPrintCard(n){
+  const T=sp();
+  const d=document.createElement('div');d.id='spPrintCard';
+  d.innerHTML=`<h1>${esc(n.name)}</h1><p>${esc(T.keyLabel)}</p><b class="sp-key">${esc(n.key)}</b><p>${esc(T.codeLabel)}</p><b class="sp-code">${esc(n.code)}</b><p>${esc(T.printKeep)}</p>`;
+  document.body.appendChild(d);document.documentElement.classList.add('sp-printing');
+  const done=()=>{document.documentElement.classList.remove('sp-printing');d.remove();window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>{try{window.print();}catch(e){}setTimeout(done,1500);},50);
+}
+function spDialog(html,wire){
+  const o=openOv(html);o.dataset.lock='0';wire(o);return o;
+}
+function spAddKidDialog(){
+  const T=sp();S.spAv=AVATARS[0];
+  const o=spDialog(`<h2>${esc(T.add)}</h2><p class="note">${esc(T.nickHint)}</p><p class="ax-err" id="spDErr" role="alert" hidden></p>
+    <label class="ax-f"><span>${esc(T.nick)}</span><input id="spDNick" maxlength="20" autocomplete="off"></label>
+    <div id="spDAv">${spAvatarPicker(S.spAv)}</div>
+    <div class="row ax-dlgb"><button type="button" class="btn btn-red ax-big" id="spDOk">${esc(T.save)}</button><button type="button" class="btn ax-big" id="spDNo">${esc(tx().cancel)}</button></div>`,o=>{
+    $('#spDNo',o).onclick=closeOv;
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-act="spAv"]');if(b){S.spAv=b.dataset.av;$('#spDAv',o).innerHTML=spAvatarPicker(S.spAv);}});
+    $('#spDOk',o).onclick=async ev=>{
+      ev.target.disabled=true;
+      try{await spApi('POST','/api/space/children',{nickname:$('#spDNick',o).value.trim(),avatar:S.spAv});await loadSpace();closeOv();rerender();}
+      catch(e){ev.target.disabled=false;const p=$('#spDErr',o);p.textContent=spErr(e);p.hidden=false;}
+    };
+  });
+}
+function spRenameDialog(c){
+  const T=sp();S.spAv=c.avatar;
+  spDialog(`<h2>${esc(T.rename)}</h2><p class="ax-err" id="spDErr" role="alert" hidden></p>
+    <label class="ax-f"><span>${esc(T.nick)}</span><input id="spDNick" maxlength="20" autocomplete="off" value="${esc(c.nickname)}"></label>
+    <div id="spDAv">${spAvatarPicker(S.spAv)}</div>
+    <div class="row ax-dlgb"><button type="button" class="btn btn-red ax-big" id="spDOk">${esc(T.save)}</button><button type="button" class="btn ax-big" id="spDNo">${esc(tx().cancel)}</button></div>`,o=>{
+    $('#spDNo',o).onclick=closeOv;
+    o.addEventListener('click',e=>{const b=e.target.closest('[data-act="spAv"]');if(b){S.spAv=b.dataset.av;$('#spDAv',o).innerHTML=spAvatarPicker(S.spAv);}});
+    $('#spDOk',o).onclick=async ev=>{
+      ev.target.disabled=true;
+      try{await spApi('PUT','/api/space/children/'+encodeURIComponent(c.id),{nickname:$('#spDNick',o).value.trim(),avatar:S.spAv});await loadSpace();closeOv();rerender();}
+      catch(e){ev.target.disabled=false;const p=$('#spDErr',o);p.textContent=spErr(e);p.hidden=false;}
+    };
+  });
+}
+function spConfirm(title,text,yes,onYes,danger){
+  const o=openOv(`<h2>${esc(title)}</h2>${text?`<p class="lead">${esc(text)}</p>`:''}<p class="ax-err" id="spCErr" role="alert" hidden></p>
+    <div class="row ax-dlgb"><button type="button" class="btn ${danger?'ax-danger-b btn-red':'btn-red'} ax-big" id="spCYes">${esc(yes)}</button><button type="button" class="btn ax-big" id="spCNo">${esc(tx().cancel)}</button></div>`);
+  $('#spCNo',o).onclick=closeOv;
+  $('#spCYes',o).onclick=async ev=>{
+    ev.target.disabled=true;
+    try{await onYes();closeOv();rerender();}
+    catch(e){ev.target.disabled=false;const p=$('#spCErr',o);p.textContent=spErr(e);p.hidden=false;}
+  };
+}
+/* родительская проверка (пример на умножение) для выхода с устройства ребёнка */
+function spGateDialog(onOk){
+  const T=sp(),a=12+Math.floor(Math.random()*38),b=3+Math.floor(Math.random()*7);
+  const o=openOv(`<h2>${esc(T.gateLeave)}</h2><p class="ax-sum">${a} × ${b} = ?</p><p class="ax-err" id="spGErr" role="alert" hidden></p>
+    <input id="spGIn" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${esc(tx().gateAns)}">
+    <div class="row ax-dlgb"><button type="button" class="btn btn-red ax-big" id="spGOk">${esc(tx().gateGo)}</button><button type="button" class="btn ax-big" id="spGNo">${esc(tx().cancel)}</button></div>`);
+  $('#spGNo',o).onclick=closeOv;
+  $('#spGOk',o).onclick=()=>{
+    if(parseInt($('#spGIn',o).value,10)===a*b){closeOv();onOk();}
+    else{const p=$('#spGErr',o);p.textContent=tx().gateWrong;p.hidden=false;}
+  };
+}
+
+/* --- действия взрослого --- */
+Object.assign(ACTS,{
+  spToChoose(){S.screen='spchoose';S.form={};setMsg('');rerender();},
+  spToCreate(){S.screen='spcreate';S.form={};setMsg('');rerender();},
+  spToLogin(){S.screen='splogin';S.form={};setMsg('');rerender();},
+  spToCab(){S.screen='spcab';S.clsSel=null;rerender();},
+  async spCopyKey(btn){const n=jget(SESS,'tb-newkey',null);if(n&&await copyText(n.key)){const o=btn.textContent;btn.textContent=sp().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}},
+  async spCopyCode(btn){if(await copyText(S.sp.space.join_code)){const o=btn.textContent;btn.textContent=sp().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}},
+  async spCopyParent(btn){if(await copyText(sp().parentText(S.sp.space.join_code))){const o=btn.textContent;btn.textContent=sp().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}},
+  spPrint(){const n=jget(SESS,'tb-newkey',null);if(n)spPrintCard(n);},
+  async spKeyNext(){
+    const n=jget(SESS,'tb-newkey',null);if(!n||!$('#spSaved').checked)return;
+    setKey(n.key);SESS.del('tb-newkey');S.sp=null;S.screen='spcab';S.form={};rerender();
+  },
+  spAddKid(){spAddKidDialog();},
+  spRename(btn){const c=S.sp.children.find(x=>x.id===btn.dataset.id);if(c)spRenameDialog(c);},
+  spDelKid(btn){
+    const c=S.sp.children.find(x=>x.id===btn.dataset.id);if(!c)return;
+    spConfirm(sp().delKid(c.nickname),'',sp().del,async()=>{await spApi('DELETE','/api/space/children/'+encodeURIComponent(c.id));LOCAL.del('tb-sync:'+c.id);await loadSpace();},true);
+  },
+  spLogout(){spConfirm(sp().logout+'?',sp().logoutAsk,sp().logout,async()=>{spForget();S.screen='spchoose';S.spKind=S.spKind||'group';S.form={};setMsg('');});},
+  spDelAll(){
+    const g=S.sp.space.type==='group';
+    spConfirm(g?sp().delGroup:sp().delFamily,g?sp().delGroupAsk:sp().delFamilyAsk,sp().del,async()=>{await spApi('DELETE','/api/space');spForget();S.screen='spchoose';S.spKind=S.spKind||'group';},true);
+  },
+  spClassPick(){S.clsSel=null;S.screen='spclass';rerender();},
+  spClsSel(btn){S.clsSel=+btn.dataset.i;rerender();},
+  spClsGo(){startClass();}
+});
+Object.assign(FORMS,{
+  async spcreate(){
+    const name=String(S.form.name||'').trim();
+    if(!name||name.length>40){setMsg(sp().err.name,true);return;}
+    let r;
+    try{r=await api('POST','/api/space',{type:S.spKind==='family'?'family':'group',name});}catch(e){setMsg(spErr(e,'create'),true);return;}
+    SESS.set('tb-newkey',JSON.stringify({key:r.key,code:r.space.join_code,name:r.space.name,type:r.space.type}));
+    S.form={};setMsg('');S.sp=null;S.screen='spkey';
+  },
+  async splogin(){
+    const key=String(S.form.key||'').trim();
+    if(!key){setMsg(sp().err.key,true);return;}
+    let r;
+    try{r=await api('GET','/api/space',undefined,{key});}catch(e){setMsg(spErr(e),true);return;}
+    setKey(key);S.sp=r;S.form={};setMsg('');S.screen='spcab';
+  }
+});
+
+/* --- режим класса: запуск из кабинета --- */
+function startClass(){
+  const ls=app.lessons(),l=ls[S.clsSel];if(!l)return;
+  const kids=S.sp.children.map(c=>({id:c.id,nickname:c.nickname,avatar:c.avatar}));
+  if(S.child)deactivate();
+  const aulId='chess.'+l.id;
+  app.startClass(S.clsSel,{
+    kids,
+    star:id=>spApi('POST','/api/space/class/star',{child_id:id,aul_id:aulId}).catch(()=>{}),
+    async done(){
+      try{const r=await spApi('POST','/api/space/class/done',{aul_id:aulId});S.sp.class_auls=r.class_auls||[];}catch(e){if(!S.sp.class_auls.includes(aulId))S.sp.class_auls.push(aulId);}
+      return S.sp.class_auls.length;
+    },
+    exit(){S.screen='spcab';S.sp=null;S.clsSel=null;S.unlocked=true;app.go('adult');}
+  });
+}
+
+/* --- вход ребёнка по коду (устройство запоминает код до «Выйти») --- */
+const DEV='tb-dev';
+const devInfo=()=>{const d=jget(LOCAL,DEV,null);return d&&typeof d.code==='string'&&d.code.length===6?d:null;};
+function setGrpFromJoin(r,code){
+  const kids=(r.children||[]).map(c=>({id:c.id,nickname:c.nickname,avatar:c.avatar}));
+  S.grp={token:r.token,exp:Date.now()+(r.expires_in||14400)*1000,code,name:r.group&&r.group.name||'',type:r.group&&r.group.type||'group',children:kids,classAuls:r.class_auls||[]};
+  saveGroup();armGroupTimer();
+  LOCAL.set(DEV,JSON.stringify({code,name:S.grp.name,type:S.grp.type,kids,auls:S.grp.classAuls}));
+  if(app.setClassAuls)app.setClassAuls(S.grp.classAuls);
+}
+let rejoinP=null;
+function rejoin(){ /* → 'ok' | 'bad' (код больше не существует) | 'net' */
+  const d=devInfo();if(!d)return Promise.resolve('bad');
+  if(rejoinP)return rejoinP;
+  rejoinP=(async()=>{
+    try{const r=await api('POST','/api/group/join',{code:d.code});setGrpFromJoin(r,d.code);return 'ok';}
+    catch(e){if(e.code==='GROUP_CODE_INVALID'){forgetDevice();return 'bad';}return 'net';}
+    finally{rejoinP=null;}
+  })();
+  return rejoinP;
+}
+function forgetDevice(){
+  if(S.child&&S.child.src==='group')deactivate();
+  S.grp=null;SESS.del('tb-grp');SESS.del('tb-gactive');LOCAL.del(DEV);clearTimeout(S.grpT);
+  if(app.setClassAuls)app.setClassAuls([]);
+}
+function offerTransferKid(child,n){
+  const T=sp();
+  const o=openOv(`<h2>${esc(T.xferT(child.nickname))}</h2><p class="note">${esc(T.xferNote)}</p><p class="ax-err" id="axTrErr" role="alert" hidden></p>
+    <div class="row ax-dlgb"><button type="button" class="btn btn-red ax-big" id="axTrYes">${esc(T.xferYes)}</button><button type="button" class="btn ax-big" id="axTrNo">${esc(T.xferNo)}</button></div>`);
+  o.dataset.lock='1';
+  $('#axTrNo',o).onclick=closeOv;
+  $('#axTrYes',o).onclick=async ev=>{
+    ev.target.disabled=true;
+    try{
+      if(!(S.grp&&S.grp.token))await rejoin();
+      const recs=app.guestRecords();
+      for(let i=0;i<recs.length;i+=500)await api('PUT','/api/group/progress',{child_id:child.id,items:recs.slice(i,i+500)},{token:S.grp&&S.grp.token});
+      if(S.ctx&&S.ctx.child.id===child.id)refreshFromServer(S.ctx,S.seq);
+      closeOv();app.toast(T.xferOk);
+    }catch(e){ev.target.disabled=false;const p=$('#axTrErr',o);p.textContent=spErr(e);p.hidden=false;}
+  };
+}
+function afterPick(k){
+  if(S.grp&&S.grp.token)api('POST','/api/group/seen',{child_id:k.id},{token:S.grp.token}).catch(()=>{});
+  /* гостевой прогресс переносим только по согласию и предлагаем один раз на устройстве */
+  if(LOCAL.get('tb-xfer')!=='1'){
+    const n=app.guestRecords().length;
+    if(n>0){LOCAL.set('tb-xfer','1');offerTransferKid(k,n);}
+  }
+}
+
 /* ================= публичный интерфейс ================= */
 function init(bridge){
-  if(ON_PROD)return;
   app=bridge;
   rootEl=document.getElementById('app');
   rootEl.addEventListener('click',onClick);
   rootEl.addEventListener('input',onInput);
   rootEl.addEventListener('submit',onSubmit);
+  rootEl.addEventListener('change',e=>{if(e.target.id==='spSaved'){const b=$('#spNext');if(b)b.disabled=!e.target.checked;const n=$('#spSavedNeed');if(n)n.hidden=e.target.checked;}});
   rootEl.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.kid){if(d.open)S.openKids.add(d.dataset.kid);else S.openKids.delete(d.dataset.kid);}},true);
   const ab=$('#adultBtn'),wc=$('#whoChip');
   if(ab)ab.onclick=openAdult;
   if(wc)wc.onclick=openWho;
-  /* продолжаем с того места, где остановились: сеанс группы в этой вкладке или выбранный ребёнок родителя */
+  /* устройство ребёнка: код запомнен до «Выйти». Каждый новый заход начинается с «Кім ойнайды?»; запросы к /api только с кодом или ключом */
   if(loadGroup()){
     armGroupTimer();
+    if(app.setClassAuls)app.setClassAuls(S.grp.classAuls||[]);
     const a=jget(SESS,'tb-gactive',null);
     const k=a&&S.grp.children.find(c=>c.id===a.id);
     if(k)activate(k,'group');
-  }else{
+    else setTimeout(()=>{if(S.grp&&['intro','map','home','path','amap'].includes(app.view())){S.screen='gpick';app.go('group');}},0);
+    rejoin().then(r=>{if(r==='ok'&&app.view()==='group')app.render();else if(r==='ok')app.softRender();if(r==='bad')app.render();});
+    window.addEventListener('online',()=>{if(S.grp&&!S.grp.token)rejoin();});
+  }else if(REGISTRATION_ENABLED){
     const a=jget(LOCAL,'tb-active',null);
     if(a&&a.id&&typeof a.nickname==='string')activate(a,'parent');
   }
-  if(LOCAL.get('tb-acct')==='1'||S.child)loadUser(); /* гость не дёргает /api при загрузке страницы */
+  if(REGISTRATION_ENABLED&&(LOCAL.get('tb-acct')==='1'||S.child))loadUser(); /* гость не дёргает /api при загрузке страницы */
 }
-window.TBAuth={init,render,chrome,mountHome,entryVisible,onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
+window.TBAuth={init,render,chrome,mountHome,footHTML,openSpace,spacesOn:()=>true,sp:()=>sp(),entryVisible,onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
 })();
