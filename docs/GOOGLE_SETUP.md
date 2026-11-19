@@ -72,8 +72,7 @@
 |---|---|---|---|
 | `GOOGLE_CLIENT_ID` | Text | Client ID из Google | вход через Google (без него кнопки нет) |
 | `GOOGLE_CLIENT_SECRET` | **Secret** | Client secret из Google | вход через Google |
-| `ADMIN_EMAILS` | **Secret** | email администраторов через запятую, например `you@example.com` | доступ к `/admin`, `/admin/stats`, `/api/admin/*`; остальным эти адреса отвечают 404 |
-| `KASPI_PHONE` | Text | номер для перевода, например `+7 7XX XXX XX XX` | показывается на `/pricing` в инструкции оплаты |
+| `ADMIN_USER_IDS` | **Secret** | id аккаунтов администраторов через запятую (как узнать — ниже) | доступ к `/admin`, `/admin/stats`, `/api/admin/*`; остальным эти адреса отвечают 404 |
 | `PAYWALL_ENABLED` | Text | не задавать (или `false`) | пока не `true`, все функции открыты всем — пилоты школ не ломаются |
 
-Чтобы зайти в админку: зарегистрируйтесь на сайте с email из `ADMIN_EMAILS` (любой тип аккаунта), войдите и откройте `/admin`.
+Чтобы зайти в админку: зарегистрируйтесь на сайте (любой тип аккаунта), узнайте id аккаунта в D1 Console запросом `SELECT id, email, created_at FROM users WHERE email = 'ваш@email';`, впишите id в `ADMIN_USER_IDS`, войдите и откройте `/admin`. `ADMIN_EMAILS` и `KASPI_PHONE` больше не используются — удалите их.

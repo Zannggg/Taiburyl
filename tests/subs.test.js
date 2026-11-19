@@ -1,10 +1,10 @@
-// v2: подписки (activateSubscription через админку), доступ к админке по ADMIN_EMAILS, статистика, ники из списка,
+// v2: подписки (activateSubscription через админку), доступ к админке по ADMIN_USER_IDS (не по email), статистика, ники из списка,
 // идемпотентное добавление детей (быстрые нажатия подряд не теряют и не дублируют детей).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startServer, stopServer, client, register, uniqueEmail, ADMIN_EMAIL, ROOT } from './helpers.js';
+import { startServer, stopServer, client, register, uniqueEmail, makeAdmin, PASSWORD, ADMIN_EMAIL, ADMIN_ID, OLD_ADMIN_EMAIL, ROOT } from './helpers.js';
 import { NICKS } from '../functions/_lib/validate.js';
 
 before(startServer);
@@ -39,7 +39,7 @@ test('ребёнок: ник только из списка (с номером 2
   assert.equal((await p.put(`/api/children/${id}`, { nickname: 'Барыс', avatar: 'tura' })).data.child.avatar, 'tura');
 });
 
-test('админка: без входа и не из ADMIN_EMAILS — 404', async () => {
+test('админка: без входа и не из ADMIN_USER_IDS — 404', async () => {
   const anon = client();
   for (const u of ['/api/admin/me', '/api/admin/stats', '/api/admin/subscriptions', '/api/admin/accounts?email=adm']) assert.equal((await anon.get(u)).status, 404);
   const p = client();
@@ -48,9 +48,21 @@ test('админка: без входа и не из ADMIN_EMAILS — 404', asyn
   assert.equal((await p.post('/api/admin/subscriptions', { account_id: 'x', plan: 'personal', ends_at: day(30), amount_kzt: 1490 })).status, 404);
 });
 
+test('админка: email из старого ADMIN_EMAILS без id в ADMIN_USER_IDS — 404 на всех /api/admin/*', async () => {
+  const c = client();
+  const { user } = await register(c, 'teacher', OLD_ADMIN_EMAIL);
+  assert.notEqual(user.id, ADMIN_ID);
+  for (const u of ['/api/admin/me', '/api/admin/stats', '/api/admin/subscriptions', '/api/admin/accounts?email=old']) assert.equal((await c.get(u)).status, 404, u);
+  assert.equal((await c.post('/api/admin/subscriptions', { account_id: user.id, plan: 'personal', ends_at: day(30), amount_kzt: 1490 })).status, 404);
+  assert.equal((await c.del('/api/admin/subscriptions/x')).status, 404);
+});
+
 test('подписка: поиск по email, «Тарифті қосу», плашка за 3 дня, проверки полей, отмена, удаление аккаунта', async () => {
   const admin = client();
   await register(admin, 'teacher', ADMIN_EMAIL);
+  assert.equal((await admin.get('/api/admin/me')).status, 404);   // email из ADMIN_EMAILS сам по себе прав не даёт
+  makeAdmin(ADMIN_EMAIL);                                          // id аккаунта теперь в ADMIN_USER_IDS
+  assert.equal((await admin.post('/api/auth/login', { email: ADMIN_EMAIL, password: PASSWORD })).status, 200);
   assert.equal((await admin.get('/api/admin/me')).data.admin.email, ADMIN_EMAIL);
   const u = client();
   const email = uniqueEmail('payer');
@@ -117,4 +129,14 @@ test('статистика: регистрации по типам и дням (
   assert.equal(s.registrations.by_day.at(-1).total, s.registrations.today.total);
   for (const k of ['active_users', 'puzzles_solved', 'tests_taken', 'teacher_groups', 'homework', 'subscriptions']) assert.ok(s[k], k);
   assert.equal(typeof s.subscriptions.month_kzt, 'number');
+});
+
+test('/api/pay-info: онлайн-оплаты нет, номер не отдаётся; на /pricing нет инструкции перевода', async () => {
+  const r = await client().get('/api/pay-info');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data, { enabled: false });
+  const src = readFileSync(join(ROOT, 'pages.js'), 'utf8') + readFileSync(join(ROOT, 'pricing.html'), 'utf8') + readFileSync(join(ROOT, 'landing.js'), 'utf8');
+  assert.ok(!/kaspi/i.test(src));
+  assert.ok(!src.includes('/api/pay-info'));
+  assert.ok(src.includes('Сәлеметсіз бе, Тайбурыл тарифі қызықтырады'));
 });

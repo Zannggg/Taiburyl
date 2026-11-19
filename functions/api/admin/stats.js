@@ -1,4 +1,4 @@
-// GET /api/admin/stats — цифры для /admin/stats (только ADMIN_EMAILS). Время — Алматы (UTC+5).
+// GET /api/admin/stats — цифры для /admin/stats (только ADMIN_USER_IDS). Время — Алматы (UTC+5).
 // Регистрации: сегодня / 7 / 30 дней по типам (self, parent, teacher) и по дням за 30 дней.
 // Активные (решили ≥1 задачу): дети групп и аккаунты с «своим профилем»; гости сайта считаются только в Cloudflare Web Analytics.
 import { json, route } from '../../_lib/http.js';

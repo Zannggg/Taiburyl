@@ -73,7 +73,7 @@ const mock = http.createServer((req, res) => {
   const roles = await a.$$eval('[data-act=regRole] b', (b) => b.map((x) => x.textContent.trim()));
   assert.deepEqual(roles, ['Өзім үшін', 'Балам үшін', 'Мен мұғаліммін']);   /* v2: шаг 1 «Кім үшін?» — три карточки */
   await a.click('[data-act=regRole][data-v=self]'); await a.waitForSelector('[data-form=register]');
-  assert.match(await a.textContent('[data-form=register]'), /Маған 16 жас толды/);
+  assert.match(await a.textContent('[data-form=register]'), /Мен 18 жаста немесе одан үлкенмін/);
   const email = `s${Date.now()}@example.com`;
   await a.fill('[name=email]', email); await a.fill('[name=password]', PASS);
   await a.check('[name=adult]'); await a.check('[name=consent]');
