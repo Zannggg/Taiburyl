@@ -19,7 +19,7 @@ const cleanup = [];   /* { ctx, page } — аккаунты, созданные 
   const errors = [];
   const mk = async (w, h, lang) => {
     const phone = w < 760;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, extraHTTPHeaders: { 'cf-connecting-ip': rnd() } });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, ...(/^http:\/\/127\./.test(BASE) ? { extraHTTPHeaders: { 'cf-connecting-ip': rnd() } } : {}) });
     await ctx.addInitScript((lg) => { if (!sessionStorage.getItem('s0')) { sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-lang', lg); } }, lang || 'kz');
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
