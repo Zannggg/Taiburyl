@@ -9,7 +9,7 @@
    Кабинеты по ключу (space.js) работают как раньше; группу по ключу можно привязать к аккаунту учителя. Выключить: REGISTRATION_OVERRIDE=false. */
 const REGISTRATION_OVERRIDE=true;
 const PROD_HOSTS=['taiburyl.com','www.taiburyl.com','taiburyl-app.pages.dev'];
-const CONSENT_VERSION='2026-11-v5';   /* = версия privacy.html (v5, 15.11.2026) */
+const CONSENT_VERSION='2026-11-v6';   /* = версия privacy.html (v6). У кого в аккаунте другая версия — экран повторного согласия (renderConsent) */
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha']; /* как AVATARS в functions/_lib/validate.js */
 const MAX_CHILDREN=10, MAX_GROUPS=30, MIN_PASS=8;
 
@@ -22,10 +22,10 @@ const AT={
 ru:{
   /* v2: регистрация в 3 шага, онбординг, профиль, ник из списка */
   regWho:'Для кого аккаунт?',regWhoLead:'Выберите тип аккаунта. Его можно сменить позже в профиле.',
-  whoSelf:'Для себя',whoSelfD:'С 16 лет. Задачи, дебюты, тест уровня и личный план.',
+  whoSelf:'Для себя',whoSelfD:'С 18 лет. Задачи, дебюты, тест уровня и личный план.',
   whoParent:'Для ребёнка',whoParentD:'Аккаунт родителя: дети добавляются по нику, у каждого свой прогресс.',
   whoTeacher:'Я учитель',whoTeacherD:'Группы, прогресс учеников, домашние задания и режим класса.',
-  step:n=>`Шаг ${n} из 3`,regMail:'Email и пароль',age16:'Мне есть 16 лет',
+  step:n=>`Шаг ${n} из 3`,regMail:'Email и пароль',
   regDoneT:'Аккаунт создан',regDoneD:'Ещё пара вопросов — и начнём.',regDoneDOther:'Можно начинать.',regDoneGo:'Продолжить',
   goalT:'Какая у вас цель?',goalLead:'План составим под неё.',
   goalZero:'Учиться с нуля',goalZeroD:'Начнём с того, как ходят фигуры.',
@@ -34,12 +34,15 @@ ru:{
   testT:'Тест уровня, 10 минут',testD:'12 задач. Тест определит уровень и слабые темы и соберёт план.',testGo:'Начать тест',later:'Позже',
   basicsT:'Курс «Основы»',basicsSoon:'Курс скоро откроется. А пока начните с задач для начинающих.',basicsGo:'Начать задачи',soonTag:'Скоро',
   nickPick:'Выберите ник из списка. Настоящее имя не сохраняется.',nickTaken:'Этот ник уже есть, добавим номер.',
-  planN:{personal:'Личный',family:'Семья',coach:'Группа'},subRemind:(p,d)=>`Тариф «${p}» заканчивается ${d}. Чтобы продлить, оплатите по инструкции и отправьте чек в WhatsApp.`,
+  planN:{personal:'Личный',family:'Семья',coach:'Группа'},subRemind:(p,d)=>`Тариф «${p}» заканчивается ${d}. Чтобы продлить, напишите нам в WhatsApp.`,
   subExpired:(p,d)=>`Тариф «${p}» закончился ${d}. Аккаунт перешёл на бесплатный уровень, все данные сохранены.`,subPrices:'Цены',subRenew:'Продлить',
   profT:'Профиль',stLevel:'Уровень',stSolved:'Решено',stAcc:'Точность',stStreak:'Подряд',stDays:n=>`${n} дн.`,
   themesT:'Прогресс по темам',settingsT:'Настройки',uiLang:'Язык интерфейса',uiTheme:'Тема',thLight:'Светлая',thDark:'Тёмная',
   accEntry:'Войти с аккаунтом',accGoogle:'Войти через Google',accOr:'или',accGoogleNote:'От Google получаем только email и имя',
-  accGoogleFail:'Не удалось войти через Google. Попробуйте ещё раз',accMyGroups:'Мои группы',accLink:'Привязать группу по ключу',accMyFamily:'Моя семья',
+  accGoogleFail:'Не удалось войти через Google. Попробуйте ещё раз',accGoogleExists:'Этот email уже зарегистрирован. Войдите с паролем, затем привяжите Google в профиле',
+  accGoogleLink:'Привязать Google',accGoogleOn:'Google привязан к аккаунту',accGoogleLinked:'Google привязан. Теперь можно входить и через Google',
+  accGoogleLinkTaken:'Этот Google-аккаунт уже привязан к другому аккаунту Taiburyl',accGoogleLinkFail:'Не удалось привязать Google. Войдите и попробуйте ещё раз',
+accMyGroups:'Мои группы',accLink:'Привязать группу по ключу',accMyFamily:'Моя семья',
   accLinkLead:'Введите ключ группы. Группа появится в аккаунте, ключ продолжит работать',accLinkGo:'Привязать',
   accLinkDone:'Привязано к аккаунту',accLinkTaken:'Эта группа уже привязана к другому аккаунту',keyLabel:'Ключ',
 
@@ -56,7 +59,10 @@ ru:{
   guestNote:'Бесплатная часть сайта работает без регистрации. Прогресс гостя хранится на этом устройстве.',
   regT:'Регистрация',regLead:'Регистрация только для взрослых. О детях мы храним лишь ник, картинку и прогресс.',
   role:'Кто вы',roleParent:'Родитель',roleTeacher:'Учитель',roleSelf:'Для себя',roleSelfD:'Учусь играть в шахматы: задачи, дебюты, тест.',meProg:'Мой прогресс',lang:'Язык',langKz:'Қазақша',langRu:'Русский',
-  adultChk:'Мне есть 18 лет',privChk:'Согласен(на) с',privLink:'политикой конфиденциальности',regGo:'Зарегистрироваться',
+  adultChk:'Мне есть 18 лет',privChk:'Согласен(на) с',privLink:'политикой конфиденциальности',privX:', в том числе на трансграничную передачу данных (они хранятся на серверах Cloudflare за пределами Казахстана)',
+  consT:'Политика конфиденциальности обновлена',consLead:'Чтобы продолжить пользоваться аккаунтом, подтвердите согласие с новой версией политики (2026-11-v6).',
+  consWhat:'Что изменилось: все аккаунты — только с 18 лет; онлайн-оплаты на сайте нет; отдельно описаны трансграничная передача данных, сроки хранения и ваши права.',
+  consGo:'Принять и продолжить',consNo:'Если не согласны, можно выйти или удалить аккаунт.',regGo:'Зарегистрироваться',
   chkNeed:'Отметьте обе галочки, чтобы продолжить.',
   /* кабинет */
   cabParT:'Кабинет родителя',cabTeaT:'Кабинет учителя',signedAs:'Вы вошли как',guestKept:'Прогресс гостя на этом устройстве не меняется.',
@@ -78,7 +84,7 @@ ru:{
   delAccWarnS:'Аккаунт и весь ваш прогресс (задачи, дебюты, тесты) будут удалены навсегда.',
   trSelfT:'Перенести прогресс в аккаунт?',trSelfD:n=>`На этом устройстве есть прогресс до регистрации (выполнено: ${n}). Перенести его в аккаунт?`,trSelfYes:'Да, перенести',trSelfNo:'Нет',trSelfOk:'Прогресс перенесён в аккаунт',trBtn:n=>`Перенести прогресс гостя (${n})`,
   /* код доступа */
-  accT:'Код доступа',accLead:'Если у вас есть код (например, после оплаты через Kaspi), введите его здесь.',accCode:'Код (12 символов)',
+  accT:'Код доступа',accLead:'Если у вас есть код доступа, введите его здесь.',accCode:'Код (12 символов)',
   accGo:'Активировать',accOk:'Код принят.',accNone:'Активных планов пока нет.',accActive:'Активные планы',
   plans:{family_month:'Семья, 1 месяц',family_lifetime:'Семья, бессрочно',center_month:'Центр, 1 месяц'},
   until:d=>`до ${d}`,forever:'бессрочно',
@@ -131,10 +137,10 @@ ru:{
 kz:{
   /* v2: тіркелу 3 қадамда, онбординг, профиль, тізімнен лақап ат */
   regWho:'Аккаунт кім үшін?',regWhoLead:'Аккаунт түрін таңдаңыз. Кейін профильде өзгертуге болады.',
-  whoSelf:'Өзім үшін',whoSelfD:'16 жастан бастап. Есептер, дебюттер, деңгей тесті және жеке жоспар.',
+  whoSelf:'Өзім үшін',whoSelfD:'18 жастан бастап. Есептер, дебюттер, деңгей тесті және жеке жоспар.',
   whoParent:'Балам үшін',whoParentD:'Ата-ана аккаунты: балалар лақап атпен қосылады, әрқайсысының прогресі бөлек.',
   whoTeacher:'Мен мұғаліммін',whoTeacherD:'Топтар, оқушылардың прогресі, үй тапсырмасы және сынып режимі.',
-  step:n=>`${n}-қадам, барлығы 3`,regMail:'Email және құпия сөз',age16:'Маған 16 жас толды',
+  step:n=>`${n}-қадам, барлығы 3`,regMail:'Email және құпия сөз',
   regDoneT:'Аккаунт ашылды',regDoneD:'Тағы екі сұрақ — сосын бастаймыз.',regDoneDOther:'Бастауға болады.',regDoneGo:'Жалғастыру',
   goalT:'Мақсатыңыз қандай?',goalLead:'Жоспарды соған қарай құрамыз.',
   goalZero:'Нөлден үйрену',goalZeroD:'Фигуралардың қалай жүретінінен бастаймыз.',
@@ -143,12 +149,15 @@ kz:{
   testT:'Деңгей тесті, 10 минут',testD:'12 есеп. Тест деңгейіңізді, әлсіз тақырыптарыңызды анықтап, жоспар құрады.',testGo:'Тестті бастау',later:'Кейін',
   basicsT:'«Негіздер» курсы',basicsSoon:'Курс жақында ашылады. Әзірге бастаушыларға арналған есептерден бастаңыз.',basicsGo:'Есептерді бастау',soonTag:'Жақында',
   nickPick:'Тізімнен лақап ат таңдаңыз. Баланың нақты аты сақталмайды.',nickTaken:'Бұл лақап ат бар, соңына нөмір қосамыз.',
-  planN:{personal:'Жеке',family:'Отбасы',coach:'Топ'},subRemind:(p,d)=>`«${p}» тарифі ${d} аяқталады. Ұзарту үшін нұсқаулық бойынша төлеп, чекті WhatsApp-қа жіберіңіз.`,
+  planN:{personal:'Жеке',family:'Отбасы',coach:'Топ'},subRemind:(p,d)=>`«${p}» тарифі ${d} аяқталады. Ұзарту үшін бізге WhatsApp-қа жазыңыз.`,
   subExpired:(p,d)=>`«${p}» тарифі ${d} аяқталды. Аккаунт тегін деңгейге ауысты, барлық деректер сақталды.`,subPrices:'Бағасы',subRenew:'Ұзарту',
   profT:'Профиль',stLevel:'Деңгей',stSolved:'Шешілді',stAcc:'Дәлдік',stStreak:'Қатарынан',stDays:n=>`${n} күн`,
   themesT:'Тақырыптар бойынша прогресс',settingsT:'Баптаулар',uiLang:'Интерфейс тілі',uiTheme:'Безендіру',thLight:'Ашық',thDark:'Қараңғы',
   accEntry:'Аккаунтпен кіру',accGoogle:'Google арқылы кіру',accOr:'немесе',accGoogleNote:'Google-ден тек email мен атыңызды аламыз',
-  accGoogleFail:'Google арқылы кіру сәтсіз аяқталды. Қайталап көріңіз',accMyGroups:'Менің топтарым',accLink:'Топты кілтпен аккаунтқа байланыстыру',accMyFamily:'Менің отбасым',
+  accGoogleFail:'Google арқылы кіру сәтсіз аяқталды. Қайталап көріңіз',accGoogleExists:'Бұл email тіркелген. Құпиясөзбен кіріңіз, содан кейін профильде Google-ды байланыстырыңыз',
+  accGoogleLink:'Google-ды байланыстыру',accGoogleOn:'Google аккаунтқа байланыстырылған',accGoogleLinked:'Google байланыстырылды. Енді Google арқылы да кіруге болады',
+  accGoogleLinkTaken:'Бұл Google аккаунты Taiburyl-дің басқа аккаунтына байланыстырылған',accGoogleLinkFail:'Google-ды байланыстыру сәтсіз аяқталды. Кіріп, қайталап көріңіз',
+accMyGroups:'Менің топтарым',accLink:'Топты кілтпен аккаунтқа байланыстыру',accMyFamily:'Менің отбасым',
   accLinkLead:'Топ кілтін енгізіңіз. Топ аккаунтыңызда пайда болады, кілт бұрынғыдай жұмыс істей береді',accLinkGo:'Байланыстыру',
   accLinkDone:'Аккаунтқа байланыстырылды',accLinkTaken:'Бұл топ басқа аккаунтқа байланыстырылған',keyLabel:'Кілт',
 
@@ -163,7 +172,10 @@ kz:{
   guestNote:'Сайттың тегін бөлімі тіркелусіз жұмыс істейді. Қонақтың прогресі осы құрылғыда сақталады.',
   regT:'Тіркелу',regLead:'Тіркелу тек ересектерге арналған. Балалар туралы тек лақап ат, сурет және прогресс сақталады.',
   role:'Сіз кімсіз',roleParent:'Ата-ана',roleTeacher:'Мұғалім',roleSelf:'Өзім үшін',roleSelfD:'Шахматты өзім үйренемін: есептер, дебюттер, тест.',meProg:'Менің прогресім',lang:'Тіл',langKz:'Қазақша',langRu:'Русский',
-  adultChk:'Мен 18 жаста немесе одан үлкенмін',privChk:'Келісемін:',privLink:'құпиялылық саясаты',regGo:'Тіркелу',
+  adultChk:'Мен 18 жаста немесе одан үлкенмін',privChk:'',privLink:'Құпиялылық саясатымен',privX:' келісемін, соның ішінде деректердің трансшекаралық берілуіне де (олар Қазақстаннан тыс Cloudflare серверлерінде сақталады)',
+  consT:'Құпиялылық саясаты жаңартылды',consLead:'Аккаунтты пайдалана беру үшін саясаттың жаңа нұсқасымен (2026-11-v6) келісіміңізді растаңыз.',
+  consWhat:'Не өзгерді: барлық аккаунт тек 18 жастан; сайтта онлайн төлем жоқ; деректердің трансшекаралық берілуі, сақтау мерзімдері және сіздің құқықтарыңыз бөлек сипатталды.',
+  consGo:'Қабылдап, жалғастыру',consNo:'Келіспесеңіз, шығуға немесе аккаунтты жоюға болады.',regGo:'Тіркелу',
   chkNeed:'Жалғастыру үшін екі белгіні де қойыңыз.',
   cabParT:'Ата-ана кабинеті',cabTeaT:'Мұғалім кабинеті',signedAs:'Сіз мына поштамен кірдіңіз',guestKept:'Осы құрылғыдағы қонақ прогресі өзгермейді.',
   kids:'Балалар',kidsLead:`Кім ойнайтынын таңдаңыз: прогресс сол баланың атында сақталады. ${MAX_CHILDREN} балаға дейін қосуға болады.`,
@@ -183,7 +195,7 @@ kz:{
   delAccWarnS:'Аккаунт және сіздің бүкіл прогресіңіз (есептер, дебюттер, тесттер) біржола өшіріледі.',
   trSelfT:'Прогресті аккаунтқа көшіру керек пе?',trSelfD:n=>`Бұл құрылғыда тіркелуге дейінгі прогресс бар (орындалғаны: ${n}). Соны аккаунтыңызға көшірейік пе?`,trSelfYes:'Иә, көшіру',trSelfNo:'Жоқ',trSelfOk:'Прогресс аккаунтқа көшірілді',
   trYes:'Көшіру',trNo:'Қазір емес',trOk:'Прогресс көшірілді.',trBtn:n=>`Қонақтың прогресін көшіру (${n})`,
-  accT:'Қолжетімділік коды',accLead:'Кодыңыз болса (мысалы, Kaspi арқылы төлегеннен кейін), оны осында енгізіңіз.',accCode:'Код (12 таңба)',
+  accT:'Қолжетімділік коды',accLead:'Қолжетімділік кодыңыз болса, оны осында енгізіңіз.',accCode:'Код (12 таңба)',
   accGo:'Іске қосу',accOk:'Код қабылданды.',accNone:'Белсенді жоспар әзірге жоқ.',accActive:'Белсенді жоспарлар',
   plans:{family_month:'Отбасы, 1 ай',family_lifetime:'Отбасы, мерзімсіз',center_month:'Орталық, 1 ай'},
   until:d=>`${d} дейін`,forever:'мерзімсіз',
@@ -650,6 +662,7 @@ function render(root){
   if(S.user&&!S.cabReady){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;return;}
   if(!S.user&&!['login','register'].includes(sc))S.screen='login';
   if(S.user&&['login','register'].includes(S.screen))S.screen=S.regJust?'regdone':'cab';
+  if(needConsent()&&S.screen!=='delete'){if(S.screen!=='consent'){S.screen='consent';S.form={};}return renderConsent(root);}
   if(S.user&&S.screen==='cab'&&S.regJust&&isNewAccount(S.user)){S.screen='regdone';}   /* только что зарегистрировались на этом устройстве (в т. ч. через Google) — шаг 3 и онбординг */
   switch(S.screen){
     case 'regdone':return renderRegDone(root);
@@ -701,7 +714,7 @@ function renderLogin(root){
     <div class="row"><span class="note">${esc(T.noAcc)}</span><button type="button" class="btn" data-act="toReg">${esc(T.toReg)}</button></div></div>`;
 }
 /* v2: регистрация в 3 шага. 1 — «Кім үшін?» (три карточки), 2 — email и пароль или Google, 3 — «Дайын» → онбординг.
-   Язык аккаунта берётся из языка сайта (меняется в профиле). Личный аккаунт — с 16 лет, родитель и мұғалім — с 18. */
+   Язык аккаунта берётся из языка сайта (меняется в профиле). Все аккаунты (личный, родитель, учитель) — только с 18 лет. */
 function stepBar(n){const T=tx();return `<p class="v-eyebrow ax-step">${esc(T.step(n))}</p><div class="v-segs ax-steps" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;}
 function renderRegister(root){
   const T=tx(),f=S.form;
@@ -721,12 +734,30 @@ function renderRegister(root){
     <form class="box ax-form" data-form="register" novalidate>${msgHTML('form')}
       <label class="ax-f"><span>${esc(T.email)}</span><input type="email" name="email" id="axEmail" autocomplete="email" inputmode="email" autocapitalize="off" value="${val('email')}"></label>
       ${passField('password',T.password,'axPass')}<p class="note" style="margin-top:-6px">${esc(T.passMin(MIN_PASS))}</p>
-      <label class="ax-chk"><input type="checkbox" name="adult" ${f.adult?'checked':''}><span>${esc(f.role==='self'?T.age16:T.adultChk)}</span></label>
-      <label class="ax-chk"><input type="checkbox" name="consent" ${f.consent?'checked':''}><span>${esc(T.privChk)} <a href="privacy.html#${lk}" target="_blank" rel="noopener">${esc(T.privLink)}</a></span></label>
+      <label class="ax-chk"><input type="checkbox" name="adult" ${f.adult?'checked':''}><span>${esc(T.adultChk)}</span></label>
+      ${consentChk(f,lk)}
       <button type="submit" class="btn btn-red ax-big">${esc(T.regGo)}</button>
       ${googleBox(true)}
     </form>
     <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn btn-sm" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
+}
+/* галочка согласия: политика + трансграничная передача (одна и та же — при регистрации и на экране повторного согласия) */
+function consentChk(f,lk){
+  const T=tx();
+  return `<label class="ax-chk"><input type="checkbox" name="consent" ${f.consent?'checked':''}><span>${T.privChk?esc(T.privChk)+' ':''}<a href="privacy.html#${lk}" target="_blank" rel="noopener">${esc(T.privLink)}</a>${esc(T.privX)}</span></label>`;
+}
+/* повторное согласие: взрослый вошёл, а версия политики в аккаунте старая. Дети по коду сюда не попадают (view 'group'). */
+const needConsent=()=>!!(S.user&&S.user.consent_version!==CONSENT_VERSION);
+function renderConsent(root){
+  const T=tx(),f=S.form,lk=app.lang()==='ru'?'ru':'kk';
+  root.innerHTML=`<div class="sheet ax ax-v2 ax-consent">${topBar()}<h1>${esc(T.consT)}</h1><p class="lead">${esc(T.consLead)}</p><p class="note">${esc(T.consWhat)}</p>
+    <form class="box ax-form" data-form="consent" novalidate>${msgHTML('form')}
+      <label class="ax-chk"><input type="checkbox" name="adult" ${f.adult?'checked':''}><span>${esc(T.adultChk)}</span></label>
+      ${consentChk(f,lk)}
+      <button type="submit" class="btn btn-red ax-big">${esc(T.consGo)}</button>
+    </form>
+    <p class="note">${esc(T.consNo)}</p>
+    <div class="row"><button type="button" class="btn" data-act="logout">${esc(T.logout)}</button><button type="button" class="btn btn-sm ax-danger" data-act="toDelete">${esc(T.delAcc)}</button></div></div>`;
 }
 /* шаг 3 и онбординг */
 const isNewAccount=u=>u&&u.created_at&&(Date.now()/1000-u.created_at)<1800;
@@ -820,7 +851,10 @@ function accountBox(){
   const rolePanel=S.roleOpen?`<form class="box ax-form ax-role" data-form="role" novalidate><h3 style="font-size:1.05rem">${esc(T.roleT)}</h3><p class="note">${esc(T.roleD)}</p>${msgHTML('role')}
     <div class="ax-seg" role="radiogroup" aria-label="${esc(T.roleT)}">${roles.map(([v,l])=>`<button type="button" role="radio" aria-checked="${nr===v}" class="ax-segb ${nr===v?'on':''}" data-act="seg" data-name="nrole" data-v="${v}">${esc(l)}</button>`).join('')}</div>
     <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn btn-sm" data-act="roleClose">${esc(T.cancel)}</button></div></form>`:'';
-  return `<div class="box ax-acc"><h2 style="font-size:1.4rem">${esc(T.accountT)}</h2>${cur==='self'?`<p class="note">${esc(T.signedAs)}: ${esc(S.user.email)}</p>`:''}<div class="row">
+  /* привязка Google — только здесь, для вошедшего (при входе через Google с занятым email автопривязки нет) */
+  if(googleOn!==true)loadConfig();
+  const gl=googleOn!==true?'':S.user.google?`<p class="note">${esc(T.accGoogleOn)}</p>`:`<button type="button" class="btn ax-gbtn" data-act="googleLink">${GOOGLE_G}<span>${esc(T.accGoogleLink)}</span></button>`;
+  return `<div class="box ax-acc"><h2 style="font-size:1.4rem">${esc(T.accountT)}</h2>${cur==='self'?`<p class="note">${esc(T.signedAs)}: ${esc(S.user.email)}</p>`:''}${msgHTML('gacc')}${gl}<div class="row">
     ${S.user&&S.user.has_password===false?'':`<button type="button" class="btn" data-act="toPass">${esc(T.chPass)}</button>`}${S.roleOpen?'':`<button type="button" class="btn" data-act="roleOpen">${esc(T.roleT)}</button>`}<button type="button" class="btn" data-act="logout">${esc(T.logout)}</button>
     <button type="button" class="btn btn-sm ax-danger" data-act="toDelete">${esc(T.delAcc)}</button></div>${rolePanel}</div>`;
 }
@@ -1042,6 +1076,12 @@ const FORMS={
     const r=await api('POST','/api/auth/login',{email:String(f.email).trim(),password:String(f.password)});
     await afterLogin(r.user);
   },
+  async consent(){
+    const f=S.form;
+    if(!f.adult||!f.consent){setMsg(tx().chkNeed,true);return;}
+    const r=await api('POST','/api/auth/consent',{consent_version:CONSENT_VERSION,adult_confirmed:true});
+    S.user=r.user;S.form={};S.screen='cab';
+  },
   async register(){
     const f=S.form,T=tx();
     if(!localCheck(f,['email','password'])){setMsg(T.err.LOCAL_CHECK,true);return;}
@@ -1249,6 +1289,7 @@ const ACTS={
     if(reg){try{sessionStorage.setItem('tb-reg-role',f.role||'parent');sessionStorage.setItem('tb-reg-google','1');}catch(e){}}
     location.href='/api/auth/google/start?'+q.toString();
   },
+  googleLink(){location.href='/api/auth/google/start?link=1';},
   async copyCode(btn){const ok=await copyText(btn.dataset.code);if(ok){const o=btn.textContent;btn.textContent=tx().copied;setTimeout(()=>{if(btn.isConnected)btn.textContent=o;},1800);}else{const c=$('.ax-joincode');if(c){const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);}}},
   newCode(){
     const T=tx();
@@ -1312,13 +1353,21 @@ function init(bridge){
     const a=jget(LOCAL,'tb-active',null);
     if(a&&a.id&&typeof a.nickname==='string'){activate(a,'parent');if(a.self)setSelfExtra(true);}
   }
-  /* возврат с Google: #adult (вошли), #google-consent (нужны галочки при регистрации), #google-fail */
+  /* возврат с Google: #adult (вошли), #google-consent (нужны галочки при регистрации), #google-exists (email занят — входите паролем),
+     #google-fail; привязка из профиля: #google-linked, #google-link-taken, #google-link-fail */
   const h=location.hash;
-  if(h==='#adult'||h==='#google-consent'||h==='#google-fail'){
+  const GL={'#google-linked':['accGoogleLinked',false],'#google-link-taken':['accGoogleLinkTaken',true],'#google-link-fail':['accGoogleLinkFail',true]};
+  if(GL[h]){
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+    S.form={};LOCAL.set('tb-acct','1');S.screen='cab';setMsg(tx()[GL[h][0]],GL[h][1],'gacc');
+    setTimeout(()=>app.go('adult'),0);
+  }
+  if(h==='#adult'||h==='#google-consent'||h==='#google-fail'||h==='#google-exists'){
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
     S.form={};
     if(h==='#adult'){LOCAL.set('tb-acct','1');S.screen='cab';try{if(sessionStorage.getItem('tb-reg-google')==='1')S.regJust=true;sessionStorage.removeItem('tb-reg-google');sessionStorage.removeItem('tb-reg-role');}catch(e){}}
     else if(h==='#google-consent'){let r=null;try{r=sessionStorage.getItem('tb-reg-role');sessionStorage.removeItem('tb-reg-role');}catch(e){}S.screen='register';if(r)S.form={role:r,step:2};setMsg(tx().chkNeed,true,'form');}
+    else if(h==='#google-exists'){S.screen='login';setMsg(tx().accGoogleExists,true,'form');}
     else{S.screen='login';setMsg(tx().accGoogleFail,true,'form');}
     setTimeout(()=>app.go('adult'),0);
   }

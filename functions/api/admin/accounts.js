@@ -1,4 +1,4 @@
-// GET /api/admin/accounts?email=<начало email> — поиск аккаунта для «Тарифті қосу». Только ADMIN_EMAILS.
+// GET /api/admin/accounts?email=<начало email> — поиск аккаунта для «Тарифті қосу». Только ADMIN_USER_IDS.
 // Возвращает email, тип аккаунта, дату регистрации и подписки аккаунта.
 import { ApiError, json, route } from '../../_lib/http.js';
 import { requireAdmin } from '../../_lib/subs.js';

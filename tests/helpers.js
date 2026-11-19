@@ -13,7 +13,10 @@ let proc;
 // Вход через Google в тестах: обмен кода идёт в заглушку на GOOGLE_MOCK_PORT (tests/google.test.js)
 export const GOOGLE_MOCK_PORT = 8797;
 export const ADMIN_EMAIL = 'admin@example.com';
-const GOOGLE_BINDINGS = [`ADMIN_EMAILS=${ADMIN_EMAIL}, second-admin@example.com`, 'GOOGLE_CLIENT_ID=test-client', 'GOOGLE_CLIENT_SECRET=test-secret', `GOOGLE_TOKEN_URL=http://127.0.0.1:${GOOGLE_MOCK_PORT}/token`];
+// Права админа — только по id аккаунта (ADMIN_USER_IDS). ADMIN_EMAILS задан намеренно: тесты проверяют, что он прав не даёт.
+export const ADMIN_ID = 'test-admin-id-0001';
+export const OLD_ADMIN_EMAIL = 'old-admin@example.com';
+const GOOGLE_BINDINGS = [`ADMIN_USER_IDS=${ADMIN_ID}, second-admin-id`, `ADMIN_EMAILS=${ADMIN_EMAIL}, ${OLD_ADMIN_EMAIL}`, 'GOOGLE_CLIENT_ID=test-client', 'GOOGLE_CLIENT_SECRET=test-secret', `GOOGLE_TOKEN_URL=http://127.0.0.1:${GOOGLE_MOCK_PORT}/token`];
 
 export async function startServer() {
   rmSync(STATE, { recursive: true, force: true });
@@ -80,4 +83,12 @@ export async function register(c, role = 'parent', email = uniqueEmail(role)) {
   });
   if (r.status !== 201) throw new Error(`register failed: ${r.status} ${JSON.stringify(r.data)}`);
   return { email, user: r.data.user };
+}
+
+// Делает аккаунт с этим email администратором: меняет его id на ADMIN_ID (сессии удаляются — потом нужен новый вход).
+export function makeAdmin(email) {
+  const e = email.replace(/'/g, "''");
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'taiburyl', '--local', '--persist-to', STATE, '--command',
+    `DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = '${e}'); UPDATE users SET id = '${ADMIN_ID}' WHERE email = '${e}';`],
+    { cwd: ROOT, stdio: 'pipe' });
 }

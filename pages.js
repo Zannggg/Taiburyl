@@ -1,5 +1,5 @@
-/* Taiburyl v2: отдельные страницы — /pricing (тарифы и оплата Kaspi), /admin (тарифы вручную), /admin/stats (статистика).
-   Язык — общий с сайтом (localStorage tb-lang: kz | ru). Админка работает только для email из секрета ADMIN_EMAILS:
+/* Taiburyl v2: отдельные страницы — /pricing (тарифы; онлайн-оплаты пока нет — связь через WhatsApp), /admin (тарифы вручную), /admin/stats (статистика).
+   Язык — общий с сайтом (localStorage tb-lang: kz | ru). Админка работает только для id аккаунтов из переменной ADMIN_USER_IDS:
    сервер отвечает 404 всем остальным, страница тогда просит войти на сайте. Никаких внешних библиотек; график — SVG вручную. */
 (function(){
 'use strict';
@@ -17,23 +17,21 @@ kz:{
   back:'Сайтқа',login:'Кіру',
   pr:{title:'Бағасы',lead:'Тегін деңгейден бастаңыз. Жазылымды кез келген уақытта қосуға болады.',perMonth:'₸/ай',perYear:p=>`немесе ${p} ₸/жыл`,free:'Тегін',
     names:{personal:'Жеке',family:'Отбасы',coach:'Топ'},
-    who:{free:'Барлығына',personal:'Ересектерге және 16 жастан асқандарға',family:'Ата-аналарға',coach:'Мұғалімдерге'},
+    who:{free:'Барлығына',personal:'Ересектерге (18 жастан)',family:'Ата-аналарға',coach:'Мұғалімдерге'},
     feats:{free:['Күніне 10 есеп','3 дебют','Айына 1 деңгей тесті','Балаларға ертегілер жолы толық'],
       personal:['Шексіз есептер (2800+)','Барлық дебюттер','Деңгей тесті шектеусіз','Жеке жоспар және прогресс тарихы'],
       family:['Ата-ана аккаунты','3 балаға дейін, әрқайсысының прогресі бөлек','«Жеке» тарифтің барлық мүмкіндігі'],
       coach:['10 балаға дейінгі топ','Үй тапсырмасы және нәтижелері','Сынып режимі','Топтың әлсіз тақырыптары']},
     founder:(p,n)=>`Алғашқы ${n} адамға құрылтайшы бағасы: ${p} ₸/ай`,tbd:'Бағасы нақтыланады',partner:p=>`Серіктес мектептерге бірінші жылы −50%: ${p} ₸/ай`,
-    payT:'Қалай төлеуге болады',
-    pay:ph=>[`Kaspi арқылы ${ph} нөміріне аударым жасаңыз.`,'Аударымның түсініктемесіне аккаунтыңыздың email-ін жазыңыз.',`Чекті WhatsApp-қа жіберіңіз: ${WA_SHOW}.`,'Тариф бір күн ішінде қосылады.'],
-    noPhone:'нөмірді WhatsApp-та нақтылаңыз',
-    payNote:'Карта деректерін сұрамаймыз және сақтамаймыз: тек сома, күн және түсініктеме.',
+    payT:'Төлем жақында қосылады',payD:'Қазір сайтта онлайн төлем қабылданбайды. Тариф туралы сұрағыңыз болса, бізге жазыңыз.',
+    contactB:'Хабарласу',
     schoolT:'Мектептерге',schoolD:'2 апта тегін пилот: топ ашамыз, мұғалімге кабинетті көрсетеміз, балалар бірден бастайды.',schoolB:'WhatsApp-қа жазу',
-    waText:'Сәлеметсіз бе! Taiburyl: мектепке 2 апталық тегін пилот туралы.',waPay:'Сәлеметсіз бе! Taiburyl тарифі үшін төлем чегі.',sendCheck:'Чекті жіберу'},
-  ad:{title:'Әкімші',stats:'Статистика',need:'Бұл бет тек әкімшілерге арналған. Сайтта әкімші email-імен кіріңіз де, бетті жаңартыңыз.',
+    waText:'Сәлеметсіз бе! Taiburyl: мектепке 2 апталық тегін пилот туралы.',waPay:'Сәлеметсіз бе, Тайбурыл тарифі қызықтырады'},
+  ad:{title:'Әкімші',stats:'Статистика',need:'Бұл бет тек әкімшілерге арналған. Сайтта әкімші аккаунтымен кіріңіз де, бетті жаңартыңыз.',
     notReady:'Подписка кестелері әлі жоқ: 0008 миграциясын қолданыңыз.',paywall:on=>on?'Paywall қосулы':'Paywall өшірулі: барлық мүмкіндік бәріне ашық',
     searchT:'Аккаунтты табу',searchL:'Email (басы да жеткілікті)',searchB:'Іздеу',none:'Табылмады.',
     roles:{self:'Өзім үшін',parent:'Ата-ана',teacher:'Мұғалім'},since:d=>`тіркелді ${d}`,
-    addT:'Тарифті қосу',plan:'Тариф',until:'Қай күнге дейін',amount:'Сома, ₸',note:'Түсініктеме',notePh:'Kaspi, чек WhatsApp-та, 12.11',
+    addT:'Тарифті қосу',plan:'Тариф',until:'Қай күнге дейін',amount:'Сома, ₸',note:'Түсініктеме',notePh:'Пилот, 12.11',
     addB:'Тарифті қосу',added:'Тариф қосылды.',subsOf:'Осы аккаунттың жазылымдары',
     activeT:'Белсенді жазылымдар',expT:'7 күнде аяқталатындар',empty:'Жоқ.',founder:(u,l)=>`Құрылтайшы бағасы: ${u} / ${l}`,
     cols:['Email','Тариф','Дейін','Сома','Түсініктеме',''],cancel:'Болдырмау',cancelQ:'Бұл жазылымды болдырмау керек пе?',cancelled:'болдырылмады',
@@ -48,23 +46,21 @@ ru:{
   back:'На сайт',login:'Войти',
   pr:{title:'Цены',lead:'Начните с бесплатного уровня. Подписку можно подключить в любой момент.',perMonth:'₸/мес',perYear:p=>`или ${p} ₸/год`,free:'Бесплатно',
     names:{personal:'Личный',family:'Семья',coach:'Группа'},
-    who:{free:'Для всех',personal:'Для взрослых и подростков с 16 лет',family:'Для родителей',coach:'Для учителей'},
+    who:{free:'Для всех',personal:'Для взрослых (с 18 лет)',family:'Для родителей',coach:'Для учителей'},
     feats:{free:['10 задач в день','3 дебюта','1 тест уровня в месяц','Путь сказок для детей целиком'],
       personal:['Задачи без ограничений (2800+)','Все дебюты','Тест уровня без ограничений','Личный план и история прогресса'],
       family:['Аккаунт родителя','До 3 детей, у каждого свой прогресс','Всё, что есть в «Личном»'],
       coach:['Группа до 10 детей','Домашние задания и их результаты','Режим класса','Слабые темы группы']},
     founder:(p,n)=>`Цена основателя для первых ${n} человек: ${p} ₸/мес`,tbd:'Цена уточняется',partner:p=>`Школам-партнёрам первый год −50%: ${p} ₸/мес`,
-    payT:'Как оплатить',
-    pay:ph=>[`Переведите сумму через Kaspi на номер ${ph}.`,'В комментарии к переводу укажите email вашего аккаунта.',`Отправьте чек в WhatsApp: ${WA_SHOW}.`,'Тариф включится в течение дня.'],
-    noPhone:'номер уточните в WhatsApp',
-    payNote:'Мы не запрашиваем и не храним данные карт: только сумму, дату и комментарий.',
+    payT:'Оплата скоро появится',payD:'Сейчас оплата на сайте не принимается. Если есть вопрос о тарифе — напишите нам.',
+    contactB:'Связаться',
     schoolT:'Школам',schoolD:'2 недели бесплатного пилота: откроем группу, покажем учителю кабинет, дети начнут сразу.',schoolB:'Написать в WhatsApp',
-    waText:'Здравствуйте! Taiburyl: про бесплатный 2-недельный пилот для школы.',waPay:'Здравствуйте! Чек об оплате тарифа Taiburyl.',sendCheck:'Отправить чек'},
-  ad:{title:'Админка',stats:'Статистика',need:'Страница только для администраторов. Войдите на сайте с email администратора и обновите страницу.',
+    waText:'Здравствуйте! Taiburyl: про бесплатный 2-недельный пилот для школы.',waPay:'Сәлеметсіз бе, Тайбурыл тарифі қызықтырады'},
+  ad:{title:'Админка',stats:'Статистика',need:'Страница только для администраторов. Войдите на сайте под аккаунтом администратора и обновите страницу.',
     notReady:'Таблиц подписок ещё нет: примените миграцию 0008.',paywall:on=>on?'Paywall включён':'Paywall выключен: всё открыто всем',
     searchT:'Найти аккаунт',searchL:'Email (можно начало)',searchB:'Найти',none:'Ничего не найдено.',
     roles:{self:'Для себя',parent:'Родитель',teacher:'Учитель'},since:d=>`зарегистрирован ${d}`,
-    addT:'Включить тариф',plan:'Тариф',until:'До какой даты',amount:'Сумма, ₸',note:'Комментарий',notePh:'Kaspi, чек в WhatsApp, 12.11',
+    addT:'Включить тариф',plan:'Тариф',until:'До какой даты',amount:'Сумма, ₸',note:'Комментарий',notePh:'Пилот, 12.11',
     addB:'Включить тариф',added:'Тариф включён.',subsOf:'Подписки этого аккаунта',
     activeT:'Активные подписки',expT:'Истекают в ближайшие 7 дней',empty:'Нет.',founder:(u,l)=>`Цена основателя: ${u} / ${l}`,
     cols:['Email','Тариф','До','Сумма','Комментарий',''],cancel:'Отменить',cancelQ:'Отменить эту подписку?',cancelled:'отменена',
@@ -91,7 +87,7 @@ function header(){
 const footer=()=>`<footer class="lp-foot"><div class="lp-wrap lp-footin">${V.brand('span','')}<div class="lp-flinks"><a href="mailto:hello@taiburyl.com">hello@taiburyl.com</a><a href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp: ${WA_SHOW}</a><a href="/privacy.html">${lang==='ru'?'Политика конфиденциальности':'Құпиялылық саясаты'}</a></div></div></footer>`;
 
 /* ================= /pricing ================= */
-let plans=null,pay=null;
+let plans=null;
 function renderPricing(){
   const t=T().pr,wa=txt=>`https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
   const li=a=>`<ul class="pr-feats">${a.map(x=>`<li>${ic('check','pr-ck')}<span>${esc(x)}</span></li>`).join('')}</ul>`;
@@ -102,12 +98,11 @@ function renderPricing(){
     const extra=p.founder_price_kzt?t.founder(fmt(p.founder_price_kzt),p.founder_limit):p.partner_price_kzt?t.partner(fmt(p.partner_price_kzt)):p.price_year_kzt?t.perYear(fmt(p.price_year_kzt)):'';
     cards+=card(p.id,price,extra,p.id==='personal');
   });
-  const phone=pay&&pay.kaspi_phone?pay.kaspi_phone:t.noPhone;
   root.innerHTML=`${header()}<main class="lp-wrap pg-main">
     <h1 class="pg-h1">${esc(t.title)}</h1><p class="lp-sub">${esc(t.lead)}</p>
     <div class="pr-grid">${cards}</div>
-    <section class="pr-two"><div class="v-card pr-pay"><h2>${esc(t.payT)}</h2><ol>${t.pay(phone).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-      <a class="v-btn v-btn--primary" href="${esc(wa(t.waPay))}" target="_blank" rel="noopener">${esc(t.sendCheck)}</a><p class="v-muted pr-note">${esc(t.payNote)}</p></div>
+    <section class="pr-two"><div class="v-card pr-pay"><h2>${esc(t.payT)}</h2><p>${esc(t.payD)}</p>
+      <a class="v-btn v-btn--primary" href="${esc(wa(t.waPay))}" target="_blank" rel="noopener">${esc(t.contactB)}</a></div>
       <div class="v-card v-card--ink pr-school"><h2>${esc(t.schoolT)}</h2><p>${esc(t.schoolD)}</p><a class="v-btn" href="${esc(wa(t.waText))}" target="_blank" rel="noopener">${esc(t.schoolB)}</a></div></section>
   </main>${footer()}`;
 }
@@ -230,7 +225,6 @@ root.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='adSearch
 render();
 if(page==='pricing'){
   fetch('/plans.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{plans=j;render();}).catch(()=>{});
-  fetch('/api/pay-info',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{pay=j;render();}).catch(()=>{});
 }else if(page==='admin')adminLoad();
 else api('GET','/api/admin/stats').then(j=>{ST=j;render();},()=>{stErr=true;render();});
 })();

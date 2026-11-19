@@ -1,4 +1,4 @@
-// /api/admin/subscriptions — только ADMIN_EMAILS.
+// /api/admin/subscriptions — только ADMIN_USER_IDS.
 // GET  → действующие подписки и истекающие в ближайшие 7 дней, сколько мест «цены основателя» занято.
 // POST { account_id, plan, ends_at: 'YYYY-MM-DD', amount_kzt, note } → activateSubscription() (единая точка включения тарифа).
 import { ApiError, json, readJson, route } from '../../../_lib/http.js';

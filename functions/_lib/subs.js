@@ -50,12 +50,13 @@ export async function activateSubscription(ctx, { accountId, plan, endsAt, start
   return ctx.db.getSubscription(id);
 }
 
-// Доступ к админке: вошедший взрослый, email которого есть в секрете ADMIN_EMAILS (через запятую).
+// Доступ к админке: вошедший взрослый, id аккаунта которого есть в переменной ADMIN_USER_IDS (через запятую).
+// Email прав не даёт (ADMIN_EMAILS больше не читается): email можно занять, id — нет.
 // Остальным — 404: существование админки не раскрываем.
-export const adminEmails = (env) => String((env && env.ADMIN_EMAILS) || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+export const adminIds = (env) => String((env && env.ADMIN_USER_IDS) || '').split(',').map((e) => e.trim()).filter(Boolean);
 export async function requireAdmin(ctx) {
   const user = await requireUser(ctx).catch(() => null);
-  if (!user || !adminEmails(ctx.env).includes(String(user.email).toLowerCase())) throw new ApiError(404, 'NOT_FOUND');
+  if (!user || !user.id || !adminIds(ctx.env).includes(String(user.id))) throw new ApiError(404, 'NOT_FOUND');
   return user;
 }
 

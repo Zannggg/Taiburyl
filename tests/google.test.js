@@ -75,13 +75,51 @@ test('Google: новый пользователь — нужно согласи�
   assert.equal((await fetch(`${BASE}/api/auth/me`, { headers: { cookie: again.session } })).status, 401);
 });
 
-test('Google: тот же email уже зарегистрирован паролем — Google привязывается к этому аккаунту', async () => {
+test('Google: email уже зарегистрирован паролем — не привязываем и не входим (#google-exists), аккаунт не меняется', async () => {
   const c = client();
   const { email, user } = await register(c, 'parent');
-  const r = await google({}, claims({ sub: 'sub-p-' + Date.now(), email: email.toUpperCase(), name: 'Ата' }));
-  assert.equal(r.hash, '#adult');
-  const u = (await me(r.session)).user;
-  assert.equal(u.id, user.id); assert.equal(u.google, true); assert.equal(u.has_password, true);
+  const sub = 'sub-p-' + Date.now();
+  const r = await google({ role: 'parent', consent: '2026-11-v6', adult: '1' }, claims({ sub, email: email.toUpperCase(), name: 'Ата' }));
+  assert.equal(r.hash, '#google-exists');
+  assert.equal(r.session, undefined, 'сессия не выдана');
+  const u = (await c.get('/api/auth/me')).data.user;
+  assert.equal(u.id, user.id); assert.equal(u.google, false); assert.equal(u.has_password, true);
+  // повтор — то же самое: Google так и не привязался
+  assert.equal((await google({}, claims({ sub, email }))).hash, '#google-exists');
+});
+
+test('Google: привязка из профиля — только для вошедшего; затем вход через Google в тот же аккаунт', async () => {
+  // без входа
+  const anon = await fetch(`${BASE}/api/auth/google/start?link=1`, { redirect: 'manual' });
+  assert.equal(new URL(anon.headers.get('location')).hash, '#google-link-fail');
+  const c = client();
+  const { email, user } = await register(c, 'teacher');
+  const sess = `tb_session=${c.jar.tb_session}`;
+  const sub = 'sub-link-' + Date.now();
+  const link = async (cl, cookie = sess) => {
+    const ip = `10.9.1.${ipN++}`;
+    const s = await fetch(`${BASE}/api/auth/google/start?link=1`, { redirect: 'manual', headers: { cookie, 'cf-connecting-ip': ip } });
+    const st = s.headers.get('set-cookie').split(';')[0];
+    const state = new URL(s.headers.get('location')).searchParams.get('state');
+    return { st, state, ip, done: (cookie2 = cookie) => fetch(`${BASE}/api/auth/google/callback?code=${b64u(cl)}&state=${state}`, { redirect: 'manual', headers: { cookie: `${st}; ${cookie2}`, 'cf-connecting-ip': ip } }) };
+  };
+  // state начат одним пользователем, а возврат пришёл без его сессии — отказ
+  const a = await link(claims({ sub, email: 'other-' + email }));
+  assert.equal(new URL((await a.done('x=1')).headers.get('location')).hash, '#google-link-fail');
+  assert.equal((await c.get('/api/auth/me')).data.user.google, false);
+  // нормальная привязка (email в Google может отличаться от email аккаунта)
+  const b = await link(claims({ sub, email: 'other-' + email, name: 'Мұғалім' }));
+  assert.equal(new URL((await b.done()).headers.get('location')).hash, '#google-linked');
+  const u = (await c.get('/api/auth/me')).data.user;
+  assert.equal(u.google, true); assert.equal(u.has_password, true);
+  // вход через этот Google — в тот же аккаунт
+  const g = await google({}, claims({ sub, email: 'other-' + email }));
+  assert.equal(g.hash, '#adult'); assert.equal((await me(g.session)).user.id, user.id);
+  // тот же Google к другому аккаунту — нельзя
+  const c2 = client(); await register(c2, 'parent');
+  const d = await link(claims({ sub, email: 'x@example.com' }), `tb_session=${c2.jar.tb_session}`);
+  assert.equal(new URL((await d.done()).headers.get('location')).hash, '#google-link-taken');
+  assert.equal((await c2.get('/api/auth/me')).data.user.google, false);
 });
 
 test('Google: неверный state, чужой адресат, неподтверждённый email, просроченный токен — #google-fail', async () => {

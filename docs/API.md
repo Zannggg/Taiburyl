@@ -93,13 +93,21 @@
 ## GET /api/auth/config
 Что включено на окружении. Ответ: `{ "google": true|false }` — `true`, если заданы `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`. Без авторизации, `cache-control: no-store`. Сайт спрашивает только на экранах для взрослых; без `google: true` кнопку «Google арқылы кіру» не показывает.
 
+### Повторное согласие
+- `POST /api/auth/consent` `{ consent_version, adult_confirmed: true }` → `{ user }` — обновляет `consent_version` и `consent_at` вошедшего взрослого. 401 без входа, 400 `CONSENT_REQUIRED` / `ADULT_REQUIRED`.
+
+### Вход через Google
+- `GET /api/auth/google/start` (`role`, `lang`, `consent`, `adult=1` — для регистрации) → 302 на Google; возврат `GET /api/auth/google/callback` → 302 на сайт с хешем:
+  `#adult` (вошли), `#google-consent` (нужны галочки), `#google-exists` (email уже занят аккаунтом без этого Google — **автоматически не привязываем**, нужно войти паролем и привязать в профиле), `#google-fail`.
+- `GET /api/auth/google/start?link=1` — привязать Google к аккаунту, в который уже вошли (кнопка в профиле). Возврат: `#google-linked`, `#google-link-taken` (этот Google уже у другого аккаунта), `#google-link-fail` (нет входа или сессия сменилась). Email в Google может отличаться от email аккаунта; дальше вход идёт по постоянному id Google (`sub`).
+
 
 ## v2: тарифы, подписки и админка (миграция 0008)
 Конфиг тарифов, цен, лимитов и фич — `plans.json` (читают сайт и `functions/_lib/subs.js`). Включение тарифа — только через `activateSubscription()` в `functions/_lib/subs.js` (сейчас её вызывает админка, позже — webhook платёжного сервиса). Храним только тариф, даты, сумму, комментарий и кто включил (email админа).
-Переменные окружения: `ADMIN_EMAILS` (секрет, email через запятую), `KASPI_PHONE` (номер для /pricing), `PAYWALL_ENABLED` (`true` — включить ограничения; по умолчанию выключено).
+Переменные окружения: `ADMIN_USER_IDS` (id аккаунтов администраторов через запятую; `ADMIN_EMAILS` и `KASPI_PHONE` больше не читаются), `PAYWALL_ENABLED` (`true` — включить ограничения; по умолчанию выключено).
 
-- `GET /api/pay-info` → `{ kaspi_phone: string|null, paywall: bool }` — для страницы `/pricing`, без входа.
-- Все `/api/admin/*` — только вошедшим взрослым с email из `ADMIN_EMAILS`; остальным **404** `NOT_FOUND` (админку не раскрываем).
+- `GET /api/pay-info` → `{ enabled: false }` — онлайн-оплаты пока нет; номер для перевода не отдаётся. Тариф включает администратор вручную (`/admin`).
+- Все `/api/admin/*` — только вошедшим взрослым, чей **id аккаунта** есть в `ADMIN_USER_IDS` (email прав не даёт); остальным **404** `NOT_FOUND` (админку не раскрываем).
 - `GET /api/admin/me` → `{ admin: { email }, paywall, subs_ready }` (`subs_ready: false` — миграция 0008 не применена).
 - `GET /api/admin/accounts?email=<начало email, ≥3 символов>` → `{ accounts: [{ id, email, role, created_at, subscriptions: [...] }] }` (до 20).
 - `POST /api/admin/subscriptions` `{ account_id, plan: "personal"|"family"|"coach", ends_at: "YYYY-MM-DD" (конец дня по Алматы), amount_kzt, note? (до 300) }` → 201 `{ subscription }`. Начало — сейчас. Несколько записей у аккаунта = продления; действует запись с самым поздним концом.
