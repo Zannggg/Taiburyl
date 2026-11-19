@@ -7,7 +7,8 @@
 - **Админка — по id аккаунта** (`ADMIN_USER_IDS`), email прав не даёт.
 - **Google:** при совпадении email с существующим аккаунтом автопривязки нет (`#google-exists`); привязка — только из профиля вошедшего (`/api/auth/google/start?link=1`).
 - **Возраст:** все аккаунты 18+ (в т. ч. «Өзім үшін / Жеке»).
-- **licenses.html:** добавлены Inter, PT Serif (OFL 1.1), Lucide (ISC).
+- **licenses.html:** добавлены Inter, PT Serif (OFL 1.1), Lucide (ISC), персонажи — собственные иллюстрации проекта.
+- **Политика v6** опубликована в `privacy.html` (трансграничная передача, права пользователя, D1 в WEUR). `CONSENT_VERSION = 2026-11-v6`: взрослый со старой версией после входа видит экран `renderConsent` (галочки 18+ и согласие, в т. ч. на трансграничную передачу) → `POST /api/auth/consent`. Дети по коду (view `group`) экран не видят. e2e: `tests/e2e/consent.e2e.cjs` (умеет проверять Preview: `BASE=https://…pages.dev`, сам удаляет тестовые аккаунты).
 
 ## v2 (ветка `feature/v2-foundation`, 17–18.11.2026) — не смержено, не запушено
 Ответвлена от `feature/self-learner` (там 0007 и роль «Өзім үшін»). Подробности по пунктам ТЗ — `PROGRESS_A.md`, скриншоты kk/ru 390/1280 — `docs/v2-screenshots/`.

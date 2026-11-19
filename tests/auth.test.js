@@ -415,3 +415,16 @@ test('lazy rehash: хеш с меньшим числом итераций обн
   const iters = Number(row.password_hash.split('$')[1]);
   assert.ok(iters > 10000 && iters <= 100000, `итераций после входа: ${iters}`);
 });
+
+test('повторное согласие: POST /api/auth/consent меняет версию политики; без входа — 401; без галочек — 400', async () => {
+  assert.equal((await client().post('/api/auth/consent', { consent_version: '2026-11-v6', adult_confirmed: true })).status, 401);
+  const c = client();
+  await register(c, 'parent');
+  assert.equal((await c.get('/api/auth/me')).data.user.consent_version, '2026-01');
+  assert.equal((await c.post('/api/auth/consent', { consent_version: '2026-11-v6' })).data.error.code, 'ADULT_REQUIRED');
+  assert.equal((await c.post('/api/auth/consent', { adult_confirmed: true })).data.error.code, 'CONSENT_REQUIRED');
+  const r = await c.post('/api/auth/consent', { consent_version: '2026-11-v6', adult_confirmed: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.user.consent_version, '2026-11-v6');
+  assert.equal((await c.get('/api/auth/me')).data.user.consent_version, '2026-11-v6');
+});

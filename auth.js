@@ -9,7 +9,7 @@
    Кабинеты по ключу (space.js) работают как раньше; группу по ключу можно привязать к аккаунту учителя. Выключить: REGISTRATION_OVERRIDE=false. */
 const REGISTRATION_OVERRIDE=true;
 const PROD_HOSTS=['taiburyl.com','www.taiburyl.com','taiburyl-app.pages.dev'];
-const CONSENT_VERSION='2026-11-v5';   /* = версия privacy.html (v5, 15.11.2026) */
+const CONSENT_VERSION='2026-11-v6';   /* = версия privacy.html (v6). У кого в аккаунте другая версия — экран повторного согласия (renderConsent) */
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha']; /* как AVATARS в functions/_lib/validate.js */
 const MAX_CHILDREN=10, MAX_GROUPS=30, MIN_PASS=8;
 
@@ -59,7 +59,10 @@ accMyGroups:'Мои группы',accLink:'Привязать группу по 
   guestNote:'Бесплатная часть сайта работает без регистрации. Прогресс гостя хранится на этом устройстве.',
   regT:'Регистрация',regLead:'Регистрация только для взрослых. О детях мы храним лишь ник, картинку и прогресс.',
   role:'Кто вы',roleParent:'Родитель',roleTeacher:'Учитель',roleSelf:'Для себя',roleSelfD:'Учусь играть в шахматы: задачи, дебюты, тест.',meProg:'Мой прогресс',lang:'Язык',langKz:'Қазақша',langRu:'Русский',
-  adultChk:'Мне есть 18 лет',privChk:'Согласен(на) с',privLink:'политикой конфиденциальности',regGo:'Зарегистрироваться',
+  adultChk:'Мне есть 18 лет',privChk:'Согласен(на) с',privLink:'политикой конфиденциальности',privX:', в том числе на трансграничную передачу данных (они хранятся на серверах Cloudflare за пределами Казахстана)',
+  consT:'Политика конфиденциальности обновлена',consLead:'Чтобы продолжить пользоваться аккаунтом, подтвердите согласие с новой версией политики (2026-11-v6).',
+  consWhat:'Что изменилось: все аккаунты — только с 18 лет; онлайн-оплаты на сайте нет; отдельно описаны трансграничная передача данных, сроки хранения и ваши права.',
+  consGo:'Принять и продолжить',consNo:'Если не согласны, можно выйти или удалить аккаунт.',regGo:'Зарегистрироваться',
   chkNeed:'Отметьте обе галочки, чтобы продолжить.',
   /* кабинет */
   cabParT:'Кабинет родителя',cabTeaT:'Кабинет учителя',signedAs:'Вы вошли как',guestKept:'Прогресс гостя на этом устройстве не меняется.',
@@ -169,7 +172,10 @@ accMyGroups:'Менің топтарым',accLink:'Топты кілтпен а�
   guestNote:'Сайттың тегін бөлімі тіркелусіз жұмыс істейді. Қонақтың прогресі осы құрылғыда сақталады.',
   regT:'Тіркелу',regLead:'Тіркелу тек ересектерге арналған. Балалар туралы тек лақап ат, сурет және прогресс сақталады.',
   role:'Сіз кімсіз',roleParent:'Ата-ана',roleTeacher:'Мұғалім',roleSelf:'Өзім үшін',roleSelfD:'Шахматты өзім үйренемін: есептер, дебюттер, тест.',meProg:'Менің прогресім',lang:'Тіл',langKz:'Қазақша',langRu:'Русский',
-  adultChk:'Мен 18 жаста немесе одан үлкенмін',privChk:'Келісемін:',privLink:'құпиялылық саясаты',regGo:'Тіркелу',
+  adultChk:'Мен 18 жаста немесе одан үлкенмін',privChk:'',privLink:'Құпиялылық саясатымен',privX:' келісемін, соның ішінде деректердің трансшекаралық берілуіне де (олар Қазақстаннан тыс Cloudflare серверлерінде сақталады)',
+  consT:'Құпиялылық саясаты жаңартылды',consLead:'Аккаунтты пайдалана беру үшін саясаттың жаңа нұсқасымен (2026-11-v6) келісіміңізді растаңыз.',
+  consWhat:'Не өзгерді: барлық аккаунт тек 18 жастан; сайтта онлайн төлем жоқ; деректердің трансшекаралық берілуі, сақтау мерзімдері және сіздің құқықтарыңыз бөлек сипатталды.',
+  consGo:'Қабылдап, жалғастыру',consNo:'Келіспесеңіз, шығуға немесе аккаунтты жоюға болады.',regGo:'Тіркелу',
   chkNeed:'Жалғастыру үшін екі белгіні де қойыңыз.',
   cabParT:'Ата-ана кабинеті',cabTeaT:'Мұғалім кабинеті',signedAs:'Сіз мына поштамен кірдіңіз',guestKept:'Осы құрылғыдағы қонақ прогресі өзгермейді.',
   kids:'Балалар',kidsLead:`Кім ойнайтынын таңдаңыз: прогресс сол баланың атында сақталады. ${MAX_CHILDREN} балаға дейін қосуға болады.`,
@@ -656,6 +662,7 @@ function render(root){
   if(S.user&&!S.cabReady){root.innerHTML=`<div class="sheet paper ax"><p class="lead">${esc(tx().loading)}</p></div>`;return;}
   if(!S.user&&!['login','register'].includes(sc))S.screen='login';
   if(S.user&&['login','register'].includes(S.screen))S.screen=S.regJust?'regdone':'cab';
+  if(needConsent()&&S.screen!=='delete'){if(S.screen!=='consent'){S.screen='consent';S.form={};}return renderConsent(root);}
   if(S.user&&S.screen==='cab'&&S.regJust&&isNewAccount(S.user)){S.screen='regdone';}   /* только что зарегистрировались на этом устройстве (в т. ч. через Google) — шаг 3 и онбординг */
   switch(S.screen){
     case 'regdone':return renderRegDone(root);
@@ -728,11 +735,29 @@ function renderRegister(root){
       <label class="ax-f"><span>${esc(T.email)}</span><input type="email" name="email" id="axEmail" autocomplete="email" inputmode="email" autocapitalize="off" value="${val('email')}"></label>
       ${passField('password',T.password,'axPass')}<p class="note" style="margin-top:-6px">${esc(T.passMin(MIN_PASS))}</p>
       <label class="ax-chk"><input type="checkbox" name="adult" ${f.adult?'checked':''}><span>${esc(T.adultChk)}</span></label>
-      <label class="ax-chk"><input type="checkbox" name="consent" ${f.consent?'checked':''}><span>${esc(T.privChk)} <a href="privacy.html#${lk}" target="_blank" rel="noopener">${esc(T.privLink)}</a></span></label>
+      ${consentChk(f,lk)}
       <button type="submit" class="btn btn-red ax-big">${esc(T.regGo)}</button>
       ${googleBox(true)}
     </form>
     <div class="row"><span class="note">${esc(T.haveAcc)}</span><button type="button" class="btn btn-sm" data-act="toLogin">${esc(T.toLogin)}</button></div></div>`;
+}
+/* галочка согласия: политика + трансграничная передача (одна и та же — при регистрации и на экране повторного согласия) */
+function consentChk(f,lk){
+  const T=tx();
+  return `<label class="ax-chk"><input type="checkbox" name="consent" ${f.consent?'checked':''}><span>${T.privChk?esc(T.privChk)+' ':''}<a href="privacy.html#${lk}" target="_blank" rel="noopener">${esc(T.privLink)}</a>${esc(T.privX)}</span></label>`;
+}
+/* повторное согласие: взрослый вошёл, а версия политики в аккаунте старая. Дети по коду сюда не попадают (view 'group'). */
+const needConsent=()=>!!(S.user&&S.user.consent_version!==CONSENT_VERSION);
+function renderConsent(root){
+  const T=tx(),f=S.form,lk=app.lang()==='ru'?'ru':'kk';
+  root.innerHTML=`<div class="sheet ax ax-v2 ax-consent">${topBar()}<h1>${esc(T.consT)}</h1><p class="lead">${esc(T.consLead)}</p><p class="note">${esc(T.consWhat)}</p>
+    <form class="box ax-form" data-form="consent" novalidate>${msgHTML('form')}
+      <label class="ax-chk"><input type="checkbox" name="adult" ${f.adult?'checked':''}><span>${esc(T.adultChk)}</span></label>
+      ${consentChk(f,lk)}
+      <button type="submit" class="btn btn-red ax-big">${esc(T.consGo)}</button>
+    </form>
+    <p class="note">${esc(T.consNo)}</p>
+    <div class="row"><button type="button" class="btn" data-act="logout">${esc(T.logout)}</button><button type="button" class="btn btn-sm ax-danger" data-act="toDelete">${esc(T.delAcc)}</button></div></div>`;
 }
 /* шаг 3 и онбординг */
 const isNewAccount=u=>u&&u.created_at&&(Date.now()/1000-u.created_at)<1800;
@@ -829,7 +854,7 @@ function accountBox(){
   /* привязка Google — только здесь, для вошедшего (при входе через Google с занятым email автопривязки нет) */
   if(googleOn!==true)loadConfig();
   const gl=googleOn!==true?'':S.user.google?`<p class="note">${esc(T.accGoogleOn)}</p>`:`<button type="button" class="btn ax-gbtn" data-act="googleLink">${GOOGLE_G}<span>${esc(T.accGoogleLink)}</span></button>`;
-  return `<div class="box ax-acc"><h2 style="font-size:1.4rem">${esc(T.accountT)}</h2>${cur==='self'?`<p class="note">${esc(T.signedAs)}: ${esc(S.user.email)}</p>`:''}${msgHTML('acc')}${gl}<div class="row">
+  return `<div class="box ax-acc"><h2 style="font-size:1.4rem">${esc(T.accountT)}</h2>${cur==='self'?`<p class="note">${esc(T.signedAs)}: ${esc(S.user.email)}</p>`:''}${msgHTML('gacc')}${gl}<div class="row">
     ${S.user&&S.user.has_password===false?'':`<button type="button" class="btn" data-act="toPass">${esc(T.chPass)}</button>`}${S.roleOpen?'':`<button type="button" class="btn" data-act="roleOpen">${esc(T.roleT)}</button>`}<button type="button" class="btn" data-act="logout">${esc(T.logout)}</button>
     <button type="button" class="btn btn-sm ax-danger" data-act="toDelete">${esc(T.delAcc)}</button></div>${rolePanel}</div>`;
 }
@@ -1050,6 +1075,12 @@ const FORMS={
     if(!localCheck(f,['email','password'])){setMsg(tx().err.LOCAL_CHECK,true);return;}
     const r=await api('POST','/api/auth/login',{email:String(f.email).trim(),password:String(f.password)});
     await afterLogin(r.user);
+  },
+  async consent(){
+    const f=S.form;
+    if(!f.adult||!f.consent){setMsg(tx().chkNeed,true);return;}
+    const r=await api('POST','/api/auth/consent',{consent_version:CONSENT_VERSION,adult_confirmed:true});
+    S.user=r.user;S.form={};S.screen='cab';
   },
   async register(){
     const f=S.form,T=tx();
@@ -1328,7 +1359,7 @@ function init(bridge){
   const GL={'#google-linked':['accGoogleLinked',false],'#google-link-taken':['accGoogleLinkTaken',true],'#google-link-fail':['accGoogleLinkFail',true]};
   if(GL[h]){
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    S.form={};LOCAL.set('tb-acct','1');S.screen='cab';setMsg(tx()[GL[h][0]],GL[h][1],'acc');
+    S.form={};LOCAL.set('tb-acct','1');S.screen='cab';setMsg(tx()[GL[h][0]],GL[h][1],'gacc');
     setTimeout(()=>app.go('adult'),0);
   }
   if(h==='#adult'||h==='#google-consent'||h==='#google-fail'||h==='#google-exists'){

@@ -127,6 +127,7 @@ export function createDb(d1) {
     setUserGoogle: (id, sub, name) => run('UPDATE users SET google_sub = ?, name = COALESCE(?, name) WHERE id = ?', sub, name || null, id),
     getUserByEmail: (email) => one('SELECT * FROM users WHERE email = ?', email),
     getUserById: (id) => one('SELECT * FROM users WHERE id = ?', id),
+    setConsent: (id, version, now) => run('UPDATE users SET consent_version = ?, consent_at = ? WHERE id = ?', version, now, id),
     setPasswordHash: (userId, hash) => run('UPDATE users SET password_hash = ? WHERE id = ?', hash, userId),
 
     // Полное удаление: дети, прогресс, группы (оставшиеся в них дети отвязываются), сессии. Одна транзакция.

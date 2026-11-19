@@ -93,6 +93,9 @@
 ## GET /api/auth/config
 Что включено на окружении. Ответ: `{ "google": true|false }` — `true`, если заданы `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`. Без авторизации, `cache-control: no-store`. Сайт спрашивает только на экранах для взрослых; без `google: true` кнопку «Google арқылы кіру» не показывает.
 
+### Повторное согласие
+- `POST /api/auth/consent` `{ consent_version, adult_confirmed: true }` → `{ user }` — обновляет `consent_version` и `consent_at` вошедшего взрослого. 401 без входа, 400 `CONSENT_REQUIRED` / `ADULT_REQUIRED`.
+
 ### Вход через Google
 - `GET /api/auth/google/start` (`role`, `lang`, `consent`, `adult=1` — для регистрации) → 302 на Google; возврат `GET /api/auth/google/callback` → 302 на сайт с хешем:
   `#adult` (вошли), `#google-consent` (нужны галочки), `#google-exists` (email уже занят аккаунтом без этого Google — **автоматически не привязываем**, нужно войти паролем и привязать в профиле), `#google-fail`.
