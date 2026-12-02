@@ -14,6 +14,8 @@
   Cache-Control: no-cache
 /app.js
   Cache-Control: no-cache
+/clock.js
+  Cache-Control: no-cache
 /redesign*
   Cache-Control: no-cache
 /trainer.js

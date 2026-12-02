@@ -1305,8 +1305,9 @@ function coordsHTML(flip){
   const c=TB.s/8;let s='';
   if(track()==='puzzles'){   /* трек «играющих»: подписи внутри крайних клеток; cd — на тёмной клетке (светлая подпись), cl — на светлой */
     for(let i=0;i<8;i++){
-      s+=`<text x="${TB.x+i*c+c-3}" y="${TB.y+TB.s-4}" text-anchor="end" class="${(7+i)%2?'cd':'cl'}">${'abcdefgh'[flip?7-i:i]}</text>`;
-      s+=`<text x="${TB.x+3}" y="${TB.y+i*c+12}" class="${i%2?'cd':'cl'}">${flip?i+1:8-i}</text>`;
+      /* в самом углу клетки, мельче фигуры: основание фигуры (до 0.86 клетки) подпись не задевает */
+      s+=`<text x="${TB.x+i*c+c-2}" y="${TB.y+TB.s-2}" text-anchor="end" font-size="9.5" class="${(7+i)%2?'cd':'cl'}">${'abcdefgh'[flip?7-i:i]}</text>`;
+      s+=`<text x="${TB.x+2}" y="${TB.y+i*c+10}" font-size="9.5" class="${i%2?'cd':'cl'}">${flip?i+1:8-i}</text>`;
     }
     return s;
   }
@@ -3822,6 +3823,16 @@ Object.assign(T.ru,{plModeTwo:'Вдвоём',plModeBot:'С ботом',plPickT:'
   plBotN:{aldar:'Алдар Көсе',ertostik:'Ер Төстік',kobylandy:'Қобыланды'},
   plBotD:{aldar:'Ходит как придётся. Самый лёгкий соперник.',ertostik:'Смотрит на пару ходов вперёд, но иногда ошибается.',kobylandy:'Играет по-настоящему. Самый сильный соперник.'},
   plYouW:'белыми',plYouB:'чёрными'});
+Object.assign(T.ru,{tcT:'Контроль времени',tcNone:'Без часов',tcCustom:'Своё',tcMin:'Минуты',tcInc:'Добавка за ход, с',tcBad:'Минуты: от 1 до 180, добавка: от 0 до 60 секунд.',
+  tcAria:(m,i)=>`${m} мин${i?` + ${i} с за ход`:''}`,clkW:'Белые',clkB:'Чёрные',clkPause:'Пауза',clkGo:'Продолжить',clkPaused:'Пауза. Часы остановлены.',
+  plTimeW:'У белых кончилось время. Победили чёрные.',plTimeB:'У чёрных кончилось время. Победили белые.',
+  plTimeWD:'У белых кончилось время, но у чёрных только король — ничья.',plTimeBD:'У чёрных кончилось время, но у белых только король — ничья.',
+  rvRes:'Итог',rvClk:'На часах после хода'});
+Object.assign(T.kz,{tcT:'Уақыт бақылауы',tcNone:'Сағатсыз',tcCustom:'Өз уақытым',tcMin:'Минут',tcInc:'Әр жүріске қосу, сек',tcBad:'Минут: 1-ден 180-ге дейін, қосу: 0-ден 60 секундқа дейін.',
+  tcAria:(m,i)=>`${m} минут${i?` + әр жүріске ${i} секунд`:''}`,clkW:'Ақтар',clkB:'Қаралар',clkPause:'Үзіліс',clkGo:'Жалғастыру',clkPaused:'Үзіліс. Сағат тоқтап тұр.',
+  plTimeW:'Ақтардың уақыты бітті. Қаралар жеңді.',plTimeB:'Қаралардың уақыты бітті. Ақтар жеңді.',
+  plTimeWD:'Ақтардың уақыты бітті, бірақ қараларда тек патша қалды — тең ойын.',plTimeBD:'Қаралардың уақыты бітті, бірақ ақтарда тек патша қалды — тең ойын.',
+  rvRes:'Нәтиже',rvClk:'Жүрістен кейін сағатта'});
 Object.assign(T.kz,{plModeTwo:'Екі адам',plModeBot:'Ботпен',plPickT:'Қарсыласыңды таңда',plColT:'Фигура түсі',plColW:'Ақ',plColB:'Қара',plColAny:'Кез келген',
   plStart:'Бастау',plWins:n=>`Жеңіс: ${n}`,plThink:'Ойлануда…',plYou:'Сенің жүрісің',plOpp:n=>`Қарсылас: ${n}`,plChange:'Қарсыласты ауыстыру',
   plBotFail:'Бұл қарсылас жүктелмеді. Алдар Көсемен ойнауға болады.',plToAldar:'Алдармен ойнау',plWin:'Жеңіс!',plLoseT:'Жеңіліс',plDrawT:'Тең ойын',plYouAre:c=>`Сен ${c} ойнайсың`,
@@ -3895,14 +3906,16 @@ function plBotChoose(){
   if(id==='l1'){const caps=moves.filter(m=>m.captured);return Promise.resolve(caps.length&&Math.random()<.5?pick(caps):pick(moves));}
   if(id==='l2'){if(Math.random()<.5)return rnd();return sfBest(g.fen(),20,'go depth 1').then(uciMove);}
   if(id==='l3'){if(Math.random()<.25)return rnd();return sfBest(g.fen(),20,'go depth 2').then(uciMove);}
-  if(id==='l5')return sfBest(g.fen(),10,'go movetime 800').then(uciMove);
-  return sfBest(g.fen(),3,'go movetime 600').then(uciMove);
+  if(id==='l5')return sfBest(g.fen(),10,'go movetime '+plBotMs(800)).then(uciMove);
+  return sfBest(g.fen(),3,'go movetime '+plBotMs(600)).then(uciMove);
 }
+/* с часами бот думает не дольше 1/30 своего остатка: на 1+0 он не проигрывает по времени из-за пауз «для вида» */
+function plBotMs(ms){const c=PL&&PL.clk;if(!c)return ms;return Math.max(30,Math.min(ms,Math.floor(TBClock.left(c,PL.me==='w'?'b':'w',performance.now())/30)));}
 function plCancelBot(){if(PL){PL.req++;PL.thinking=false;}sfCancel();}
 function plBotTurn(){
   const g=PL.g;
-  if(PL.mode!=='bot'||PL.phase!=='play'||g.isGameOver()||g.turn()===PL.me)return;
-  const id=++PL.req,t0=Date.now(),delay=600+Math.random()*400;
+  if(PL.mode!=='bot'||PL.phase!=='play'||plOver()||g.turn()===PL.me||PL.clk&&PL.clk.paused)return;
+  const id=++PL.req,t0=Date.now(),delay=plBotMs(600+Math.random()*400);
   PL.thinking=true;PL.botFail=false;plFill();
   const stale=()=>!PL||PL.req!==id;
   plBotChoose().then(m=>{
@@ -3910,31 +3923,87 @@ function plBotTurn(){
   }).catch(()=>{if(stale())return;PL.thinking=false;PL.botFail=true;if(view==='play')plFill();});
 }
 /* --- игра --- */
-const PLS={mode:'two',bot:'aldar',pzbot:'l3',col:'any'};
+const PLS={mode:'two',bot:'aldar',pzbot:'l3',col:'any',tc:'none',tcMin:10,tcInc:5};
+/* контроль времени: tb-tc = {k:'none'|'1+0'|…|'c', m, i} (последний выбор, общий для «вдвоём» и «с ботом») */
+const TC_KEYS=['none'].concat(TBClock.PRESETS.map(x=>x[0]),['c']);
+const loadTc=()=>{try{const o=JSON.parse(localStorage.getItem('tb-tc')||'null');if(o&&TC_KEYS.includes(o.k)){const c=TBClock.custom(o.m,o.i);PLS.tc=o.k==='c'&&!c?'none':o.k;if(c){PLS.tcMin=c[0];PLS.tcInc=c[1];}}}catch(e){}};loadTc();
+const saveTc=()=>{try{localStorage.setItem('tb-tc',JSON.stringify({k:PLS.tc,m:PLS.tcMin,i:PLS.tcInc}));}catch(e){}};
+const plMkClock=()=>{const sp=TBClock.spec(PLS.tc,PLS.tcMin,PLS.tcInc);return sp?Object.assign(TBClock.create(sp[0],sp[1]),{key:sp[0]+'+'+sp[1]}):null;};
 let PL=null;
 function plNewGame(){
   const keep=PL;
-  PL={g:new window.Chess(),sel:null,flip:keep?keep.flip:false,counted:false,promo:null,last:null,over:false,
-    mode:PLS.mode,bot:curBot(),me:'w',phase:PLS.mode==='bot'?'setup':'play',thinking:false,botFail:false,req:keep?keep.req+1:0};
+  PL={g:new window.Chess(),sel:null,flip:keep?keep.flip:false,counted:false,promo:null,last:null,over:false,res:null,
+    mode:PLS.mode,bot:curBot(),me:'w',phase:PLS.mode==='bot'?'setup':'play',thinking:false,botFail:false,req:keep?keep.req+1:0,clk:PLS.mode==='bot'?null:plMkClock()};
+  plClockUI();
 }
+/* партия окончена: правила (мат, пат, ничья) или флажок */
+const plOver=()=>!!PL&&(!!PL.res||PL.g.isGameOver());
+const plSide=s=>s==='w'?'b':'w';
+/* ---- часы: время только из performance.now(); requestAnimationFrame лишь перерисовывает цифры и ловит флажок ---- */
+let plTickOn=false;
+function plTick(){
+  const c=PL&&PL.clk;
+  if(!c||view!=='play'||!c.run||c.paused||PL.rev){plTickOn=false;plClockUI();return;}
+  const f=TBClock.check(c,performance.now());
+  if(f){plTickOn=false;plFlag(f);return;}
+  plClockUI();requestAnimationFrame(plTick);
+}
+function plTickGo(){if(!plTickOn&&PL&&PL.clk&&PL.clk.run&&!PL.clk.paused){plTickOn=true;requestAnimationFrame(plTick);}}
+function plClockUI(){
+  const sc=$('scene'),c=PL&&PL.clk,show=!!(c&&view==='play'&&!PL.rev&&PL.phase==='play');
+  if(!sc)return;
+  sc.classList.toggle('has-clk',show);
+  ['clkTop','clkBot'].forEach((id,i)=>{
+    const el=$(id);if(!el)return;
+    el.hidden=!show;if(!show)return;
+    const side=(i===0)!==PL.flip?'b':'w',ms=TBClock.left(c,side,performance.now()),T_=t();
+    const on=c.run===side&&!c.paused&&!PL.res,lo=TBClock.low(ms),txt=TBClock.fmt(ms);
+    if(el.dataset.side!==side){el.dataset.side=side;el.querySelector('.clk-n').textContent=side==='w'?T_.clkW:T_.clkB;}
+    const tt=el.querySelector('.clk-t');if(tt.textContent!==txt)tt.textContent=txt;
+    el.classList.toggle('on',on);el.classList.toggle('low',lo);el.classList.toggle('out',ms<=0);el.classList.toggle('paused',!!c.paused);
+  });
+}
+/* флажок упал: итог по правилу недостатка материала (у соперника только король — ничья) */
+function plFlag(side){
+  if(!PL||PL.res)return;
+  PL.res=Object.assign({by:'time'},TBClock.timeResult(side,PL.g.board()));
+  plCancelBot();PL.sel=null;PL.promo=null;
+  if(view!=='play')return;
+  plFill();plDraw();plClockUI();
+  if(!PL.over){PL.over=true;setTimeout(plEnd,RM?50:400);}
+}
+/* бот: часы встают, когда вкладка скрыта или открыт другой раздел (иначе бот «думает» дольше реального времени);
+   вдвоём часы идут всегда, для перерыва есть кнопка «Пауза» */
+function plAutoPause(hide){
+  const c=PL&&PL.clk;if(!c||PL.mode!=='bot'||PL.res)return;
+  if(hide){if(c.run&&!c.paused){TBClock.pause(c,performance.now());c.auto=true;plCancelBot();}}
+  else if(c.auto&&c.paused){c.auto=false;TBClock.resume(c,performance.now());plTickGo();plBotTurn();}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)plAutoPause(true);else if(view==='play')plAutoPause(false);});
+window.TBPlay={debug:()=>PL&&{mode:PL.mode,phase:PL.phase,me:PL.me,turn:PL.g.turn(),fen:PL.g.fen(),hist:PL.g.history(),res:PL.res,over:plOver(),
+  clk:PL.clk&&{run:PL.clk.run,paused:PL.clk.paused,flag:PL.clk.flag,key:PL.clk.key,w:TBClock.left(PL.clk,'w',performance.now()),b:TBClock.left(PL.clk,'b',performance.now()),log:PL.clk.log.slice()},
+  rev:PL.rev&&{phase:PL.rev.phase,mode:PL.rev.mode}},
+  /* только для тестов: поставить позицию в текущую партию (часы не трогаются) */
+  load(fen){if(!PL)return;PL.g=new window.Chess(fen);PL.last=null;PL.sel=null;plFill();plDraw();}};
 function plStartBot(){
   plCancelBot();
   PL.me=PLS.col==='w'?'w':PLS.col==='b'?'b':pick(['w','b']);
   const req=PL.req;
-  PL={g:new window.Chess(),sel:null,flip:PL.me==='b',counted:false,promo:null,last:null,over:false,
-    mode:'bot',bot:curBot(),me:PL.me,phase:'play',thinking:false,botFail:false,req:req+1};
-  plFill();plDraw();plBotTurn();
+  PL={g:new window.Chess(),sel:null,flip:PL.me==='b',counted:false,promo:null,last:null,over:false,res:null,
+    mode:'bot',bot:curBot(),me:PL.me,phase:'play',thinking:false,botFail:false,req:req+1,clk:plMkClock()};
+  plFill();plDraw();plClockUI();plBotTurn();
 }
 function plPos(c,r){return PL.flip?[7-c,7-r]:[c,r];}
 function renderPlay(){
   const T_=t();
-  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${boardSVG('<g id="evb" pointer-events="none"></g>')}</div>
+  const clk=i=>`<div class="clk" id="${i}" hidden role="timer" aria-live="off"><span class="clk-n"></span><b class="clk-t"></b></div>`;
+  app.innerHTML=`<div class="spread"><div class="scene" id="scene">${clk('clkTop')}${boardSVG('<g id="evb" pointer-events="none"></g>')}${clk('clkBot')}</div>
    <section class="page paper" aria-live="polite" id="tpage"></section></div>`;
   enableDrag($('scene').querySelector('svg'),{
     pick:(c,r)=>{
       if(!window.Chess||!PL||PL.rev||PL.promo||PL.phase!=='play'&&PL.mode==='bot')return null;
       if(PL.mode==='bot'&&(PL.thinking||PL.g.turn()!==PL.me))return null;
-      const g=PL.g;if(g.isGameOver())return null;
+      const g=PL.g;if(plOver()||PL.clk&&PL.clk.paused)return null;
       const [cc,rr]=plPos(c,r),p=g.get('abcdefgh'[cc]+(8-rr));
       return p&&p.color===g.turn()?g.moves({square:'abcdefgh'[cc]+(8-rr),verbose:true}).map(m=>{const [mc,mr]=sq(m.to);return plPos(mc,mr);}):null;
     },
@@ -3950,21 +4019,29 @@ function renderPlay(){
   if(!PL)plNewGame();
   if(PL.rev&&PL.rev.phase==='run'&&!PL.rev.live){revCancel();PL.rev=null;}
   PL.thinking=false;
-  plFill();plDraw();
+  plFill();plDraw();plClockUI();
+  if(PL.clk&&PL.clk.flag&&!PL.res)plFlag(PL.clk.flag);
+  plAutoPause(false);plTickGo();
   plBotTurn();
 }
 function plStatus(){
   const T_=t(),g=PL.g;
+  if(PL.res&&PL.res.by==='time'){const w=PL.res.loser==='w';return {txt:PL.res.draw?(w?T_.plTimeWD:T_.plTimeBD):(w?T_.plTimeW:T_.plTimeB),end:PL.res.draw?'draw':'time'};}
   if(g.isCheckmate())return {txt:g.turn()==='w'?T_.plMateB:T_.plMateW,end:'mate'};
   if(g.isStalemate())return {txt:T_.plStale,end:'draw'};
   if(g.isDraw())return {txt:T_.plDraw,end:'draw'};
   let turn=g.turn()==='w'?T_.plTurnW:T_.plTurnB;
   if(PL.mode==='bot')turn=PL.thinking?T_.plThink:T_.plYou;
+  if(PL.clk&&PL.clk.paused&&!PL.clk.auto)return {txt:T_.clkPaused,end:null};
   return {txt:g.inCheck()?`${T_.plCheck} ${turn}`:turn,end:null};
 }
 function plFill(){
   if(PL.rev){revFill();return;}
   const T_=t(),st=plStatus(),bot=PL.mode==='bot';
+  const tcSel=`<h2 class="tc-h" style="font-size:1.2rem;margin:8px 0 2px">${T_.tcT}</h2>
+     <div class="opts tcopts" role="group" aria-label="${T_.tcT}">${TC_KEYS.map(k=>{const sp=TBClock.spec(k,PLS.tcMin,PLS.tcInc);
+       return `<button type="button" class="btn btn-sm" data-tc="${k}" aria-pressed="${PLS.tc===k}"${sp&&k!=='c'?` aria-label="${T_.tcAria(sp[0],sp[1])}"`:''}>${k==='none'?T_.tcNone:k==='c'?T_.tcCustom:k}</button>`;}).join('')}</div>
+     ${PLS.tc==='c'?`<div class="tccust"><label>${T_.tcMin}<input type="number" id="tcMin" min="1" max="${TBClock.MIN_MAX}" step="1" inputmode="numeric" value="${PLS.tcMin}"></label><label>${T_.tcInc}<input type="number" id="tcInc" min="0" max="${TBClock.INC_MAX}" step="1" inputmode="numeric" value="${PLS.tcInc}"></label></div><p class="note tc-bad" id="tcBad" hidden>${T_.tcBad}</p>`:''}`;
   const modes=`<div class="tabs" role="tablist" style="border:0;padding:0">${[['two',T_.plModeTwo],['bot',T_.plModeBot]].map(([k,l])=>`<button type="button" data-pm="${k}" ${PLS.mode===k?'aria-current="true"':''}>${l}</button>`).join('')}</div>`;
   let body;
   if(bot&&PL.phase==='setup'){
@@ -3972,23 +4049,31 @@ function plFill(){
      <div class="botlist">${pzOn()?BOTS_PZ.map(([b,r],i)=>`<button type="button" class="botcard botlv" data-b="${b}" aria-pressed="${curBot()===b}"><span><b>${T_.plLvN(i+1)}</b><small>${T_.plLvR(r)}</small><em>${T_.plWins(botWins[b])}</em></span></button>`).join(''):BOTS.map(b=>`<button type="button" class="botcard" data-b="${b}" aria-pressed="${PLS.bot===b}">${botFig(b)}<span><b>${T_.plBotN[b]}</b><small>${T_.plBotD[b]}</small><em>${T_.plWins(botWins[b])}</em></span></button>`).join('')}</div>
      <h2 style="font-size:1.2rem;margin:8px 0 2px">${T_.plColT}</h2>
      <div class="opts">${[['w',T_.plColW],['b',T_.plColB],['any',T_.plColAny]].map(([k,l])=>`<button type="button" class="btn btn-sm" data-pc="${k}" aria-pressed="${PLS.col===k}">${l}</button>`).join('')}</div>
+     ${tcSel}
      <div class="row"><button type="button" class="btn btn-red" id="plGo">${T_.plStart}</button></div>`;
   } else {
     const info=bot?`<p class="note" style="margin:0">${T_.plOpp(botName(T_,PL.bot))} · ${T_.plYouAre(PL.me==='w'?T_.plYouW:T_.plYouB)}</p>`:'';
     const fail=PL.botFail?`<div class="msg">${pzOn()?T_.plBotFailPz:T_.plBotFail}</div><button type="button" class="btn btn-sm btn-gold" id="plToAldar">${pzOn()?T_.plToL1:T_.plToAldar}</button>`:'';
-    const canUndo=PL.g.history().length&&!PL.promo&&!(bot&&PL.g.history().length<(PL.me==='w'?1:2));
+    const clk=PL.clk,n=PL.g.history().length,over=plOver();
+    /* с часами ход не отменяется: время уже списано */
+    const canUndo=n&&!PL.promo&&!clk&&!over&&!(bot&&n<(PL.me==='w'?1:2));
+    const pauseB=!bot&&clk&&(clk.run||clk.paused)&&!over?`<button type="button" class="btn btn-sm" id="plPause" aria-pressed="${!!clk.paused}">${clk.paused?'▶ '+T_.clkGo:'⏸ '+T_.clkPause}</button>`:'';
     body=`<div class="msg" id="msg" style="font-size:1.3rem">${PL.promo?T_.promoQ:st.txt}</div>${fail}${info}
      ${PL.promo?`<div class="opts" id="plPromo">${PROMO.map(([k,n])=>`<button type="button" class="btn btn-sm" data-pk="${k}">${n[L]}</button>`).join('')}</div>`:`<p class="note" style="margin:0">${T_.plHelp}</p>`}
-     <div class="row"><button type="button" class="btn btn-red btn-sm" id="plNew">${T_.plNew}</button>
-      <button type="button" class="btn btn-sm" id="plUndo" ${canUndo?'':'disabled'}>↶ ${T_.plUndo}</button>
-      <button type="button" class="btn btn-sm" id="plFlip">⇅ ${T_.plFlip}</button>${PL.g.isGameOver()?`<button type="button" class="btn btn-sm btn-gold" id="plRev">${T_.rvBtn}</button>`:''}${bot?`<button type="button" class="btn btn-sm" id="plChange">${T_.plChange}</button>`:''}</div>
-     <button type="button" class="toggle" id="plHint" aria-pressed="${hints}"><i></i>${T_.hints}</button>`;
+     <div class="row"><button type="button" class="btn btn-red btn-sm" id="plNew">${T_.plNew}</button>${pauseB}
+      ${clk?'':`<button type="button" class="btn btn-sm" id="plUndo" ${canUndo?'':'disabled'}>↶ ${T_.plUndo}</button>`}
+      <button type="button" class="btn btn-sm" id="plFlip">⇅ ${T_.plFlip}</button>${over?`<button type="button" class="btn btn-sm btn-gold" id="plRev">${T_.rvBtn}</button>`:''}${bot?`<button type="button" class="btn btn-sm" id="plChange">${T_.plChange}</button>`:''}</div>
+     <button type="button" class="toggle" id="plHint" aria-pressed="${hints}"><i></i>${T_.hints}</button>${!bot&&!n&&!over?tcSel:''}`;
   }
   $('tpage').innerHTML=`<div class="head"><div class="meta">${T_.plLead}</div></div><h1>${T_.plT}</h1>${modes}${body}`;
   $('tpage').querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{
     if(PLS.mode===b.dataset.pm)return;
     plCancelBot();PLS.mode=b.dataset.pm;plNewGame();plFill();plDraw();
   });
+  /* выбор контроля времени: в настройке бота и вдвоём до первого хода */
+  $('tpage').querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{PLS.tc=b.dataset.tc;saveTc();if(!bot)PL.clk=plMkClock();plFill();plClockUI();});
+  const tcIn=()=>{const c=TBClock.custom(+$('tcMin').value,+$('tcInc').value);$('tcBad').hidden=!!c;if(!c)return;PLS.tcMin=c[0];PLS.tcInc=c[1];saveTc();if(!bot&&!PL.g.history().length)PL.clk=plMkClock();plClockUI();};
+  if($('tcMin')){$('tcMin').onchange=tcIn;$('tcInc').onchange=tcIn;}
   if(bot&&PL.phase==='setup'){
     $('tpage').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{if(pzOn())PLS.pzbot=b.dataset.b;else PLS.bot=b.dataset.b;plFill();});
     $('tpage').querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{PLS.col=b.dataset.pc;plFill();});
@@ -3996,7 +4081,9 @@ function plFill(){
     return;
   }
   $('plNew').onclick=()=>{plCancelBot();if(bot)plStartBot();else{plNewGame();plFill();plDraw();}};
-  $('plUndo').onclick=()=>{
+  if($('plFlip'))$('plFlip').addEventListener('click',()=>plClockUI());
+  if($('plPause'))$('plPause').onclick=()=>{const c=PL.clk,now=performance.now();if(c.paused)TBClock.resume(c,now);else{TBClock.check(c,now);if(c.flag){plFlag(c.flag);return;}TBClock.pause(c,now);PL.sel=null;}plFill();plDraw();plClockUI();plTickGo();};
+  if($('plUndo'))$('plUndo').onclick=()=>{
     if(PL.promo)return;
     const wasThinking=PL.thinking;plCancelBot();
     PL.g.undo();
@@ -4016,6 +4103,7 @@ function plFill(){
   };
 }
 function plDraw(){
+  plClockUI();
   if(PL.rev&&(PL.rev.phase==='show'||PL.rev.phase==='run')){revDraw();return;}
   rvVB(false);$('fx2').innerHTML='';setFlip(PL.flip);
   const c=TB.s/8,g=PL.g;let h='';
@@ -4039,7 +4127,7 @@ function plClick(e){
   if(!window.Chess||!PL||PL.rev||PL.promo||PL.phase!=='play'&&PL.mode==='bot')return;
   if(PL.mode==='bot'&&(PL.thinking||PL.g.turn()!==PL.me))return;
   const cell=e.target.closest('.gc');if(!cell)return;
-  const g=PL.g;if(g.isGameOver())return;
+  const g=PL.g;if(plOver()||PL.clk&&PL.clk.paused)return;
   const [cc,rr]=plPos(+cell.dataset.c,+cell.dataset.r),s='abcdefgh'[cc]+(8-rr);
   const at=g.get(s);
   if(PL.sel){
@@ -4061,8 +4149,13 @@ function animMove(mv,disp){
   requestAnimationFrame(f);
 }
 function plMove(m){
+  const c=PL.clk,now=performance.now();
+  if(PL.res)return;
+  if(c&&TBClock.check(c,now)){plFlag(c.flag);return;}
+  const side=PL.g.turn();
   let mv;try{mv=PL.g.move(m);}catch(e){return;}
-  PL.last=mv;PL.sel=null;plFill();plDraw();
+  if(c){TBClock.press(c,side,now);if(PL.g.isGameOver())TBClock.stop(c,now);plTickGo();}
+  PL.last=mv;PL.sel=null;plFill();plDraw();plClockUI();
   animMove(mv,q=>{const [cc,rr]=sq(q);return plPos(cc,rr);});
   if(TBR.mvfx)TBR.mvfx(PL.g.inCheck()?'check':mv.captured?'capture':'move');
   if(PL.g.isGameOver()&&!PL.over){PL.over=true;setTimeout(plEnd,RM?50:600);}
@@ -4071,10 +4164,11 @@ function plMove(m){
 function plEnd(){
   if(view!=='play'||!PL||!PL.over)return;
   const T_=t(),g=PL.g,st=plStatus(),ov=$('ov'),bot=PL.mode==='bot';
-  const winW=g.isCheckmate()&&g.turn()==='b',winB=g.isCheckmate()&&g.turn()==='w';
+  const win=PL.res?PL.res.winner:g.isCheckmate()?plSide(g.turn()):null;
+  const winW=win==='w',winB=win==='b';
   let head=st.txt,feels;
   if(bot){
-    const won=g.isCheckmate()&&(PL.me==='w'?winW:winB),lost=g.isCheckmate()&&!won;
+    const won=win===PL.me,lost=!!win&&!won;
     head=won?T_.plWin:lost?T_.plLoseT:T_.plDrawT;
     if(!PL.counted){PL.counted=true;step();if(won){botWins[PL.bot]++;saveBotWins();}}
     feels=pzOn()?'':feelHTML(lost?'lose':'done');
@@ -4141,6 +4235,7 @@ Object.assign(T.kz,{rvDepthT:'Талдау тереңдігі',rvDeep:'Тере�
   rvPzOutro:'Талдау аяқталды. Әр жүрісті «Барлық жүрістер» бетінен қарауға болады.',
   rvDone:(d,n)=>`${d}/${n}`});
 const RV_MAX=300; /* полуходов: до 150 ходов */
+const RV_EVW=18;   /* трек «играющих»: шкала оценки слева, вплотную к доске (зазор 2) — поле viewBox под неё */
 const RV_CAT={best:['★','#1E9A4A','#fff'],excellent:['!','#2E9E86','#fff'],good:['✓','#7F9A6B','#fff'],inacc:['?!','#E3B400','#3a2c00'],
   mistake:['?','#E07B1A','#fff'],blunder:['??','#D43A2C','#fff'],missed:['✕','#8A3FB0','#fff']};
 const RV_ORDER=Object.keys(RV_CAT);
@@ -4162,6 +4257,8 @@ function revOpen(){
 }
 function revClose(){revCancel();PL.rev=null;plFill();plDraw();}
 function revHead(T_,title){return `<div class="head"><div class="meta">${T_.plLead}</div></div><h1>${title}</h1>`;}
+/* строка итога в разборе: «Итог: … · 5+0» (без часов — только итог) */
+function revRes(T_,R){if(!R.res)return '';return `<p class="note rvres" id="rvRes" style="margin:0"><b>${T_.rvRes}:</b> ${R.res}${R.clk?` · <span class="rvtc">⏱ ${R.clk.key}</span>`:''}</p>`;}
 function revFill(){
   const T_=t(),R=PL.rev,tp=$('tpage');let h;
   if(R.phase==='side'){
@@ -4254,6 +4351,8 @@ function revStart(){
     R.term.push(gg.isCheckmate()?'mate':gg.isGameOver()?'draw':null);
   });
   R.E=[];R.items=[];R.total=R.fens.length;R.endFen=PL.g.fen();
+  /* итог партии и часы сохраняются в разбор: остаток после каждого хода и контроль */
+  R.res=plStatus().txt;R.clk=PL.clk?{key:PL.clk.key,log:PL.clk.log.slice()}:null;
   plFill();plDraw();
   R.live=true;
   const stale=()=>!PL||PL.rev!==R||R.token!==tok||view!=='play';
@@ -4334,7 +4433,7 @@ function revShow(T_,R,tp){
   const leg=s.arrows.length?`<p class="note" style="margin:0">${s.arrows.length>1?T_.rvLegend:T_.rvLegendG}</p>`:'';
   const acc=s.acc?`<p class="note" style="margin:0"><b>${T_.rvAcc}: ${rvPct(rvSideAcc(R,R.side))}</b> · ${T_.rvBest}: ${R.items.filter(i=>i.color===R.side&&i.cat==='best').length}</p>`:'';
   const say=sqText(s.t.map(o=>o[L]).join(' '));
-  tp.innerHTML=(pzOn()?revHead(T_,T_.rvBtn)+`<div class="rvsum" aria-live="polite">${say}</div>`:revHead(T_,T_.rvCoachN[coachId])+`<div class="coach"><div class="cfig">${coachFig(coachId)}</div><div class="cbub" aria-live="polite">${say}</div></div>`)+`${acc}${leg}
+  tp.innerHTML=(pzOn()?revHead(T_,T_.rvBtn)+revRes(T_,R)+`<div class="rvsum" aria-live="polite">${say}</div>`:revHead(T_,T_.rvCoachN[coachId])+revRes(T_,R)+`<div class="coach"><div class="cfig">${coachFig(coachId)}</div><div class="cbub" aria-live="polite">${say}</div></div>`)+`${acc}${leg}
    <div class="row" style="align-items:center"><button type="button" class="btn btn-sm rvnav" id="rvP" aria-label="${T_.rvPrev}" ${R.i?'':'disabled'}>←</button><b class="tally">${R.i+1}/${n}</b><button type="button" class="btn btn-sm rvnav" id="rvN" aria-label="${T_.rvNext}" ${R.i<n-1?'':'disabled'}>→</button></div>
    <div class="row"><button type="button" class="btn btn-gold" id="rvAll">${T_.rvAll}</button><button type="button" class="btn btn-sm btn-red" id="rvX">${T_.rvClose}</button></div>`;
   $('rvP').onclick=()=>revStep(-1);$('rvN').onclick=()=>revStep(1);
@@ -4357,7 +4456,7 @@ document.addEventListener('keydown',e=>{
 /* экран «Все ходы»: каркас строится один раз, части обновляются по мере анализа */
 function revAll(T_,R,tp){
   const run=R.phase==='run';
-  tp.innerHTML=revHead(T_,T_.rvAllT)+
+  tp.innerHTML=revHead(T_,T_.rvAllT)+revRes(T_,R)+
    (run?`<div class="row" style="align-items:center"><div class="bar"><span id="rvBar"></span></div><b class="tally" id="rvCnt"></b></div>`:'')+
    `<div class="rvdet" id="rvDet" aria-live="polite"></div>
     <div class="rvgraph"><svg id="rvG" viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="${T_.rvGraph}"></svg></div>
@@ -4396,6 +4495,7 @@ function revUpdate(){
     d=`<div class="rvtag">${rvGlyph(it.cat)}<span>${mv} · ${cn}</span></div>
      <div>${T_.rvWin}: ${Math.round(it.wb)}% → ${Math.round(it.wa)}% · ${T_.rvEv}: ${rvLab(pos)}</div>`;
     if(it.cat==='missed')d+=`<div>${T_.rvMissedT}</div>`;
+    if(R.clk&&R.clk.log[it.k]!=null)d+=`<div class="rvclk">${T_.rvClk}: <b>${TBClock.fmt(R.clk.log[it.k])}</b></div>`;
     const line=pvSan(it.fen,R.E[it.k].pv);
     if(line.length)d+=`<div>${T_.rvLine}: <b>${line.join(' ')}</b></div>`;
   }
@@ -4440,7 +4540,7 @@ function revUpdate(){
 }
 function rvVB(wide){
   const sv=$('scene')&&$('scene').querySelector('svg');if(!sv)return;
-  if(sv.classList.contains('pzb')){delete sv.dataset.crop;sv.setAttribute('viewBox',wide?`${TB.x-44} ${TB.y} ${TB.s+44} ${TB.s}`:`${TB.x} ${TB.y} ${TB.s} ${TB.s}`);sv.classList.toggle('pzb-wide',!!wide);}   /* доска трека: ровно клетки (+ шкала оценки слева) */
+  if(sv.classList.contains('pzb')){delete sv.dataset.crop;sv.setAttribute('viewBox',wide?`${TB.x-RV_EVW} ${TB.y} ${TB.s+RV_EVW} ${TB.s}`:`${TB.x} ${TB.y} ${TB.s} ${TB.s}`);sv.classList.toggle('pzb-wide',!!wide);}   /* доска трека: ровно клетки (+ шкала оценки слева) */
   else{sv.dataset.crop=wide?'352 14 448 424':'376 14 424 424';applyCrop();}
   if(!wide&&$('evb'))$('evb').innerHTML='';
 }
@@ -4490,7 +4590,7 @@ function revDrawAll(R){
   }
   $('hl').innerHTML=h;$('fx2').innerHTML=rvArrows(ar,flip);rvPieces(fen,flip);
   /* шкала оценки сбоку от доски */
-  const e=R.E[idx]||{wp:50},wp=e.wp,bx=TB.x-38,bw=14,wh=TB.s*wp/100;
+  const e=R.E[idx]||{wp:50},wp=e.wp,pz=pzOn(),bx=pz?TB.x-15:TB.x-38,bw=pz?12:14,wh=TB.s*wp/100;
   const wy=flip?TB.y:TB.y+TB.s-wh;
   $('evb').innerHTML=`<rect x="${bx}" y="${TB.y}" width="${bw}" height="${TB.s}" rx="3" style="fill:var(--rv-ev-b,#2b2b2b);stroke:var(--rv-ev-line,#2b2b2b)" stroke-width="2"/><rect x="${bx}" y="${wy}" width="${bw}" height="${wh}" rx="3" style="fill:var(--rv-ev-w,#F4F0E6)"/><line x1="${bx}" x2="${bx+bw}" y1="${TB.y+TB.s/2}" y2="${TB.y+TB.s/2}" style="stroke:var(--rv-g-cur,#D43A2C)" stroke-width="2"/>`;
 }
@@ -4509,7 +4609,7 @@ function revDrawAll(R){
 }
 
 /* ================= звук: три канала (музыка, голос сказок, звуки игры) — redesign.js ================= */
-{const _render=render;render=function(){_render();syncStreak();if(window.TBAuth)TBAuth.chrome();if(window.TBSpace)TBSpace.chrome();TBR.afterRender();};}
+{const _render=render;render=function(){if(view!=='play')plAutoPause(true);_render();syncStreak();if(window.TBAuth)TBAuth.chrome();if(window.TBSpace)TBSpace.chrome();TBR.afterRender();};}
 /* ================= мост для auth.js: регистрация, кабинеты, прогресс на сервере =================
    Записи прогресса для API (aul_id / task_id; status всегда 'solved', stars 0, tumar_id только у уроков шахмат):
      chess.<урок>/lesson · chess.<урок>/<задача аула> · aldar.<урок>/lesson · tales.<id>/tale · legends.<id>/legend
