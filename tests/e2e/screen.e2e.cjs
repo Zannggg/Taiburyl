@@ -70,15 +70,15 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
     // ход чужой фигурой и невозможный ход ничего не делают
     await tap(p, phone, 'g8'); await tap(p, phone, 'e1'); await tap(p, phone, 'h5');
     assert.equal(await p.locator('#board .pc[data-sq="e1"]').count(), 1);
-    await p.click('#hintB'); assert.equal(await msg(p), 'Ходит ладья');
+    await p.click('#hintB'); assert.equal(await msg(p), 'Попробуйте ходом ладьи');
     await p.click('#hintB'); assert.equal(await msg(p), 'Посмотрите на последнюю горизонталь');
     assert.equal(await p.isDisabled('#hintB'), true, 'подсказок две');
-    ok(`${w}px: неверный ход → «Попробуйте ещё», позиция возвращается; подсказки «Ходит ладья» → «последняя горизонталь»`);
+    ok(`${w}px: неверный ход → «Попробуйте ещё», позиция возвращается; подсказки «Попробуйте ходом ладьи» → «последняя горизонталь»`);
 
     /* ---- 3. верный ход (на телефоне нажатиями, на компьютере перетаскиванием) ---- */
     if (phone) { await tap(p, phone, 'e1'); await tap(p, phone, 'e8'); } else await drag(p, 'e1', 'e8');
     await p.waitForFunction(() => window.TBScreen.debug().phase === 'done');
-    assert.match(await msg(p), /^Отлично!/);
+    assert.match(await msg(p), /^Отлично!\s*Мат! Ладья вышла на последнюю горизонталь — королю некуда бежать\.$/);
     assert.equal(await p.textContent('#goMore'), 'Ещё задача');
     assert.equal(await p.textContent('#goAbout'), 'О Тайбурыле');
     assert.equal(await p.getAttribute('#goMore', 'href'), '/#puzzles');
@@ -112,10 +112,10 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
     await tap(k.p, k.phone, 'b3'); await tap(k.p, k.phone, 'f7');
     await k.p.waitForFunction(() => /Қайта көріңіз/.test(document.getElementById('msg').textContent));
     await k.p.waitForFunction(() => !window.TBScreen.debug().busy);
-    await k.p.click('#hintB'); assert.equal(await msg(k.p), 'Тура жүреді');
+    await k.p.click('#hintB'); assert.equal(await msg(k.p), 'Турамен жүріп көріңіз');
     await tap(k.p, k.phone, 'e1'); await tap(k.p, k.phone, 'e8');
     await k.p.waitForSelector('#goAbout');
-    assert.match(await msg(k.p), /^Керемет!/);
+    assert.match(await msg(k.p), /^Керемет!\s*Мат! Тура соңғы қатарға шықты — патшаның қашар жері жоқ\.$/);
     assert.equal(await k.p.textContent('#goMore'), 'Тағы есеп шешу');
     assert.equal(await k.p.textContent('#goAbout'), 'Тайбурыл туралы');
     assert.deepEqual(k.src.map((x) => x.ev), ['open', 'solve']);
@@ -123,7 +123,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
     await k.p.waitForSelector('.lp');
     assert.equal(await k.p.getAttribute('.lp', 'lang'), 'kk');
     await noHScroll(k.p, `${w} лендинг`);
-    ok(`${w}px: kk по языку браузера («Ақтар жүреді…», «Қайта көріңіз», «Тура жүреді», «Керемет!»), переключатель, «Тайбурыл туралы» → лендинг`);
+    ok(`${w}px: kk по языку браузера («Ақтар жүреді…», «Қайта көріңіз», «Турамен жүріп көріңіз», «Керемет!»), переключатель, «Тайбурыл туралы» → лендинг`);
     await k.ctx.close();
 
     /* ---- 6. возвращающийся посетитель тоже попадает на лендинг; сохранённый язык сильнее языка браузера ---- */
