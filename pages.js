@@ -40,6 +40,8 @@ kz:{
     kinds:{self:'Өзім үшін',parent:'Ата-ана',teacher:'Мұғалім'},chart:'Күн сайынғы тіркелулер, 30 күн',active:'Белсенді қолданушылар (≥1 есеп)',
     solved:'Шешілген есептер',tests:'Өткен тесттер',groups:'Мұғалім топтары',groupsA:'7 күнде белсенді',groupsT:'барлығы',hw:'Берілген тапсырмалар',
     subs:'Жазылымдар',subsA:'белсенді',subsE:'7 күнде аяқталады',subsM:'осы айда, ₸',subsNo:'0008 миграциясы әлі қолданылмаған',
+    src:'Дереккөздер',srcLead:'?src= сілтемелері (мысалы, Нархоздағы экран): есепті ашқандар / шешкендер. Анонимді: IP мен cookie сақталмайды.',
+    srcTag:'Белгі',srcOpen:'Ашқандар',srcSolve:'Шешкендер',srcDays:'Күндер бойынша, 30 күн',srcDate:'Күні',srcNo:'Әзірге дерек жоқ',
     note:'Белсенділік топ балалары мен аккаунттар бойынша есептеледі. Қонақтар (тіркелусіз) тек Cloudflare Web Analytics-те көрінеді.',json:'JSON'}
 },
 ru:{
@@ -69,6 +71,8 @@ ru:{
     kinds:{self:'Для себя',parent:'Родитель',teacher:'Учитель'},chart:'Регистрации по дням, 30 дней',active:'Активные пользователи (≥1 задача)',
     solved:'Решённые задачи',tests:'Пройденные тесты',groups:'Группы учителей',groupsA:'активны за 7 дней',groupsT:'всего',hw:'Выданные задания',
     subs:'Подписки',subsA:'активных',subsE:'истекают за 7 дней',subsM:'за этот месяц, ₸',subsNo:'Миграция 0008 ещё не применена',
+    src:'Источники',srcLead:'Ссылки с ?src= (например, экран в Нархозе): открыли задачу / решили. Анонимно: IP и cookie не хранятся.',
+    srcTag:'Метка',srcOpen:'Открыли',srcSolve:'Решили',srcDays:'По дням, 30 дней',srcDate:'Дата',srcNo:'Пока нет данных',
     note:'Активность считается по детям групп и аккаунтам. Гости без регистрации видны только в Cloudflare Web Analytics.',json:'JSON'}
 }};
 const T=()=>TX[lang];
@@ -188,6 +192,19 @@ function barChart(days){
   return `<svg class="st-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t.chart)}">${ticks}${bars}${labels}</svg>
     <div class="st-leg">${parts.map(([k,c])=>`<span><i style="background:${c}"></i>${esc(t.kinds[k])}</span>`).join('')}</div>`;
 }
+/* «Источники»: метки ?src= — открыли / решили за сегодня, 7 и 30 дней, ниже — по дням (functions/api/admin/stats.js → sources) */
+function srcBlock(src,t){
+  const tot=(src&&src.totals)||[],days=(src&&src.by_day)||[];
+  const pair=v=>`${fmt(v.opens)} / ${fmt(v.solves)}`;
+  const head=`<p class="v-muted">${esc(t.srcLead)}</p>`;
+  if(!tot.length&&!days.length)return `<section class="v-card st-src" id="stSrc"><h2>${esc(t.src)}</h2>${head}<p class="v-muted">${esc(t.srcNo)}</p></section>`;
+  return `<section class="v-card st-src" id="stSrc"><h2>${esc(t.src)}</h2>${head}
+    <div class="ad-tw"><table class="ad-tbl st-tbl"><thead><tr><th scope="col">${esc(t.srcTag)}</th>${['today','d7','d30'].map(k=>`<th scope="col">${esc(t[k])}<br><small>${esc(t.srcOpen)} / ${esc(t.srcSolve)}</small></th>`).join('')}</tr></thead>
+    <tbody>${tot.map(r=>`<tr><th scope="row">${esc(r.src)}</th><td>${pair(r.today)}</td><td>${pair(r.d7)}</td><td>${pair(r.d30)}</td></tr>`).join('')}</tbody></table></div>
+    <h3>${esc(t.srcDays)}</h3>
+    <div class="ad-tw"><table class="ad-tbl st-tbl st-srcd"><thead><tr><th scope="col">${esc(t.srcDate)}</th><th scope="col">${esc(t.srcTag)}</th><th scope="col">${esc(t.srcOpen)}</th><th scope="col">${esc(t.srcSolve)}</th></tr></thead>
+    <tbody>${days.map(d=>`<tr><td>${esc(d.date.slice(8,10)+'.'+d.date.slice(5,7)+'.'+d.date.slice(0,4))}</td><th scope="row">${esc(d.src)}</th><td>${fmt(d.opens)}</td><td>${fmt(d.solves)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
 function renderStats(){
   const t=T().st;
   if(stErr){root.innerHTML=`${header()}<main class="lp-wrap pg-main"><h1 class="pg-h1">${esc(t.title)}</h1><div class="v-card"><p>${esc(T().ad.need)}</p><a class="v-btn v-btn--primary" href="/#adult">${esc(T().login)}</a></div></main>`;return;}
@@ -208,7 +225,7 @@ function renderStats(){
       <section class="v-card"><h2>${esc(t.groups)}</h2><div class="st-row">${num(t.groupsA,s.teacher_groups.active7)}${num(t.groupsT,s.teacher_groups.total)}</div></section>
       <section class="v-card"><h2>${esc(t.hw)}</h2><div class="st-row">${num(t.d7,s.homework.d7)}${num(t.d30,s.homework.d30)}${num(t.groupsT,s.homework.total)}</div></section>
       <section class="v-card"><h2>${esc(t.subs)}</h2>${s.subscriptions?`<div class="st-row">${num(t.subsA,s.subscriptions.active)}${num(t.subsE,s.subscriptions.expiring7)}${num(t.subsM,s.subscriptions.month_kzt)}</div>`:`<p class="v-muted">${esc(t.subsNo)}</p>`}</section>
-    </div><p class="v-muted st-note">${esc(t.note)}</p></main>`;
+    </div>${srcBlock(s.sources,t)}<p class="v-muted st-note">${esc(t.note)}</p></main>`;
 }
 
 /* ================= общее ================= */

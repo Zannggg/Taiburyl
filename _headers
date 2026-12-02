@@ -10,6 +10,8 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/screen*
+  Cache-Control: no-cache
 /app.js
   Cache-Control: no-cache
 /redesign*

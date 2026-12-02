@@ -3,7 +3,7 @@
 // Диалект: обычный SQL; специфика D1 ограничена API prepare/bind/batch (см. docs/MIGRATION.md).
 import { newId } from './crypto.js';
 
-export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments', 'plans', 'subscriptions'];
+export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments', 'plans', 'subscriptions', 'src_stats'];
 
 // Группы и семьи без активности столько секунд удаляются автоматически (60 дней).
 export const SPACE_TTL = 60 * 86400;
@@ -15,6 +15,16 @@ export const isUniqueViolation = (err) => /UNIQUE constraint failed|SQLITE_CONST
 // кэш проверки схемы 0007 (на изолят); true не перепроверяется, false — раз в минуту
 const SELF = { ok: null, at: 0 };
 const SUBS = { ok: null, at: 0 };   // то же для миграции 0008 (подписки)
+
+// Таблица счётчиков источников (миграция 0009). Если миграцию ещё не применили, /api/src создаёт её сам — тем же SQL.
+export const SRC_TABLE_SQL = `CREATE TABLE IF NOT EXISTS src_stats (
+  day    TEXT NOT NULL CHECK (length(day) = 10),
+  src    TEXT NOT NULL CHECK (length(src) BETWEEN 1 AND 32),
+  opens  INTEGER NOT NULL DEFAULT 0,
+  solves INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, src)
+)`;
+const noTable = (err) => /no such table/i.test(String((err && err.message) || ''));
 
 export function createDb(d1) {
   const q = (sql, ...args) => d1.prepare(sql).bind(...args);
@@ -80,6 +90,27 @@ export function createDb(d1) {
     subsOfUser: (userId) => all('SELECT * FROM subscriptions WHERE account_id = ? ORDER BY created_at DESC LIMIT 50', userId),
     founderUsed: async (price) => (await one(`SELECT COUNT(DISTINCT account_id) AS n FROM subscriptions WHERE plan = 'personal' AND amount_kzt = ?`, price)).n,
     // ---------- статистика (/api/admin/stats) ----------
+    // ---------- источники рекламы (src_stats) ----------
+    // +1 к счётчику field ('opens' | 'solves') метки src за сутки day. Новая метка заводится, только пока за сутки их меньше cap.
+    async srcHit(day, src, field, cap) {
+      if (field !== 'opens' && field !== 'solves') throw new Error('bad field');
+      const hit = async () => {
+        if (await run(`UPDATE src_stats SET ${field} = ${field} + 1 WHERE day = ? AND src = ?`, day, src)) return true;
+        return !!(await run(`INSERT OR IGNORE INTO src_stats (day, src, opens, solves)
+          SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM src_stats WHERE day = ?) < ?`,
+          day, src, field === 'opens' ? 1 : 0, field === 'solves' ? 1 : 0, day, cap));
+      };
+      try { return await hit(); } catch (err) {
+        if (!noTable(err)) throw err;
+        await d1.prepare(SRC_TABLE_SQL).run();
+        return hit();
+      }
+    },
+    // строки за сутки с fromDay (YYYY-MM-DD) включительно; без таблицы — пусто
+    async srcRows(fromDay) {
+      try { return await all('SELECT day, src, opens, solves FROM src_stats WHERE day >= ? ORDER BY day DESC, opens DESC, src', fromDay); }
+      catch (err) { if (noTable(err)) return []; throw err; }
+    },
     async statsRaw(t) {
       const self = await this.selfReady(), subs = await this.subsReady();
       const kind = self ? `CASE WHEN self_learner = 1 THEN 'self' ELSE role END` : 'role';

@@ -1970,6 +1970,11 @@ function setTrack(k){trackPref=k==='puzzles'?'puzzles':'tales';try{localStorage.
   const ap=$('app');if(ap){ap.classList.add('tb-swap');setTimeout(()=>ap.classList.remove('tb-swap'),400);}
   clearTimers();view=track()==='puzzles'?'ptrain':'map';if(window.TBTrainer&&view==='ptrain'){TBTrainer.home();return;}render();window.scrollTo({top:0});}
 if(!location.hash)view=TBR.isNewVisitor()?'intro':track()==='puzzles'?'ptrain':mode==='aldar'?'amap':'map';
+/* реклама /?src=… (screen.js): «Тағы есеп шешу» → #puzzles — трек «Ойнай аламын», сразу набор «мат в 1 ход»; «Тайбурыл туралы» → #about — лендинг */
+let openPzSet=null;
+if(h0==='puzzles'){trackPref='puzzles';try{localStorage.setItem('tb-track','puzzles');localStorage.setItem('tb-intro','1');}catch(e){}view='ptrain';openPzSet='mateIn1-1';}
+else if(h0==='about')view='intro';
+if(h0==='puzzles'||h0==='about')try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
 if(window.TBSpace&&TBSpace.wantsWho())view='space'; /* устройство вошло по коду группы/семьи: каждый раз сначала «Кім ойнайды?» */
 const ERT={robe:'#2C6E8E',trim:C.gold,kind:'ert'};
 function eagle(){
@@ -4610,4 +4615,5 @@ TBR.init({LS,track:()=>track(),trackLocked:()=>!!trackForced,setTrack:k=>setTrac
   openLegend(i,set){legSet=set||0;legI=i;legP=0;legPromo=null;view='legend';render();window.scrollTo({top:0});}});
 
 render();
+if(openPzSet&&view==='ptrain'&&window.TBTrainer)TBTrainer.open(openPzSet);
 })();
