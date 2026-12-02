@@ -14,7 +14,7 @@ const WA_KK = 'Сәлем! Тайбурыл туралы пікірім: ', WA_R
   const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP taiburyl.com 127.0.0.1'] });
   const errors = [];
   /* app.js отдаём с одной добавленной строкой (только в тесте), чтобы вызвать настоящую complete() */
-  const appJs = fs.readFileSync(__dirname + '/../../app.js', 'utf8').replace(/\nrender\(\);\n\}\)\(\);\s*$/, '\nwindow.__complete=complete;render();\n})();');
+  const appJs = fs.readFileSync(__dirname + '/../../app.js', 'utf8').replace(/\nrender\(\);\n((?:if\(openPzSet[^\n]*\n)?)\}\)\(\);\s*$/, (m, tail) => '\nwindow.__complete=complete;render();\n' + tail + '})();');
 assert.ok(appJs.includes('window.__complete'), 'тестовая подстановка не сработала');
   const mk = async (w, h, init) => {
     const phone = w < 760;
