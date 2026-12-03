@@ -536,3 +536,23 @@ details.ax-kidd[open]>summary::after{content:"▴"}
   .ax-kida .btn{flex:1}
 }
 .tools{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+
+/* ---------- шахматные часы (app.js renderPlay, clock.js): над и под доской, у своей стороны ----------
+   Ширина цифр фиксирована (tabular-nums, min-width), высота строки постоянная: при смене секунд/десятых и повороте экрана ничего не прыгает */
+.clk{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 14px;border-radius:10px;box-sizing:border-box;width:100%;
+  background:rgba(255,255,255,.12);color:#F4F0E6;font-weight:800}
+.clk[hidden]{display:none}
+.clk-n{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clk-t{font-size:1.6rem;line-height:1;font-variant-numeric:tabular-nums;min-width:5.6ch;text-align:right}
+.clk.on{background:#F4F0E6;color:#1d1d1d;box-shadow:0 0 0 3px var(--gold,#E3B23C)}
+.clk.low .clk-t{color:#FF8A7A}
+.clk.on.low{background:#B3261E;color:#fff;box-shadow:0 0 0 3px #FF8A7A}
+.clk.on.low .clk-t{color:#fff}
+.clk.paused .clk-t{opacity:.65}
+.scene.has-clk{flex-direction:column;align-items:stretch;gap:8px}
+body.fit .scene.has-clk{grid-template-rows:auto minmax(0,1fr) auto;gap:6px;place-items:center stretch}
+body.fit .scene.has-clk>svg{justify-self:center}
+.tccust{display:flex;flex-wrap:wrap;gap:10px}
+.tccust label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9rem}
+.tccust input{width:7.5em;min-height:44px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;font:inherit;font-weight:800;background:#fff;color:var(--ink)}
+.rvtc{white-space:nowrap}

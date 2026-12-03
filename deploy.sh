@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")"
 rm -rf deploy
 mkdir deploy
-cp index.html _headers app.js auth.js space.js trainer.js openings.js assess.js styles.css privacy.html licenses.html redesign.js redesign.css brand.css pz.css redesign-config.js redesign-texts.js deploy/
+cp index.html _headers app.js clock.js auth.js space.js trainer.js openings.js assess.js styles.css privacy.html licenses.html redesign.js redesign.css brand.css pz.css redesign-config.js redesign-texts.js deploy/
 # v2: дизайн-система, лендинг, тарифы, отдельные страницы (/pricing, /admin, /admin/stats), иконки и превью ссылок
 cp ui.css v2.css v2.js nicks.js landing.js plans.json pricing.html pages.js favicon.svg favicon-32.png apple-touch-icon.png icon-192.png icon-512.png manifest.webmanifest og-image.png og-image-ru.png robots.txt deploy/
 # реклама /?src=…: лёгкая страница с одной задачей (functions/index.js отдаёт её вместо приложения)

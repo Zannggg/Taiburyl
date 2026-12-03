@@ -293,8 +293,8 @@ html.trk-pz body.fit .page{overflow:visible}
 html.trk-pz .toggle i{background:var(--pz-track)}
 html.trk-pz .toggle[aria-pressed="true"] i{background:var(--pz-acc)}
 html.trk-pz .spread .page .kicker,html.trk-pz .spread .page .eyebrow{letter-spacing:.04em;text-transform:none;color:var(--pz-mute)}
-html.trk-pz .scene>svg.pzb.pzb-wide{aspect-ratio:428/384}
-html.trk-pz body.fit .scene>svg.pzb.pzb-wide{aspect-ratio:428/384;width:min(100%,calc((100dvh - 150px)*1.115))}
+html.trk-pz .scene>svg.pzb.pzb-wide{aspect-ratio:402/384}
+html.trk-pz body.fit .scene>svg.pzb.pzb-wide{aspect-ratio:402/384;width:min(100%,calc((100dvh - 150px)*1.047))}
 html.trk-pz .spread .page .meta{font:500 .9rem/1.4 var(--pz-font);letter-spacing:0;text-transform:none;color:var(--pz-mute)}
 html.trk-pz .spread .page .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--pz-line2)!important;border-radius:var(--tb-r-btn);overflow:hidden;gap:0;background:none}
 html.trk-pz .spread .page .tabs button{border:0;border-radius:0;background:transparent;color:var(--pz-mute);font:600 .9rem var(--pz-font);min-height:40px;box-shadow:none}
@@ -419,6 +419,8 @@ html.trk-pz .note{color:var(--pz-mute)}
 html.trk-pz .rvdet,html.trk-pz .cbub,html.trk-pz .rvsum{background:var(--pz-track);color:var(--pz-text);border:1px solid var(--pz-line);border-radius:var(--tb-r-card);box-shadow:none}
 html.trk-pz .rvsum{padding:12px 14px;font-weight:700;line-height:1.45}
 html.trk-pz .rvac,html.trk-pz .rvlist{background:var(--pz-card);border:1px solid var(--pz-line);border-radius:var(--tb-r-btn)}
+/* список ходов прокручивается: скругление-«пилюля» (--tb-r-btn = 999px в ui.css) срезало номера ходов и края списка */
+html.trk-pz .rvlist{border-radius:12px}
 html.trk-pz .rvac b{color:var(--pz-text)}
 html.trk-pz .rvm{color:var(--pz-text)}
 html.trk-pz .rvm[aria-current="true"]{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-text)}
@@ -444,3 +446,19 @@ html.trk-pz .sp-keybox small,html.trk-pz .sp-codebox small,html.trk-pz .sp-hwhd,
 html.trk-pz .ax-avb{background:var(--pz-card);color:var(--pz-text);border-color:var(--pz-line)}
 html.trk-pz .ax-avb.on{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);box-shadow:none}
 html.trk-pz .ax-avb small{color:var(--pz-text)}
+
+/* ---------- шахматные часы в треке «играющих» ---------- */
+html.trk-pz .scene.has-clk,html.trk-pz body.fit .scene.has-clk{display:flex;flex-direction:column;align-items:center;gap:8px}
+html.trk-pz .scene.has-clk>svg.pzb,html.trk-pz body.fit .scene.has-clk>svg.pzb,html.trk-pz .scene.has-clk>.clk{width:min(100%,max(260px,calc(100dvh - 250px)))}
+html.trk-pz .clk{background:var(--pz-card);color:var(--pz-text);border:1px solid var(--pz-line);border-radius:var(--tb-r-card);box-shadow:none;font-family:var(--pz-font)}
+html.trk-pz .clk-n{font-weight:600;color:var(--pz-mute)}
+html.trk-pz .clk-t{font-weight:800}
+html.trk-pz .clk.on{background:var(--pz-text);color:var(--pz-card);border-color:var(--pz-text)}
+html.trk-pz .clk.on .clk-n{color:var(--pz-card)}
+/* < 10 с — красные (свой красный: в v2 акцент --pz-acc чёрный) */
+html.trk-pz .clk.low .clk-t{color:#B3261E}
+html[data-pz=dark].trk-pz .clk.low .clk-t{color:#FF8A7A}
+html.trk-pz .clk.on.low,html[data-pz=dark].trk-pz .clk.on.low{background:#B3261E;border-color:#B3261E;color:#fff;box-shadow:none}
+html.trk-pz .clk.on.low .clk-t,html.trk-pz .clk.on.low .clk-n,html[data-pz=dark].trk-pz .clk.on.low .clk-t{color:#fff}
+html.trk-pz .tccust input{border:1px solid var(--pz-line2);border-radius:var(--tb-r-card);background:var(--pz-card);color:var(--pz-text);font-family:var(--pz-font)}
+html.trk-pz [data-tc][aria-pressed="true"]{background:var(--pz-acc-bg);border-color:var(--pz-acc-t);color:var(--pz-text);box-shadow:none}
