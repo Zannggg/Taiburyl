@@ -130,7 +130,8 @@ function stats(){const n=data?data.openings.length:26;   /* до загрузк�
 /* ================= данные ================= */
 function loadData(){
   if(data||busy)return;busy=true;err=false;
-  fetch('openings/index.json',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw new Error('http');return r.json();})
+  const m=document.querySelector('meta[name="tb-data"]'),dv=m&&/^[0-9a-f]{6,64}$/.test(m.content)?'?v='+m.content:'';   /* версия данных из сборки */
+  fetch('openings/index.json'+dv,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw new Error('http');return r.json();})
     .then(o=>{data=o&&Array.isArray(o.openings)?o:null;if(!data)err=true;},()=>{err=true;})
     .then(()=>{busy=false;if(visible())render();});
 }

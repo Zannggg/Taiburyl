@@ -16,6 +16,26 @@
   Cache-Control: no-cache
 /clock.js
   Cache-Control: no-cache
+/auth.js
+  Cache-Control: no-cache
+/v2.js
+  Cache-Control: no-cache
+/nicks.js
+  Cache-Control: no-cache
+/landing.js
+  Cache-Control: no-cache
+/pages.js
+  Cache-Control: no-cache
+/ui.css
+  Cache-Control: no-cache
+/v2.css
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache, no-store
+  Content-Type: application/javascript; charset=utf-8
+/service-worker.js
+  Cache-Control: no-cache, no-store
+  Content-Type: application/javascript; charset=utf-8
 /redesign*
   Cache-Control: no-cache
 /trainer.js

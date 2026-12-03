@@ -19,7 +19,7 @@ assert.ok(appJs.includes('window.__complete'), 'тестовая подстан�
   const mk = async (w, h, init) => {
     const phone = w < 760;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
-    await ctx.route('**/app.js', (r) => r.fulfill({ contentType: 'application/javascript', body: appJs }));
+    await ctx.route(/\/app\.js(\?|$)/, (r) => r.fulfill({ contentType: 'application/javascript', body: appJs }));
     await ctx.addInitScript((i) => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (i) Object.entries(i).forEach(([k, v]) => localStorage.setItem(k, v)); } }, init || null);
     const p = await ctx.newPage(); const reqs = [];
     p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message)); p.on('request', (r) => reqs.push(r.url()));

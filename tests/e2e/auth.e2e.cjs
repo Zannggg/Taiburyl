@@ -44,7 +44,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   const newCtx = browser.newContext.bind(browser);
   browser.newContext = async (o) => {
     const c = await newCtx(o);
-    await c.route('**/auth.js', async (r) => { const res = await r.fetch(); const body = (await res.text()).replace('const REGISTRATION_OVERRIDE=false;', 'const REGISTRATION_OVERRIDE=true;'); await r.fulfill({ response: res, body }); });
+    await c.route(/\/auth\.js(\?|$)/, async (r) => { const res = await r.fetch(); const body = (await res.text()).replace('const REGISTRATION_OVERRIDE=false;', 'const REGISTRATION_OVERRIDE=true;'); await r.fulfill({ response: res, body }); });
     return c;
   };
   const errors = [];

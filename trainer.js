@@ -133,7 +133,9 @@ const solvedIn=key=>done[key]?Object.keys(done[key]).length:0;
 const totalIn=key=>index&&index[key]?index[key]:0;
 
 /* ================= данные ================= */
-async function getJSON(url){const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw new Error('http '+r.status);return r.json();}
+/* версия данных из сборки (scripts/stamp_build.mjs → <meta name="tb-data">): новые наборы не берутся из старого кэша */
+const DATA_V=(()=>{const m=document.querySelector('meta[name="tb-data"]');return m&&/^[0-9a-f]{6,64}$/.test(m.content)?'?v='+m.content:'';})();
+async function getJSON(url){const r=await fetch(url+DATA_V,{credentials:'same-origin'});if(!r.ok)throw new Error('http '+r.status);return r.json();}
 function loadIndex(){
   if(index||indexBusy)return;
   indexBusy=true;indexErr=false;

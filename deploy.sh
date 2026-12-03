@@ -15,4 +15,8 @@ cp -R fonts audio assets puzzles openings admin deploy/
 rm -rf deploy/assets/src
 if [ -d vendor ] && [ -n "$(ls vendor | head -1)" ]; then cp -R vendor deploy/; fi
 find deploy -name .DS_Store -delete
+# старый сервис-воркер (если где-то остался) удаляет сам себя: sw.js и service-worker.js
+cp sw.js deploy/sw.js && cp sw.js deploy/service-worker.js
+# версия по хешу: ссылки на js/css в HTML получают ?v=<хеш файла>, данные — <meta name="tb-data">
+node scripts/stamp_build.mjs deploy
 echo "deploy/: $(find deploy -type f | wc -l) файлов"
