@@ -122,11 +122,14 @@ const BAD_SRC = [
   'қотақ', 'котак', 'сігем', 'сігу', 'сікті', 'сікт', 'аміне', 'аманды', 'жалап', 'қаншық', 'каншык', 'ақмақ', 'акмак', 'шешеңді', 'әкеңді', 'есек',
   // en
   'xuy', 'xui', 'pizd', 'blya', 'blyat', 'suka', 'eban', 'ebat', 'mudak', 'pidor', 'kotak', 'zhalap', 'kanshyk',
-  'fuck', 'fuk', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'nigga', 'fag', 'whore', 'slut', 'asshole', 'bastard', 'rape', 'nazi', 'hitler', 'porn', 'sex', 'penis', 'vagina',
+  'fuck', 'fuk', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'nigg', 'nigga', 'fag', 'whore', 'slut', 'asshole', 'bastard', 'nazi', 'hitler', 'porn', 'sex', 'penis', 'vagina',
 ];
 export const BAD = [...new Set(BAD_SRC.flatMap((w) => [nickSkeleton(w), nickSkeleton(w, false)]).filter((x) => x.length >= 3))];
 // проверяем 4 вида: со сжатием повторов и без, и с h → x (латинская h вместо «х»)
 export const isBadNick = (s) => {
+  /* число-суффикс «-42» проверяем отдельно от слова: цифры в нём — номер, а не замена букв (иначе «Тұлпар-3» → «…pape») */
+  const m = /^(.*\D)-(\d{1,4})$/.exec(String(s || ''));
+  if (m && !isBadNick(m[1])) return false;
   const a = nickSkeleton(s), b = nickSkeleton(s, false);
   const hx = (f) => f.replace(/(^|[^zc])h/g, '$1x');   // но не «zh» (ж) и «ch» (ч, ш)
   const forms = [a, b, hx(a), hx(b)];

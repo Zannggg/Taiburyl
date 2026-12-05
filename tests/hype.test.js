@@ -62,7 +62,8 @@ test('логика: последовательность по нарастающ
 test('ники: 3–20 букв/цифр/дефис, фильтр мата kk/ru/en с похожими буквами и разделителями; предложенные ники чистые', () => {
   for (const bad of ['хуй', 'Xyй', 'h.u.i', 'ПИЗДА', 'p1zd4', 'blyat', 'с у к а', 'F.U.C.K', 'қотақ', 'жалап', 'каншык', 'nigga', 'Ebat-1']) assert.ok(isBadNick(bad), bad);
   for (const ok of ['Сұңқар-42', 'Барыс-7', 'Arman', 'Әлихан', 'Kotya', 'Hyper', 'Ақбота', 'Жұлдыз-3', 'Ақбөкен-9', 'Daniyar']) assert.ok(!isBadNick(ok), ok);
-  for (const w of NICK_WORDS) assert.ok(!isBadNick(w), w);
+  for (const w of NICK_WORDS) for (let i = 0; i < 100; i++) assert.ok(!isBadNick(`${w}-${i}`), `${w}-${i}`);   /* «Тұлпар-3» не путать с мат-корнями */
+  assert.ok(isBadNick('Сука-1') && isBadNick('fuck-7') && isBadNick('Pi-zda'));
   for (let i = 0; i < 50; i++) assert.equal(parseNick(genNick()).length > 0, true);
   for (const bad of ['ab', 'a'.repeat(21), 'Сұңқар 42', '-Барыс', 'Барыс-', 'a.b', 'email@x.kz', '<b>']) assert.throws(() => parseNick(bad), /INVALID_NICK/, bad);
   assert.throws(() => parseNick('сука-99'), /BAD_NICK/);
@@ -245,8 +246,9 @@ test('/c/<slug>: переход в приложение /?c=<slug>, экран ?
 
 test('«Бөлісу» и метрики Жылдам в /api/admin/stats: игры, средний счёт, D1/D7, нажатия и открытия ?src=share', async () => {
   assert.equal((await client().post('/api/hype/share', { how: 'fax' })).status, 400);
-  assert.equal((await client().post('/api/hype/share', { how: 'share' })).data.counted, true);
+  assert.equal((await client().post('/api/hype/share', { how: 'button' })).data.counted, true);
   await client().post('/api/hype/share', { how: 'copy' });
+  await client().post('/api/hype/share', { how: 'button' });
   await client().post('/api/src', { src: 'share', ev: 'open' });
   const h = (await (await adminClient()).get('/api/admin/stats')).data.hype;
   assert.ok(h.today.games >= 1); assert.ok(h.today.avg > 0); assert.ok(h.d30.players >= 1);

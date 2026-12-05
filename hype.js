@@ -428,6 +428,7 @@ async function cardBlob(L){
 const count=how=>{fetch('/api/hype/share',{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify({how})}).catch(()=>{});};
 async function share(L){
   const T=tx(),text=T.shareText(L.score),box=$('hyShareBox');
+  count('button');
   let blob=null;try{blob=await cardBlob(L);}catch(e){}
   const file=blob&&typeof File==='function'?new File([blob],`taiburyl-zhyldam-${L.score}.png`,{type:'image/png'}):null;
   try{
