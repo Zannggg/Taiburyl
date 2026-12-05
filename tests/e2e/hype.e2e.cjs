@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 const EVENT = process.env.EVENT || 'e2e-ev';
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(BASE);   /* настоящий Cloudflare не принимает чужой cf-connecting-ip */
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
 
@@ -19,7 +20,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   const errors = [];
   const mk = async (w, h, init, opt) => {
     const phone = w < 760;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, colorScheme: (opt && opt.dark) ? 'dark' : 'light', extraHTTPHeaders: { 'cf-connecting-ip': rnd() } });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, colorScheme: (opt && opt.dark) ? 'dark' : 'light', ...(LOCAL ? { extraHTTPHeaders: { 'cf-connecting-ip': rnd() } } : {}) });
     await ctx.addInitScript((i) => {
       try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) {}   /* в тесте — фолбэк «скачать / скопировать» */
       if (!sessionStorage.getItem('s0')) { sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); if (i) Object.entries(i).forEach(([k, v]) => localStorage.setItem(k, v)); }
