@@ -35,13 +35,21 @@ kz:{
     addB:'Тарифті қосу',added:'Тариф қосылды.',subsOf:'Осы аккаунттың жазылымдары',
     activeT:'Белсенді жазылымдар',expT:'7 күнде аяқталатындар',empty:'Жоқ.',founder:(u,l)=>`Құрылтайшы бағасы: ${u} / ${l}`,
     cols:['Email','Тариф','Дейін','Сома','Түсініктеме',''],cancel:'Болдырмау',cancelQ:'Бұл жазылымды болдырмау керек пе?',cancelled:'болдырылмады',
-    err:{INVALID_DATE:'Күн дұрыс емес.',INVALID_AMOUNT:'Сома дұрыс емес.',INVALID_PLAN:'Тариф дұрыс емес.',NOT_FOUND:'Аккаунт табылмады.',BAD_REQUEST:'Деректерді тексеріңіз.',NOT_AVAILABLE:'0008 миграциясы қолданылмаған.',INTERNAL:'Сервер қатесі.'}},
+    err:{INVALID_DATE:'Күн дұрыс емес.',INVALID_AMOUNT:'Сома дұрыс емес.',INVALID_PLAN:'Тариф дұрыс емес.',NOT_FOUND:'Аккаунт табылмады.',BAD_REQUEST:'Деректерді тексеріңіз.',NOT_AVAILABLE:'0008 миграциясы қолданылмаған.',INTERNAL:'Сервер қатесі.',
+      INVALID_SLUG:'Сілтеме: латын әріптері, сандар, сызықша (2–32).',SLUG_TAKEN:'Мұндай сілтеме бар.'},
+    ev:{title:'Челлендждер · Жылдам',lead:'Әр челлендждің өз кестесі бар: taiburyl.com/c/<сілтеме>. Экранға: ?screen=1. Уақыт — Алматы.',notReady:'0010 миграциясы әлі қолданылмаған.',
+      slug:'Сілтеме',titleL:'Атауы',starts:'Басталуы',ends:'Аяқталуы',mode:'Ойын',min:n=>`${n} минут`,create:'Челлендж ашу',created:'Челлендж ашылды.',
+      none:'Әзірге челлендж жоқ.',players:'қатысушы',runs:'ойын',open:'Сілтеме',screen:'Экран',board:'Кесте',hideBoard:'Жабу',del:'Жою',delQ:'Челлендж, оның қатысушылары мен ойындары жойылады. Жою керек пе?',
+      hide:'Жасыру',show:'Қайтару',hidden:'жасырылған',empty:'Кесте бос.',st:{soon:'басталмады',live:'жүріп жатыр',over:'аяқталды'},
+      week:'Апта кестесі · 3 минут',weekLead:'Ересектердің жалпы кестесі (тек лақап ат). «Жасыру» — жолды кестеден алып тастайды.'}},
   st:{title:'Статистика',tz:'Уақыт — Алматы (UTC+5)',regs:'Жаңа тіркелулер',today:'Бүгін',d7:'7 күн',d30:'30 күн',
     kinds:{self:'Өзім үшін',parent:'Ата-ана',teacher:'Мұғалім'},chart:'Күн сайынғы тіркелулер, 30 күн',active:'Белсенді қолданушылар (≥1 есеп)',
     solved:'Шешілген есептер',tests:'Өткен тесттер',groups:'Мұғалім топтары',groupsA:'7 күнде белсенді',groupsT:'барлығы',hw:'Берілген тапсырмалар',
     subs:'Жазылымдар',subsA:'белсенді',subsE:'7 күнде аяқталады',subsM:'осы айда, ₸',subsNo:'0008 миграциясы әлі қолданылмаған',
     src:'Дереккөздер',srcLead:'?src= сілтемелері (мысалы, Нархоздағы экран): есепті ашқандар / шешкендер. Анонимді: IP мен cookie сақталмайды.',
     srcTag:'Белгі',srcOpen:'Ашқандар',srcSolve:'Шешкендер',srcDays:'Күндер бойынша, 30 күн',srcDate:'Күні',srcNo:'Әзірге дерек жоқ',
+    hy:'Жылдам (блиц-есептер)',hyGames:'Ойындар',hyAvg:'Орташа ұпай',hyPlayers:'Ойыншылар (құрылғы)',hyEv:'оның ішінде челлендж',hyRet:'Қайта оралу',hyRetN:(r,c)=>`${r} / ${c}`,
+    hyShare:'Бөлісу',hyClicks:'«Бөлісу» басылды',hyOpens:'?src=share ашылды',hyNo:'0010 миграциясы әлі қолданылмаған',
     note:'Белсенділік топ балалары мен аккаунттар бойынша есептеледі. Қонақтар (тіркелусіз) тек Cloudflare Web Analytics-те көрінеді.',json:'JSON'}
 },
 ru:{
@@ -66,13 +74,21 @@ ru:{
     addB:'Включить тариф',added:'Тариф включён.',subsOf:'Подписки этого аккаунта',
     activeT:'Активные подписки',expT:'Истекают в ближайшие 7 дней',empty:'Нет.',founder:(u,l)=>`Цена основателя: ${u} / ${l}`,
     cols:['Email','Тариф','До','Сумма','Комментарий',''],cancel:'Отменить',cancelQ:'Отменить эту подписку?',cancelled:'отменена',
-    err:{INVALID_DATE:'Неверная дата.',INVALID_AMOUNT:'Неверная сумма.',INVALID_PLAN:'Неверный тариф.',NOT_FOUND:'Аккаунт не найден.',BAD_REQUEST:'Проверьте данные.',NOT_AVAILABLE:'Миграция 0008 не применена.',INTERNAL:'Ошибка сервера.'}},
+    err:{INVALID_DATE:'Неверная дата.',INVALID_AMOUNT:'Неверная сумма.',INVALID_PLAN:'Неверный тариф.',NOT_FOUND:'Аккаунт не найден.',BAD_REQUEST:'Проверьте данные.',NOT_AVAILABLE:'Миграция 0008 не применена.',INTERNAL:'Ошибка сервера.',
+      INVALID_SLUG:'Ссылка: латинские буквы, цифры, дефис (2–32).',SLUG_TAKEN:'Такая ссылка уже есть.'},
+    ev:{title:'Челленджи · Жылдам',lead:'У каждого челленджа своя таблица: taiburyl.com/c/<ссылка>. Для экрана: ?screen=1. Время — Алматы.',notReady:'Миграция 0010 ещё не применена.',
+      slug:'Ссылка',titleL:'Название',starts:'Начало',ends:'Конец',mode:'Игра',min:n=>`${n} минут${n===3?'ы':''}`,create:'Создать челлендж',created:'Челлендж создан.',
+      none:'Челленджей пока нет.',players:'участников',runs:'игр',open:'Ссылка',screen:'Экран',board:'Таблица',hideBoard:'Свернуть',del:'Удалить',delQ:'Челлендж, его участники и игры будут удалены. Удалить?',
+      hide:'Скрыть',show:'Вернуть',hidden:'скрыт',empty:'Таблица пуста.',st:{soon:'не начался',live:'идёт',over:'завершён'},
+      week:'Таблица недели · 3 минуты',weekLead:'Общая таблица взрослых (только ник). «Скрыть» убирает строку из таблицы.'}},
   st:{title:'Статистика',tz:'Время — Алматы (UTC+5)',regs:'Новые регистрации',today:'Сегодня',d7:'7 дней',d30:'30 дней',
     kinds:{self:'Для себя',parent:'Родитель',teacher:'Учитель'},chart:'Регистрации по дням, 30 дней',active:'Активные пользователи (≥1 задача)',
     solved:'Решённые задачи',tests:'Пройденные тесты',groups:'Группы учителей',groupsA:'активны за 7 дней',groupsT:'всего',hw:'Выданные задания',
     subs:'Подписки',subsA:'активных',subsE:'истекают за 7 дней',subsM:'за этот месяц, ₸',subsNo:'Миграция 0008 ещё не применена',
     src:'Источники',srcLead:'Ссылки с ?src= (например, экран в Нархозе): открыли задачу / решили. Анонимно: IP и cookie не хранятся.',
     srcTag:'Метка',srcOpen:'Открыли',srcSolve:'Решили',srcDays:'По дням, 30 дней',srcDate:'Дата',srcNo:'Пока нет данных',
+    hy:'Жылдам (блиц-задачи)',hyGames:'Игры',hyAvg:'Средний счёт',hyPlayers:'Игроки (устройства)',hyEv:'из них в челленджах',hyRet:'Возвращаемость',hyRetN:(r,c)=>`${r} из ${c}`,
+    hyShare:'Шеры',hyClicks:'Нажали «Поделиться»',hyOpens:'Открыли ?src=share',hyNo:'Миграция 0010 ещё не применена',
     note:'Активность считается по детям групп и аккаунтам. Гости без регистрации видны только в Cloudflare Web Analytics.',json:'JSON'}
 }};
 const T=()=>TX[lang];
@@ -112,7 +128,8 @@ function renderPricing(){
 }
 
 /* ================= /admin ================= */
-const A={me:null,err:null,q:'',found:null,sel:null,form:{plan:'personal',until:'',amount:'',note:''},msg:null,list:null,busy:false};
+const A={me:null,err:null,q:'',found:null,sel:null,form:{plan:'personal',until:'',amount:'',note:''},msg:null,list:null,busy:false,
+  ev:null,evOff:false,evMsg:null,evOpen:null,evBoard:null,week:null};
 const roleName=r=>T().ad.roles[r]||r;
 const planName=p=>T().pr.names[p]||p;
 function errMsg(e){const m=T().ad.err;return m[e.code]||m.INTERNAL;}
@@ -146,12 +163,74 @@ function renderAdmin(){
     ${form}
     ${L?`<section class="v-card"><div class="ad-top"><h2>${esc(t.expT)}</h2><span class="v-chip">${esc(t.founder(L.founder.used,L.founder.limit))}</span></div>${subRows(L.expiring,true)}</section>
     <section class="v-card"><h2>${esc(t.activeT)}</h2>${subRows(L.active,true)}</section>`:''}
+    ${evBlock()}
   </main>`;
+}
+/* ---- челленджи Жылдам и «Жасыру / Скрыть» (functions/api/admin/events, /api/admin/hide) ---- */
+const fmtDT=t=>{const d=new Date((t+5*3600)*1000),p=n=>String(n).padStart(2,'0');return `${p(d.getUTCDate())}.${p(d.getUTCMonth()+1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;};
+const localIn=t=>new Date((t+5*3600)*1000).toISOString().slice(0,16);
+const evState=e=>{const n=Date.now()/1000;return n<e.starts_at?'soon':n>=e.ends_at?'over':'live';};
+function boardRows(rows,kind){
+  const t=T().ad.ev;if(!rows||!rows.length)return `<p class="v-muted">${esc(t.empty)}</p>`;
+  return `<ol class="ad-lb">${rows.map(r=>`<li class="${r.hidden?'ad-off':''}" data-row="${esc(r.id)}"><span class="ad-rk">${r.rank}</span><b>${esc(r.nick)}</b><span class="ad-num">${fmt(r.score)}</span>
+    ${r.id?`<button type="button" class="v-btn v-btn--sm" data-hide="${esc(kind)}" data-id="${esc(r.id)}" data-on="${r.hidden?0:1}">${esc(r.hidden?t.show:t.hide)}</button>`:''}</li>`).join('')}</ol>`;
+}
+function evBlock(){
+  const t=T().ad.ev;
+  if(A.evOff)return `<section class="v-card" id="adEv"><h2>${esc(t.title)}</h2><p class="v-muted">${esc(t.notReady)}</p></section>`;
+  if(!A.ev)return '';
+  const now=Math.floor(Date.now()/1000),d0=localIn(now+86400-((now+5*3600)%3600)),d1=localIn(now+86400*2-((now+5*3600)%3600));
+  const list=A.ev.length?`<ul class="ad-evs">${A.ev.map(e=>{const st=evState(e),open=A.evOpen===e.id;return `<li class="ad-ev">
+    <div class="ad-evh"><div><b>${esc(e.title)}</b> <span class="v-chip">${esc(t.st[st])}</span><br><small class="v-muted">/c/${esc(e.slug)} · ${esc(fmtDT(e.starts_at))} — ${esc(fmtDT(e.ends_at))} · ${esc(t.min(e.mode))} · ${e.players} ${esc(t.players)} · ${e.runs} ${esc(t.runs)}</small></div>
+    <div class="ad-links"><a class="v-btn v-btn--sm" href="/c/${esc(e.slug)}" target="_blank" rel="noopener">${esc(t.open)}</a><a class="v-btn v-btn--sm" href="/c/${esc(e.slug)}?screen=1&lang=${lang==='ru'?'ru':'kk'}" target="_blank" rel="noopener">${esc(t.screen)}</a>
+      <button type="button" class="v-btn v-btn--sm" data-evb="${esc(e.id)}">${esc(open?t.hideBoard:t.board)}</button><button type="button" class="v-btn v-btn--sm" data-evdel="${esc(e.id)}">${esc(t.del)}</button></div></div>
+    ${open?`<div class="ad-evb">${A.evBoard?boardRows(A.evBoard,'event'):'<p class="v-muted">…</p>'}</div>`:''}</li>`;}).join('')}</ul>`:`<p class="v-muted">${esc(t.none)}</p>`;
+  return `<section class="v-card" id="adEv"><h2>${esc(t.title)}</h2><p class="v-muted">${esc(t.lead)}</p>
+    <form class="ad-form" id="adEvForm"><div class="ad-fields">
+      <label class="v-field"><span>${esc(t.slug)}</span><input id="evSlug" required maxlength="32" pattern="[a-z0-9][a-z0-9\-]{0,30}[a-z0-9]" placeholder="narxoz" autocomplete="off"></label>
+      <label class="v-field"><span>${esc(t.titleL)}</span><input id="evTitle" required maxlength="60" placeholder="Narxoz Demo Day"></label>
+      <label class="v-field"><span>${esc(t.starts)}</span><input id="evStarts" type="datetime-local" required value="${esc(d0)}"></label>
+      <label class="v-field"><span>${esc(t.ends)}</span><input id="evEnds" type="datetime-local" required value="${esc(d1)}"></label>
+      <label class="v-field"><span>${esc(t.mode)}</span><select id="evMode" class="v-input"><option value="3">${esc(t.min(3))}</option><option value="5">${esc(t.min(5))}</option></select></label></div>
+      ${A.evMsg?`<p class="ad-msg ${A.evMsg.err?'err':'ok'}" role="${A.evMsg.err?'alert':'status'}">${esc(A.evMsg.text)}</p>`:''}
+      <button type="submit" class="v-btn v-btn--primary">${esc(t.create)}</button></form>
+    ${list}
+    <h3>${esc(t.week)}</h3><p class="v-muted">${esc(t.weekLead)}</p><div id="adWeek">${A.week?boardRows(A.week,'week'):'<p class="v-muted">…</p>'}</div></section>`;
+}
+async function evLoad(){
+  try{A.ev=(await api('GET','/api/admin/events')).events;}catch(e){if(e.status===503)A.evOff=true;return;}
+  try{A.week=(await api('GET','/api/hype/board?scope=week&mode=3')).rows;}catch(e){A.week=[];}
+}
+async function evCreate(){
+  const g=id=>String((document.getElementById(id)||{}).value||'').trim();
+  try{await api('POST','/api/admin/events',{slug:g('evSlug').toLowerCase(),title:g('evTitle'),starts:g('evStarts'),ends:g('evEnds'),mode:Number(g('evMode'))});
+    A.evMsg={text:T().ad.ev.created,err:false};await evLoad();}catch(e){A.evMsg={text:errMsg(e),err:true};}
+  renderAdmin();
+}
+async function evBoard(id){
+  if(A.evOpen===id){A.evOpen=null;A.evBoard=null;renderAdmin();return;}
+  A.evOpen=id;A.evBoard=null;renderAdmin();
+  try{A.evBoard=(await api('GET','/api/admin/events/'+encodeURIComponent(id))).board;}catch(e){A.evBoard=[];}
+  renderAdmin();
+}
+async function evDel(id){
+  if(!confirm(T().ad.ev.delQ))return;
+  try{await api('DELETE','/api/admin/events/'+encodeURIComponent(id));if(A.evOpen===id){A.evOpen=null;A.evBoard=null;}await evLoad();}catch(e){A.evMsg={text:errMsg(e),err:true};}
+  renderAdmin();
+}
+async function evHide(b){
+  const kind=b.dataset.hide,id=b.dataset.id,on=b.dataset.on==='1';
+  /* строка пропадает (или возвращается) сразу, запрос — следом */
+  const list=kind==='week'?A.week:A.evBoard;
+  if(kind==='week'&&on&&list)A.week=list.filter(r=>r.id!==id);else if(list){const r=list.find(x=>x.id===id);if(r)r.hidden=on;}
+  renderAdmin();
+  try{await api('POST','/api/admin/hide',{kind,id,hidden:on});}catch(e){A.evMsg={text:errMsg(e),err:true};renderAdmin();}
 }
 async function adminLoad(){
   try{A.me=await api('GET','/api/admin/me');}catch(e){A.err=T().ad.need;renderAdmin();return;}
   if(A.me.subs_ready){try{A.list=await api('GET','/api/admin/subscriptions');}catch(e){}}
   renderAdmin();
+  await evLoad();renderAdmin();
 }
 async function adminSearch(){
   A.q=String((document.getElementById('adQ')||{}).value||'').trim();if(A.q.length<3)return;
@@ -205,6 +284,21 @@ function srcBlock(src,t){
     <div class="ad-tw"><table class="ad-tbl st-tbl st-srcd"><thead><tr><th scope="col">${esc(t.srcDate)}</th><th scope="col">${esc(t.srcTag)}</th><th scope="col">${esc(t.srcOpen)}</th><th scope="col">${esc(t.srcSolve)}</th></tr></thead>
     <tbody>${days.map(d=>`<tr><td>${esc(d.date.slice(8,10)+'.'+d.date.slice(5,7)+'.'+d.date.slice(0,4))}</td><th scope="row">${esc(d.src)}</th><td>${fmt(d.opens)}</td><td>${fmt(d.solves)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
+/* «Жылдам»: партии, средний счёт, игроки, возвращаемость D1/D7, шеры (functions/api/admin/stats.js → hype) */
+function hyBlock(h,t){
+  if(!h)return `<section class="v-card" id="stHype"><h2>${esc(t.hy)}</h2><p class="v-muted">${esc(t.hyNo)}</p></section>`;
+  const ks=['today','d7','d30'],row=(l,f)=>`<tr><th scope="row">${esc(l)}</th>${ks.map(k=>`<td>${f(k)}</td>`).join('')}</tr>`;
+  const ret=k=>{const r=h.retention[k];return r.pct==null?'—':`${r.pct}% <small class="v-muted">(${esc(t.hyRetN(r.returned,r.cohort))})</small>`;};
+  return `<section class="v-card" id="stHype"><h2>${esc(t.hy)}</h2>
+    <div class="ad-tw"><table class="ad-tbl st-tbl"><thead><tr><th></th>${ks.map(k=>`<th scope="col">${esc(t[k])}</th>`).join('')}</tr></thead><tbody>
+      ${row(t.hyGames,k=>`${fmt(h[k].games)}${h[k].events?` <small class="v-muted">(${esc(t.hyEv)}: ${fmt(h[k].events)})</small>`:''}`)}
+      ${row(t.hyAvg,k=>h[k].avg==null?'—':String(h[k].avg))}
+      ${row(t.hyPlayers,k=>fmt(h[k].players))}
+      ${row(t.hyClicks,k=>fmt(h.shares.clicks[k]))}
+      ${row(t.hyOpens,k=>fmt(h.shares.opens[k]))}
+    </tbody></table></div>
+    <div class="st-row">${['d1','d7'].map(k=>`<div class="st-n"><span>${esc(t.hyRet)} ${k.toUpperCase()}</span><b>${ret(k)}</b></div>`).join('')}</div></section>`;
+}
 function renderStats(){
   const t=T().st;
   if(stErr){root.innerHTML=`${header()}<main class="lp-wrap pg-main"><h1 class="pg-h1">${esc(t.title)}</h1><div class="v-card"><p>${esc(T().ad.need)}</p><a class="v-btn v-btn--primary" href="/#adult">${esc(T().login)}</a></div></main>`;return;}
@@ -225,7 +319,7 @@ function renderStats(){
       <section class="v-card"><h2>${esc(t.groups)}</h2><div class="st-row">${num(t.groupsA,s.teacher_groups.active7)}${num(t.groupsT,s.teacher_groups.total)}</div></section>
       <section class="v-card"><h2>${esc(t.hw)}</h2><div class="st-row">${num(t.d7,s.homework.d7)}${num(t.d30,s.homework.d30)}${num(t.groupsT,s.homework.total)}</div></section>
       <section class="v-card"><h2>${esc(t.subs)}</h2>${s.subscriptions?`<div class="st-row">${num(t.subsA,s.subscriptions.active)}${num(t.subsE,s.subscriptions.expiring7)}${num(t.subsM,s.subscriptions.month_kzt)}</div>`:`<p class="v-muted">${esc(t.subsNo)}</p>`}</section>
-    </div>${srcBlock(s.sources,t)}<p class="v-muted st-note">${esc(t.note)}</p></main>`;
+    </div>${hyBlock(s.hype,t)}${srcBlock(s.sources,t)}<p class="v-muted st-note">${esc(t.note)}</p></main>`;
 }
 
 /* ================= общее ================= */
@@ -236,9 +330,12 @@ function render(){
 root.addEventListener('click',e=>{
   const lg=e.target.closest('[data-lg]');if(lg){lang=lg.dataset.lg==='ru'?'ru':'kz';lset('tb-lang',lang);render();return;}
   const a=e.target.closest('[data-acc]');if(a&&A.found){A.sel=A.found.find(x=>x.id===a.dataset.acc)||null;A.msg=null;renderAdmin();return;}
-  const c=e.target.closest('[data-cancel]');if(c){adminCancel(c.dataset.cancel);}
+  const c=e.target.closest('[data-cancel]');if(c){adminCancel(c.dataset.cancel);return;}
+  const hb=e.target.closest('[data-hide]');if(hb){evHide(hb);return;}
+  const eb=e.target.closest('[data-evb]');if(eb){evBoard(eb.dataset.evb);return;}
+  const ed=e.target.closest('[data-evdel]');if(ed){evDel(ed.dataset.evdel);}
 });
-root.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='adSearch')adminSearch();else if(e.target.id==='adForm'&&!A.busy)adminAdd();});
+root.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='adSearch')adminSearch();else if(e.target.id==='adForm'&&!A.busy)adminAdd();else if(e.target.id==='adEvForm')evCreate();});
 render();
 if(page==='pricing'){
   fetch('/plans.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{plans=j;render();}).catch(()=>{});
