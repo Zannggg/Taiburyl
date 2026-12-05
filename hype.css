@@ -1,0 +1,132 @@
+/* «Жылдам», челлендж, кольцо цели, рейтинг, комбо (hype.js). Только токены ui.css: светлая и тёмная тема (html[data-theme="dark"]) сами. */
+.hy-page{max-width:760px;margin:0 auto}
+.hy-hero h1{font-size:2.2rem;margin:4px 0 6px}
+.hy-hero p{color:var(--muted);margin:0 0 12px}
+.hy-modes{display:inline-flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--paper);margin:4px 0 10px}
+.hy-mode{min-height:40px;padding:0 18px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--ink);font:600 .95rem var(--font);cursor:pointer}
+.hy-mode.on{background:var(--btn);color:var(--btn-t)}
+.hy-best{font-weight:600;color:var(--gold-t);margin:4px 0 12px}
+.hy-go{min-width:180px;min-height:52px!important;font-size:1.08rem!important}
+
+/* ход партии: счёт, комбо, попытки, время */
+.hy-head{margin-bottom:6px}
+.hy-hud{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;margin:6px 0 6px}
+.hy-score{display:flex;flex-direction:column;line-height:1.05}
+.hy-score small{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hy-score b{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.hy-combo{justify-self:start;min-height:30px;padding:0 12px;border-radius:var(--r-pill);font:800 .95rem var(--font);display:flex;align-items:center;opacity:0;transform:scale(.8);transition:opacity .2s,transform .2s}
+.hy-combo.on{opacity:1;transform:none;background:var(--gold-bg);color:var(--gold-t)}
+.hy-combo.x3{background:var(--err-bg);color:var(--err)}
+.hy-lives{display:flex;gap:2px;font-size:1.25rem;line-height:1}
+.hy-lives i{font-style:normal;color:var(--track)}
+.hy-lives i.on{color:var(--err)}
+.hy-time b{font:800 1.5rem var(--font);font-variant-numeric:tabular-nums}
+.hy-time b.low{color:var(--err)}
+.hy-bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin-bottom:8px}
+.hy-bar i{display:block;height:100%;background:var(--ink);transition:width .25s linear}
+
+/* телефон: счёт, жизни и время всегда видны — прижаты к низу над нижним меню */
+@media (max-width:759px){
+  .hy-hudw{position:fixed;left:0;right:0;bottom:var(--hy-bn,0px);z-index:29;background:var(--surface);border-top:1px solid var(--line);padding:4px 16px 0;box-shadow:0 -6px 16px rgba(0,0,0,.08)}
+  .hy-hudw .hy-hud{margin:0 0 4px}
+  .hy-hudw .hy-bar{margin:0 -16px;border-radius:0;height:4px}
+  .stage:has(.hy-hudw){padding-bottom:calc(84px + 64px)}
+}
+/* в «Жылдам» пустая плашка подсказки не нужна */
+.stage:has(.hy-hudw) .pt-msg:empty{display:none}
+/* всплывающие +N / −N и ×2 над доской */
+#scene{position:relative}
+.hy-float{position:absolute;left:50%;top:38%;transform:translate(-50%,0);font:800 2.2rem var(--font);pointer-events:none;z-index:6;text-shadow:0 2px 8px rgba(0,0,0,.35);animation:hy-up 1.3s ease-out forwards}
+.hy-float.up{color:#3FBF7A}.hy-float.down{color:#F07B6B}
+.hy-float.hy-pts{top:52%;font-size:1.8rem;color:#F0C766;animation-duration:.85s}
+@keyframes hy-up{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.08)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px) scale(1)}}
+.hy-combo-pop{position:absolute;right:6%;top:6%;font:900 3rem var(--font);color:#F0C766;z-index:6;pointer-events:none;text-shadow:0 3px 10px rgba(0,0,0,.4);animation:hy-pop .9s ease-out forwards}
+@keyframes hy-pop{0%{opacity:0;transform:scale(.4) rotate(-12deg)}30%{opacity:1;transform:scale(1.25) rotate(4deg)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
+
+/* итог партии */
+.hy-res{text-align:center}
+.hy-why{margin:6px 0 0;color:var(--muted);font-weight:600}
+.hy-big{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.hy-big b{font:900 5rem/1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.hy-fl{font-size:2.6rem}
+.hy-rec{display:inline-block;margin:4px 0 8px;padding:6px 16px;border-radius:var(--r-pill);background:var(--err);color:#fff;font-weight:800;animation:hy-pop2 .6s ease-out}
+@keyframes hy-pop2{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.hy-line{margin:0 0 10px;color:var(--muted)}
+.hy-rank{font-weight:700;margin:10px 0 0}
+.hy-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:420px;margin:8px auto}
+.hy-grid i{width:18px;height:18px;border-radius:4px;background:var(--ok)}
+.hy-grid i.no{background:var(--err)}
+.hy-res .pt-btns{justify-content:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+.hy-shbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:14px}
+.hy-shbox img{border-radius:10px;border:1px solid var(--line);width:108px;height:135px}
+.hy-shbox code{flex-basis:100%;font-size:.85rem;color:var(--muted);word-break:break-all}
+
+/* таблицы */
+.hy-board h2{font-size:1.15rem;margin:0 0 10px}
+.hy-rows{list-style:none;margin:0;padding:0}
+.hy-rows li{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.hy-rows li:last-child{border-bottom:0}
+.hy-rows li.me{background:var(--gold-bg);border-radius:10px}
+.hy-rk{font-weight:800;color:var(--muted);text-align:center}
+.hy-rows li:nth-child(1) .hy-rk{color:var(--gold-t)}
+.hy-nk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hy-rows b{font-variant-numeric:tabular-nums;font-size:1.05rem}
+.hy-nick .hm-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hy-nf,.hy-join{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.hy-nf input,.hy-join input:not([type]){flex:1;min-width:160px;min-height:44px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font:500 1rem var(--font)}
+.hy-join{flex-direction:column;align-items:stretch;max-width:420px}
+.hy-join label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.hy-chk{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;font-weight:500!important;cursor:pointer;margin:6px 0}
+.hy-chk input{width:20px;height:20px;accent-color:var(--ink)}
+.hy-you{font-weight:700;margin:8px 0}
+
+/* главная трека: Жылдам, задача дня, рейтинг, кольцо цели */
+.hy-home{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:900px){.hy-home{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+.hy-tile,.hy-daily{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hy-tile h2,.hy-daily h2,.hy-rt h2{font-size:1.15rem;margin:2px 0}
+.hy-tile p,.hy-daily p{margin:0}
+.hy-dnew{flex:none;max-width:9em;text-align:right;font-size:.85rem}
+.hy-tile{background:linear-gradient(135deg,var(--surface),var(--gold-bg))}
+.hy-rt .hm-row{display:flex;justify-content:space-between;align-items:baseline}
+.hy-rv{font:800 1.8rem var(--font);font-variant-numeric:tabular-nums}
+.hy-rt .pz-delta{margin:0}
+.hy-spark{display:block;width:100%;height:64px;color:var(--ink);margin-top:6px}
+.hy-gr{display:flex;gap:16px;align-items:center}
+.hy-ring{width:92px;height:92px;flex:none}
+.hy-ring circle{fill:none;stroke-width:9}
+.hy-ring .bg{stroke:var(--track)}
+.hy-ring .fg{stroke:var(--ink);stroke-linecap:round;transition:stroke-dasharray .6s ease}
+.hy-ring .fg.full{stroke:var(--ok)}
+.hy-ring text{font:800 17px var(--font);fill:var(--ink)}
+.hy-gt h2{margin:0;font-size:1.1rem}
+.hy-gt p{margin:2px 0}
+.hy-st{font-weight:600}
+.hy-frz{font-size:.82rem}
+.hy-gsel{font-size:.88rem;color:var(--muted)}
+.hy-gsel select{margin-left:4px;min-height:32px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);font:500 .88rem var(--font);padding:0 6px}
+
+/* следующая задача сама: полоска на кнопке «Келесі» */
+.pt-auto{position:relative;overflow:hidden}
+.pt-auto::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--gold);transform-origin:left;animation:hy-auto 1.3s linear forwards}
+@keyframes hy-auto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* конфетти на рекорде */
+.hy-conf{position:fixed;inset:0;pointer-events:none;z-index:200;overflow:hidden}
+.hy-conf i{position:absolute;top:-20px;left:var(--x);width:var(--w);height:calc(var(--w) * 1.6);background:var(--c);border-radius:2px;animation:hy-fall var(--d) ease-in forwards}
+@keyframes hy-fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(var(--r))}}
+
+@media (max-width:520px){
+  .hy-hero h1{font-size:1.8rem}
+  .hy-big b{font-size:4rem}
+  .hy-hud{gap:8px}
+  .hy-score b{font-size:1.6rem}
+  .hy-time b{font-size:1.25rem}
+  .hy-ring{width:80px;height:80px}
+}
+@media (prefers-reduced-motion:reduce){
+  .hy-float,.hy-combo-pop,.hy-rec,.pt-auto::after{animation:none}
+  .hy-float{opacity:1}
+  .hy-combo-pop{display:none}
+  .hy-combo,.hy-bar i,.hy-ring .fg{transition:none}
+}

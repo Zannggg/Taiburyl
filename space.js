@@ -1036,5 +1036,7 @@ function linked(g,key){
   openAccountGroup(g.id,g.type);setMsg(tx().linkDone,false);
 }
 function openAccountGroup(id,type){S.sid=String(id);S.kind=type==='family'?'parent':'teacher';S.cab=null;S.cabErr='';S.msg=null;S.form={};S.hwForm=false;S.screen='cab';app.go('space');}
-window.TBSpace={init,render,chrome,open,openAccountGroup,linked,wantsWho,version:1};
+/* «Жылдам» (hype.js): ребёнок на устройстве группы или семьи — токен устройства и id ребёнка */
+function hypeWho(){return S.dev&&S.ctx?{kind:'kid',child_id:S.ctx.child.id,token:S.dev.token,group:S.dev.name,gtype:S.dev.type}:null;}
+window.TBSpace={init,render,chrome,open,openAccountGroup,linked,wantsWho,hypeWho,version:1};
 })();

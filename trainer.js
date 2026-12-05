@@ -194,6 +194,7 @@ const accClass=s=>!s.n?'new':s.acc>=80?'good':s.acc>=50?'mid':'weak';
    Приветствие по времени суток, «следующая задача» с мини-доской, цель дня (5 задач), план по темам со статусами.
    План: tb-plan (онбординг и тест уровня, auth.js / assess.js) или рекомендация по слабым и не начатым темам. */
 const DAY_KEY='tb-pday',GOAL=5,PLAN_TARGET=12;
+const goalN=()=>window.TBHype&&TBHype.goal?TBHype.goal():GOAL;   /* цель дня — настраивается в hype.js (по умолчанию 10) */
 const dayNum=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);};
 function today(){try{const o=JSON.parse(A.LS.getItem(DAY_KEY)||'null');if(o&&o.d===dayNum())return o.n|0;}catch(e){}return 0;}
 function bumpToday(){try{A.LS.setItem(DAY_KEY,JSON.stringify({d:dayNum(),n:today()+1}));}catch(e){}}
@@ -209,11 +210,13 @@ const secOf=th=>(SECTIONS.find(x=>x[1].includes(th))||['tactics'])[0];
 const shortTh=th=>String(tx().th[th]||th).replace(/\s*\(.*\)$/,'');
 let nextP=null;   /* {key, id, fen} — следующая нерешённая задача первой темы плана */
 function pickNext(themes){
-  const th=themes.find(t=>themeStat(t).n<PLAN_TARGET)||themes[0]||'mateIn1',key=firstLevel(th);
+  const th=themes.find(t=>themeStat(t).n<PLAN_TARGET)||themes[0]||'mateIn1',r=window.TBHype&&TBHype.rating?TBHype.rating():null;
+  const key=r?th+'-'+(r<1000?1:r<1400?2:3):firstLevel(th);   /* уровень набора — по рейтингу задач, если он уже есть */
   if(nextP&&nextP.key===key&&!(done[key]&&done[key][nextP.id]))return;
   nextP={key,th,id:null,fen:null};
   loadSet(key).then(list=>{
-    const p=list.find(q=>!(done[key]&&done[key][q[0]]))||list[0];
+    const open=list.filter(q=>!(done[key]&&done[key][q[0]])),r=window.TBHype&&TBHype.rating?TBHype.rating():null;
+    const p=(r&&window.TBRating&&open.length?TBRating.near(open,r,150):open[0])||list[0];   /* под рейтинг игрока ±150 */
     if(!nextP||nextP.key!==key)return;
     nextP.id=p[0];nextP.fen=p[1];
     if(visible()&&screen==='home'){const b=$('pzNextB');if(b)b.innerHTML=nextBoard();}
@@ -234,8 +237,9 @@ function renderHome(){
   const solverBlack=nextP&&nextP.fen?nextP.fen.split(' ')[1]==='w':false;
   const hw=extra&&extra.homeTop?extra.homeTop():'';
   const dueOp=(window.TBOpenings&&TBOpenings.due?TBOpenings.due():[])[0]||null;   /* дебют на повтор (P5) остаётся */
-  const n=Math.min(today(),GOAL);
-  const segs=`<div class="v-segs" role="img" aria-label="${esc(D.goalN(n,GOAL))}">${[...Array(GOAL)].map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+  const GOAL_=goalN(),n=Math.min(today(),GOAL_);
+  const segs=`<div class="v-segs" role="img" aria-label="${esc(D.goalN(n,GOAL_))}">${[...Array(GOAL_)].map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+  const HY=window.TBHype&&TBHype.on&&TBHype.on()?TBHype:null;   /* «Жылдам», задача дня, кольцо цели, рейтинг (hype.js) */
   const items=plan.map(th=>{const st=themeStat(th),k=Math.min(st.n,PLAN_TARGET),state=k>=PLAN_TARGET?'done':k>0?'part':'none';
     return `<li><button type="button" class="hm-pi" data-set="${firstLevel(th)}">${V?V.stIcon(state,D['st'+state[0].toUpperCase()+state.slice(1)]):''}
       <span class="hm-pt"><b>${esc(shortTh(th))}</b><small>${esc(T.sec[secOf(th)])}</small></span><span class="hm-pc">${k}/${PLAN_TARGET}</span>${V?V.icon('chevron-right','hm-chev'):''}</button></li>`;}).join('');
@@ -245,6 +249,7 @@ function renderHome(){
     <h1 class="hm-h1">${esc(V?V.greet(lang==='ru'?'ru':'kk'):'')} <em class="acc">${esc(D.cont)}</em>.</h1>
     ${indexErr?`<div class="msg pt-err">${esc(T.loadErr)} <button type="button" class="btn btn-sm" id="ptRetry">${esc(T.retry)}</button></div>`:''}
     ${hw?`<div class="pz-hw hm-hw">${hw}</div>`:''}
+    ${HY?HY.homeHTML():''}
     ${dueOp?`<div class="v-card hm-due"><span>${V?V.icon('refresh-cw'):''}${esc(D.todayOp(dueOp.name))}</span><button type="button" class="v-btn v-btn--sm" data-op="${esc(dueOp.id)}">${esc(D.start)}</button></div>`:''}
     <section class="v-card hm-next" aria-labelledby="hmNextT">
       <div class="hm-nb" id="pzNextB">${nextBoard()}</div>
@@ -253,8 +258,8 @@ function renderHome(){
         <button type="button" class="v-btn v-btn--primary" data-next="1">${esc(D.solve)}</button></div>
     </section>
     <div class="hm-cols">
-    <section class="v-card hm-goal" aria-labelledby="hmGoalT"><div class="hm-row"><h2 id="hmGoalT">${esc(D.goalT)}</h2><span class="hm-gn">${esc(D.goalN(n,GOAL))}</span></div>${segs}
-      ${n>=GOAL?`<p class="v-muted hm-gd">${esc(D.goalDone)}</p>`:''}</section>
+    ${HY?HY.goalHTML(today()):`<section class="v-card hm-goal" aria-labelledby="hmGoalT"><div class="hm-row"><h2 id="hmGoalT">${esc(D.goalT)}</h2><span class="hm-gn">${esc(D.goalN(n,GOAL_))}</span></div>${segs}
+      ${n>=GOAL_?`<p class="v-muted hm-gd">${esc(D.goalDone)}</p>`:''}</section>`}
     <section class="v-card hm-plan" aria-labelledby="hmPlanT"><div class="hm-row"><h2 id="hmPlanT">${esc(D.planT)}</h2><button type="button" class="v-link" data-tile="puzzles">${esc(D.allThemes)}</button></div>
       <ul class="hm-pl">${items}</ul></section>
     </div>
@@ -262,6 +267,7 @@ function renderHome(){
   </div>`;
   root.querySelector('.hm').onclick=e=>{
     if(e.target.closest('#ptRetry')){loadIndex();return;}
+    if(HY&&HY.wire(e))return;
     if(e.target.closest('[data-next]')){const p=nextP;if(p&&p.id)openSet(p.key,{startId:p.id});else openSet(firstLevel(plan[0]||'mateIn1'));return;}
     const t=e.target.closest('[data-tile]');
     if(t){const k=t.dataset.tile;if(k==='puzzles')showThemes();else if(k==='play')A.go('play');else if(k==='openings'&&window.TBOpenings)TBOpenings.open();else if(k==='test'&&window.TBAssess)TBAssess.open();return;}
@@ -379,7 +385,7 @@ function start(i){
   s.i=i;s.tok++;
   s.g=new window.Chess(p[1]);s.moves=p[2].split(' ');
   s.me=s.g.turn()==='w'?'b':'w';s.flip=s.me==='b';
-  s.idx=0;s.sel=null;s.last=null;s.hint=0;s.hintsUsed=0;s.errors=0;s.reported=false;s.resulted=false;s.dim=null;s.show=null;s.back=null;
+  s.idx=0;s.sel=null;s.last=null;s.hint=0;s.hintsUsed=0;s.errors=0;s.reported=false;s.resulted=false;s.rated=false;s.dim=null;s.show=null;s.back=null;
   s.phase='intro';s.msg='';s.why='';s.t0=Date.now();
   fill();draw();
   const tok=s.tok;
@@ -556,7 +562,8 @@ function move(from,to){
   }
   if(s.g.isCheckmate()){solved(true,mv);return;}   /* другой ход, но тоже мат — засчитываем */
   /* ошибка: объяснение по теме и ответ соперника (один ход Stockfish) */
-  s.errors++;s.phase='wrong';s.back=before;s.msg=s.opt&&s.opt.wrongText?s.opt.wrongText(s):T.wrong;s.why=T.why[s.theme]||'';
+  s.errors++;s.phase='wrong';s.back=before;
+  rate(s,false);s.msg=s.opt&&s.opt.wrongText?s.opt.wrongText(s):T.wrong;s.why=T.why[s.theme]||'';
   if(s.opt&&s.opt.onResult&&!s.resulted){s.resulted=true;s.opt.onResult({id:s.list[s.i][0],solved:false,errors:s.errors,hints:s.hintsUsed,rating:s.list[s.i][3]});}
   fill();slide(mv);if(A.mv)A.later(()=>A.mv('err'),140);
   if(s.g.isGameOver())return;
@@ -586,6 +593,11 @@ function burst(stars){
 }
 /* «Қатарынан N күн!» — при первой решённой задаче дня */
 const streakText=n=>A.lang()==='ru'?`Серия: ${n} ${n%10===1&&n%100!==11?'день':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'дня':'дней'} подряд!`:`Қатарынан ${n} күн!`;
+/* рейтинг задач (hype.js): одна «партия» на задачу — первая ошибка или решение; победа — без ошибок и подсказок. Тест и дебюты — не в рейтинг */
+function rate(s,win){
+  if(s.rated||(s.opt&&(s.opt.test||s.opt.list))||!window.TBHype||!TBHype.result)return;
+  s.rated=true;try{TBHype.result({id:s.list[s.i][0],rating:s.list[s.i][3]|0,win:!!win,theme:s.theme});}catch(e){}
+}
 function solved(alt,mv){
   const s=S,T=tx(),id=s.list[s.i][0];
   const stars=s.errors===0&&s.hintsUsed===0?3:(s.errors<=1&&s.hintsUsed<=1?2:1);
@@ -598,8 +610,16 @@ function solved(alt,mv){
   const sa=A.streak?A.streak():0,dayNow=A.streakInfo?A.streakInfo().last:null;
   if(first&&sa&&(sa!==sb||dayNow!==lastDay))A.toast(streakText(sa));
   report(true);
+  rate(s,s.errors===0&&s.hintsUsed===0);
   if(!s.opt&&allSolved()&&!s.setDone)s.setDone=true;
   fill();slide(mv);burst(stars);
+  /* мгновенная следующая задача: чистое решение — через 1,3 с сама открывается следующая (любое нажатие на странице отменяет) */
+  if(!(s.opt&&(s.opt.test||s.opt.list))&&stars===3&&!allSolved()&&window.TBHype&&TBHype.autoNext&&TBHype.autoNext()){
+    const nb=$('ptNext');if(nb)nb.classList.add('pt-auto');
+    const tok=s.tok,cancel=()=>{s.autoOff=true;const b=$('ptNext');if(b)b.classList.remove('pt-auto');};
+    s.autoOff=false;document.addEventListener('pointerdown',cancel,{once:true,capture:true});
+    A.later(()=>{document.removeEventListener('pointerdown',cancel,{capture:true});if(S===s&&s.tok===tok&&s.phase==='done'&&!s.autoOff&&visible())start(firstOpen((s.i+1)%s.list.length));},A.RM?1800:1300);
+  }
 }
 
 function init(bridge){
@@ -614,6 +634,6 @@ window.TBTrainer={init,render,records,guestRecords,addRecord,open:openSet,home()
   replaceTest(list,opt){A.sfCancel();S=null;screen='solve';openSet('test',Object.assign({},opt,{list}));},
   bridge:()=>A,extra:()=>extra,levelChart,tai:TAI,themeStat,planTarget:PLAN_TARGET,
   themes:()=>THEMES.slice(),sections:()=>SECTIONS.map(s=>[s[0],s[1].slice()]),themeName:th=>tx().th[th]||th,levelName:n=>tx().level(n),text:k=>tx()[k],
-  loadSet,parseKey,solvedIn,solvedIds:key=>Object.assign({},done[key]||{}),goto(i){if(S&&S.list&&S.list[i])start(i);},
+  loadSet,parseKey,solvedIn,todayCount:()=>today(),bumpToday,solvedIds:key=>Object.assign({},done[key]||{}),goto(i){if(S&&S.list&&S.list[i])start(i);},
   debug:()=>S?{key:S.key,i:S.i,id:S.list&&S.list[S.i]&&S.list[S.i][0],phase:S.phase,idx:S.idx,moves:S.moves,me:S.me,flip:S.flip,fen:S.g&&S.g.fen(),hint:S.hint,errors:S.errors,hintsUsed:S.hintsUsed,n:S.list?S.list.length:0}:null};
 })();

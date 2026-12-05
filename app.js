@@ -1577,11 +1577,20 @@ function touchStreak(){
   const diff=streak.last?dayNum(today)-dayNum(streak.last):0;
   if(!streak.last)streak.n=1;
   else if(diff===1)streak.n++;
+  else if(diff===2&&track()==='puzzles'&&useFreeze(today)){streak.n++;}   /* «мұздату» (трек «Ойнай аламын»): раз в неделю пропуск одного дня не рвёт серию */
   else if(diff>1){streakNote=t().streakNew;streak.n=1;}
   streak.last=today;
   try{LS.setItem('tb-streak',JSON.stringify(streak));}catch(e){}
   syncStreak();
   if(streakNote)setTimeout(()=>{if(streakNote)toast('');},0);
+}
+/* заморозка серии: tb-frz = {w: понедельник недели, когда она потрачена} */
+function useFreeze(today){
+  const d=new Date(today+'T12:00:00'),dw=(d.getDay()+6)%7;d.setDate(d.getDate()-dw);const w=dayKey(d);
+  let o=null;try{o=JSON.parse(LS.getItem('tb-frz')||'null');}catch(e){}
+  if(o&&o.w===w)return false;
+  try{LS.setItem('tb-frz',JSON.stringify({w}));}catch(e){}
+  return true;
 }
 const FLAME='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" fill="#E8742A"/><path d="M12 22a3 3 0 0 1-3-3c0-2 2-3 3-5 1 2 3 3 3 5a3 3 0 0 1-3 3z" fill="#F0C766"/></svg>';
 const streakLabel=n=>L==='kz'?`${n} күн қатарынан`:`${n} ${ruPl(n,'день','дня','дней')} подряд`;
@@ -1975,6 +1984,13 @@ if(!location.hash)view=TBR.isNewVisitor()?'intro':track()==='puzzles'?'ptrain':m
 let openPzSet=null;
 if(h0==='puzzles'){trackPref='puzzles';try{localStorage.setItem('tb-track','puzzles');localStorage.setItem('tb-intro','1');}catch(e){}view='ptrain';openPzSet='mateIn1-1';}
 else if(h0==='about')view='intro';
+/* «Жылдам»: челлендж /c/<slug> → /?c=<slug>; ссылка из карточки «Бөлісу» → /?src=share — трек «Ойнай аламын», сразу Жылдам */
+let openHype=null;
+{const qp=new URLSearchParams(location.search),cs=(qp.get('c')||'').toLowerCase(),sh=qp.get('src')==='share';
+  if(/^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/.test(cs))openHype={event:cs};else if(sh)openHype={share:1};
+  if(openHype){if(!trackForced){trackPref='puzzles';try{localStorage.setItem('tb-track','puzzles');localStorage.setItem('tb-intro','1');}catch(e){}}view='ptrain';}
+  if(sh){try{if(!sessionStorage.getItem('tb-src-share')){sessionStorage.setItem('tb-src-share','1');fetch('/api/src',{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify({src:'share',ev:'open'})}).catch(()=>{});}}catch(e){}
+    qp.delete('src');try{history.replaceState(null,'',location.pathname+(qp.toString()?'?'+qp:'')+location.hash);}catch(e){}}}
 if(h0==='puzzles'||h0==='about')try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
 if(window.TBSpace&&TBSpace.wantsWho())view='space'; /* устройство вошло по коду группы/семьи: каждый раз сначала «Кім ойнайды?» */
 const ERT={robe:'#2C6E8E',trim:C.gold,kind:'ert'};
@@ -4704,6 +4720,7 @@ if(window.TBTrainer)window.TBTrainer.init({C,TB,RM,LS,RELOAD,PNAME,IC_BULB,t,lan
   go(v){clearTimers();view=v;render();window.scrollTo({top:0});}});
 if(window.TBOpenings)window.TBOpenings.init();
 if(window.TBAssess)window.TBAssess.init();
+if(window.TBHype)window.TBHype.init();
 if(window.TBAuth)window.TBAuth.init(TBAPP);
 if(window.TBSpace)window.TBSpace.init(TBAPP);
 TBR.init({LS,track:()=>track(),trackLocked:()=>!!trackForced,setTrack:k=>setTrack(k),step:()=>step(),streakInfo:()=>({n:streakShown(),had:!!streak.last}),lang:()=>L,setLang:l=>setLang(l),view:()=>view,t,LESSONS,KOR,LEG,HLEG,korDone,legDone,isDone,isGated,nextIdx,nm,tumarSVG,toast,
@@ -4716,4 +4733,5 @@ TBR.init({LS,track:()=>track(),trackLocked:()=>!!trackForced,setTrack:k=>setTrac
 
 render();
 if(openPzSet&&view==='ptrain'&&window.TBTrainer)TBTrainer.open(openPzSet);
+if(openHype&&view==='ptrain'&&window.TBHype){if(openHype.event)TBHype.openEvent(openHype.event);else TBHype.open();}
 })();
