@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="kk" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Тайбурыл · Жылдам</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ui.css">
+<style>
+/* экран челленджа для большого монитора (1920×1080): тёмный, крупный топ-10, QR в углу, без звука, автообновление */
+html,body{height:100%;margin:0;background:#101010;color:#F2F0EA;overflow:hidden}
+body{font-family:var(--font);font-size:clamp(14px,1.05vw,22px)}
+.cs{display:grid;grid-template-columns:1fr minmax(260px,24vw);gap:3vw;height:100vh;box-sizing:border-box;padding:4vh 4vw}
+.cs-head{display:flex;align-items:baseline;gap:1.2vw;flex-wrap:wrap}
+.cs-brand{font-weight:800;letter-spacing:.18em;color:#E3B456;font-size:1.2em}
+.cs h1{font-size:clamp(28px,3.6vw,76px);margin:.1em 0 .1em;line-height:1.05;color:#fff;letter-spacing:-.03em}
+.cs-sub{color:#A9A498;font-size:1.2em;margin:0 0 2vh}
+.cs-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-rows:repeat(10,1fr);height:68vh;gap:.8vh}
+.cs-rows li{display:grid;grid-template-columns:4.2em 1fr auto auto;align-items:center;gap:1.2vw;padding:0 1.4vw;background:#1C1C1B;border:1px solid #2F2E2B;border-radius:14px;font-size:clamp(18px,2.1vw,44px);transition:background .4s}
+.cs-rows li.new{background:#2B2410}
+.cs-rk{font-weight:900;color:#A9A498;text-align:center}
+.cs-rows li:nth-child(1) .cs-rk{color:#F0C766}.cs-rows li:nth-child(2) .cs-rk{color:#D8D8D8}.cs-rows li:nth-child(3) .cs-rk{color:#D6965A}
+.cs-nk{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-sc{font-weight:900;font-variant-numeric:tabular-nums;color:#fff}
+.cs-hide{font:600 .45em var(--font);padding:.5em .9em;border-radius:999px;border:1px solid #E58370;background:transparent;color:#E58370;cursor:pointer}
+.cs-empty{font-size:2em;color:#A9A498;margin-top:10vh}
+.cs-side{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:2vh}
+.cs-count{font-size:1.4em;color:#A9A498}
+.cs-count b{color:#fff;font-size:1.6em;display:block}
+.cs-qr{background:#fff;border-radius:18px;padding:1.2vw}
+.cs-qr svg{display:block;width:100%;height:auto}
+.cs-url{font-weight:800;font-size:1.5em;color:#F0C766;text-align:center;word-break:break-all}
+.cs-hint{text-align:center;color:#F2F0EA;font-size:1.15em;margin:0}
+.cs-state{font-size:1.3em;color:#E3B456;font-weight:700}
+.cs-off{position:fixed;left:50%;bottom:1.5vh;transform:translateX(-50%);color:#A9A498;font-size:.9em}
+@media (max-width:900px){.cs{grid-template-columns:1fr;overflow:auto;height:auto}.cs-rows{height:auto}.cs-rows li{min-height:56px}html,body{overflow:auto}}
+</style>
+</head>
+<body>
+<main class="cs" id="cs" aria-live="polite"><p class="cs-empty">…</p></main>
+<p class="cs-off" id="csOff" hidden></p>
+<script src="/qr.js"></script>
+<script src="/cscreen.js"></script>
+</body>
+</html>
