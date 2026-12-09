@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { startServer, stopServer, client, register, BASE, GOOGLE_MOCK_PORT } from './helpers.js';
+import { startServer, stopServer, client, register, seedSpace, BASE, GOOGLE_MOCK_PORT } from './helpers.js';
 
 let mock;
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -134,14 +134,14 @@ test('Google: неверный state, чужой адресат, неподтв�
 });
 
 test('привязка группы по ключу к аккаунту учителя; кабинет группы по сессии; удаление аккаунта оставляет группу по ключу', async () => {
-  const sp = await client().post('/api/space', { type: 'group', name: 'Клуб', track: 'puzzles' });
+  const sp = { data: await seedSpace('group', 'Клуб', 'puzzles') };
   const key = sp.data.key;
   await client().post('/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, { 'x-space-key': key });
   const t = client(); await register(t, 'teacher');
   const p = client(); await register(p, 'parent');
   assert.equal((await p.post('/api/space/link', { key })).data.error.code, 'TEACHER_ONLY');
   assert.equal((await t.post('/api/space/link', { key: 'TAY-AAAA-BBBB-CCCC' })).data.error.code, 'KEY_INVALID');
-  const fam = await client().post('/api/space', { type: 'family', name: 'Отбасы' });
+  const fam = { data: await seedSpace('family', 'Отбасы') };
   assert.equal((await t.post('/api/space/link', { key: fam.data.key })).data.error.code, 'PARENT_ONLY', 'семью привязывает только родитель');
   // P5: семья по ключу привязывается к аккаунту родителя и открывается по сессии
   const lf = await p.post('/api/space/link', { key: fam.data.key });

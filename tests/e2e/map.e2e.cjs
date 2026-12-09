@@ -118,7 +118,7 @@ async function probe(p) {
     await p.locator('.pitem.lock').first().click({ force: true }); await p.waitForTimeout(200);
     assert.match(await p.evaluate(() => document.getElementById('gateBub').textContent), /4-ауылдан/); ok('закрытый аул в списке: облачко Тайбурыла');
     await p.click('#bnav [data-v=tales]'); await check('Ертегілер');
-    await p.click('#mtc'); await check('Тұмарлар');
+    await p.click('#bnav [data-v=path]'); await p.click('#tumAll'); await check('Тұмарлар');   /* телефон: тұмары — кнопка «N тұмар» на карте (в шапке — переключатель режима) */
     await p.click('#bnav [data-v=play]'); await check('Ойын');
     await p.click('#altLinks [data-go=tasks]'); await check('Есептер');
     await p.click('#bnav [data-v=play]'); await p.click('#altLinks [data-go=aldar]'); await check('Алдар Көсе');

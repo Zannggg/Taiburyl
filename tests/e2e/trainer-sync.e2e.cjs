@@ -5,6 +5,7 @@
                  node tests/e2e/trainer-sync.e2e.cjs     (BASE=http://127.0.0.1:8788) */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { seedSpace } = require('./seed.cjs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
@@ -15,7 +16,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', origin: BASE, 'cf-connecting-ip': ip, ...(headers || {}) }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json(); assert.ok(r.ok, `${method} ${path}: ${r.status} ${JSON.stringify(j)}`); return j;
   };
-  const made = await api('POST', '/api/space', { type: 'group', name: 'Шахмат клубы' });
+  const made = await seedSpace('group', 'Шахмат клубы');
   const key = { 'x-space-key': made.key };
   const kid = (await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, key)).child;
   await api('POST', '/api/space/children', { nickname: 'Аққу', avatar: 'tura' }, key);

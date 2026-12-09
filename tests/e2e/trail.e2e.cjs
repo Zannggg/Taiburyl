@@ -44,7 +44,10 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
       assert.deepEqual(blue, []); ok(`${name}px, пройдено ${done}: на юртах и ленте нет синего`);
       /* 3. стрик — только в шапке (телефон) / красной плашке (компьютер) */
       const fl = await p.evaluate(() => [...document.querySelectorAll('svg')].filter((s) => s.innerHTML.includes('#E8742A') && s.getBoundingClientRect().width > 0).map((s) => (s.closest('#plate,#mtop') || {}).id || ((s.parentElement && (s.parentElement.id || s.parentElement.className)) || '?')));
-      assert.deepEqual(fl, phone ? ['mtop'] : ['plate']); ok(`${name}px, пройдено ${done}: значок стрика один — ${phone ? 'в шапке' : 'в красной плашке'}`);
+      /* телефон: в шапке — переключатель «Балалар | Ересектер»; серия на основной карте-степи — фишка «N күн» (kidsmap), эта карта — под флагом */
+      assert.deepEqual(fl, phone ? [] : ['plate']);
+      if (phone) assert.equal(await p.locator('#mtop #streakM:visible').count(), 0, 'в шапке телефона стрика нет');
+      ok(`${name}px, пройдено ${done}: ${phone ? 'в шапке телефона стрика нет (место переключателя режима)' : 'значок стрика один — в красной плашке'}`);
       /* 4. ставка батыра: видна с самого начала; яркая и с подписью только когда пройдены все аулы */
       const od = await p.evaluate(() => { const e = document.getElementById('m3orda'), r = e.getBoundingClientRect(), st = document.getElementById('mscene').getBoundingClientRect(), cs = getComputedStyle(e), so = document.getElementById('m3soon');
         return { w: r.width, in: r.left >= st.left && r.right <= st.right && r.top >= st.top, lit: e.classList.contains('lit'), op: +cs.opacity, soon: so ? so.textContent.trim() : '', soonIn: so ? (so.getBoundingClientRect().left >= st.left && so.getBoundingClientRect().right <= st.right) : true, pass: !!document.querySelector('.m3-pass') }; });

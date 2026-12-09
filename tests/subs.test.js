@@ -19,12 +19,12 @@ test('ники: список на сайте (nicks.js) и на сервере �
   assert.ok(NICKS.length >= 18 && NICKS.length <= 24);
 });
 
-test('ребёнок: ник только из списка (с номером 2–99), повтор запроса не создаёт второго, 3 быстрых добавления — все на месте', async () => {
+test('ребёнок: ник из списка (с номером 2–99) без согласия, имя — только с согласием; повтор запроса не создаёт второго, 3 быстрых добавления — все на месте', async () => {
   const p = client();
   await register(p, 'parent');
-  assert.equal((await p.post('/api/children', { nickname: 'Вася', avatar: 'at' })).data.error.code, 'INVALID_NICKNAME');
-  assert.equal((await p.post('/api/children', { nickname: 'Барыс 100', avatar: 'at' })).data.error.code, 'INVALID_NICKNAME');
-  assert.equal((await p.post('/api/children', { nickname: 'Барыс 1', avatar: 'at' })).data.error.code, 'INVALID_NICKNAME');
+  assert.equal((await p.post('/api/children', { nickname: 'Вася', avatar: 'at' })).data.error.code, 'NAME_CONSENT_REQUIRED', 'имя без согласия родителя');
+  assert.equal((await p.post('/api/children', { nickname: 'Барыс 100', avatar: 'at' })).data.error.code, 'INVALID_NAME');
+  assert.equal((await p.post('/api/children', { nickname: 'Барыс 1', avatar: 'at' })).data.error.code, 'INVALID_NAME');
   // двойное нажатие: тот же ник два раза одновременно → один ребёнок
   const [a, b] = await Promise.all([p.post('/api/children', { nickname: 'Барыс', avatar: 'at' }), p.post('/api/children', { nickname: 'Барыс', avatar: 'at' })]);
   assert.equal(a.data.child.id, b.data.child.id);
@@ -35,7 +35,7 @@ test('ребёнок: ник только из списка (с номером 2
   assert.deepEqual(list, ['Барыс', 'Барыс 2', 'Қыран', 'Тұлпар'].sort());
   // переименование: только из списка; аватар можно менять, не трогая ник
   const id = a.data.child.id;
-  assert.equal((await p.put(`/api/children/${id}`, { nickname: 'Петя' })).data.error.code, 'INVALID_NICKNAME');
+  assert.equal((await p.put(`/api/children/${id}`, { nickname: 'Петя' })).data.error.code, 'NAME_CONSENT_REQUIRED');
   assert.equal((await p.put(`/api/children/${id}`, { nickname: 'Барыс', avatar: 'tura' })).data.child.avatar, 'tura');
 });
 

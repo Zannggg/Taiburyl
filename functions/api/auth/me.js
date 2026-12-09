@@ -1,6 +1,7 @@
 import { ApiError, json, route } from '../../_lib/http.js';
 import { currentUser, publicUser } from '../../_lib/auth.js';
 import { entitlements, publicSub } from '../../_lib/subs.js';
+import { hasConsent } from '../../_lib/childname.js';
 
 export const onRequest = route({
   async GET(ctx) {
@@ -13,6 +14,7 @@ export const onRequest = route({
     if (await ctx.db.subsReady()) { sub = await ctx.db.activeSubscription(user.id, ctx.now); if (!sub) last = await ctx.db.lastSubscription(user.id); }
     out.subscription = publicSub(sub, last, ctx.now);
     out.access = entitlements(ctx.env, sub);
+    out.name_consent = await hasConsent(ctx, { userId: user.id });   // согласие родителя на имя ребёнка уже подтверждено (v7)
     return json({ user: out });
   },
 });

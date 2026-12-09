@@ -42,8 +42,10 @@ async function doLegend(p) { /* проходит первую легенду: с
   const browser = await chromium.launch();
   /* регистрация по email выключена по умолчанию (REGISTRATION_OVERRIDE=false); этот тест включает флаг сам, подменяя строку в auth.js на лету */
   const newCtx = browser.newContext.bind(browser);
+  /* локально — случайный IP на контекст (как в остальных e2e): иначе повторные прогоны упираются в лимит регистраций с одного IP */
+  const rip = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
   browser.newContext = async (o) => {
-    const c = await newCtx(o);
+    const c = await newCtx(/^http:\/\/127\./.test(BASE) ? { ...o, extraHTTPHeaders: { 'cf-connecting-ip': rip(), ...((o && o.extraHTTPHeaders) || {}) } } : o);
     await c.route('**/auth.js', async (r) => { const res = await r.fetch(); const body = (await res.text()).replace('const REGISTRATION_OVERRIDE=false;', 'const REGISTRATION_OVERRIDE=true;'); await r.fulfill({ response: res, body }); });
     return c;
   };
@@ -73,7 +75,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   const pe = `parent-${run}@example.com`;
   await register(p, 'parent', pe);
   await p.waitForSelector('[data-form=addKid]'); ok('регистрация родителя → кабинет с формой первого ребёнка');
-  await p.click('[data-form=addKid] [data-act=nick][data-v="Арлан"]');
+  await p.click('[data-form=addKid] [data-namefill="Арлан"]');
   await p.click('[data-form=addKid] [data-av=burkit]');
   await p.click('[data-form=addKid] button[type=submit]');
   await p.waitForSelector('#axTrYes'); ok('предложено перенести гостевой прогресс');
@@ -125,9 +127,10 @@ async function doLegend(p) { /* проходит первую легенду: с
   assert.equal(q, 0); ok('связь вернулась: очередь отправлена');
 
   /* 6. код доступа */
+  /* случайный код: два последних символа времени совпадали с кодом прошлого прогона (UNIQUE) */
+  const code = 'ABCD' + Array.from({ length: 8 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random() * 31)]).join('');
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'taiburyl', '--local', '--persist-to', STATE, '--command',
-    `INSERT INTO access_codes(id,code,plan) VALUES('e2e-${run}','ABCDEFGHJK${run.slice(-2).toUpperCase().replace(/[01OIL]/g, '2')}','family_month')`], { stdio: 'ignore' });
-  const code = `ABCDEFGHJK${run.slice(-2).toUpperCase().replace(/[01OIL]/g, '2')}`;
+    `INSERT INTO access_codes(id,code,plan) VALUES('e2e-${run}','${code}','family_month')`], { stdio: 'ignore' });
   await unlock(p);
   await p.fill('[data-form=redeem] [name=code]', code);
   await p.click('[data-form=redeem] button[type=submit]');
@@ -168,7 +171,7 @@ async function doLegend(p) { /* проходит первую легенду: с
   assert.match(await t.textContent('.sp-accnote'), /Бұл топ сіздің аккаунтыңызда/);
   assert.match(await t.textContent('.sp-codebox'), /Кодты тек өз тобыңыздың балаларына беріңіз/);
   ok('группа аккаунта: новый кабинет, ключа нет, код — для детей');
-  await t.click('form[data-form=addKid] [data-act=nick][data-v="Самал"]'); await t.click('form[data-form=addKid] [data-av=tulpar]');
+  await t.click('form[data-form=addKid] [data-namefill="Самал"]'); await t.click('form[data-form=addKid] [data-av=tulpar]');
   await t.click('form[data-form=addKid] button[type=submit]');
   await t.waitForSelector('.sp-kid'); ok('учитель добавил ребёнка в группу');
 

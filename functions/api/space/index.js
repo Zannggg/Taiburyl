@@ -1,6 +1,7 @@
 import { ApiError, json, readJson, route } from '../../_lib/http.js';
 import * as v from '../../_lib/validate.js';
 import { MAX_SPACE_CHILDREN, TRACKS, publicHomework, publicSpace, publicSpaceChild, requireSpace } from '../../_lib/space.js';
+import { hasConsent, spaceSubject } from '../../_lib/childname.js';
 
 export const onRequest = route({
   // Создание кабинетов по ключу закрыто (12.2026): группы и семьи создаются только в аккаунте (/api/groups).
@@ -14,7 +15,8 @@ export const onRequest = route({
     const space = await requireSpace(ctx);
     const children = (await ctx.db.listSpaceChildren(space.id)).map(publicSpaceChild);
     const class_auls = (await ctx.db.listClassAuls(space.id)).map((r) => r.aul_id);
-    const out = { space: publicSpace(space), children, class_auls, max_children: MAX_SPACE_CHILDREN[space.type] };
+    const out = { space: publicSpace(space), children, class_auls, max_children: MAX_SPACE_CHILDREN[space.type],
+      name_consent: await hasConsent(ctx, spaceSubject(space)) };
     if (space.type === 'group' && space.track === 'puzzles') {
       // домашние задания с итогом по каждому ребёнку; точность по темам для всей группы
       out.homework = [];

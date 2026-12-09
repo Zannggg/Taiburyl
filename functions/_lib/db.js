@@ -4,7 +4,7 @@
 import { newId } from './crypto.js';
 
 export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments', 'plans', 'subscriptions', 'src_stats',
-  'player_stats', 'rating_points', 'events', 'event_players', 'rush_runs', 'daily_solves', 'metric_days'];
+  'player_stats', 'rating_points', 'events', 'event_players', 'rush_runs', 'daily_solves', 'metric_days', 'name_consents'];
 
 // Группы и семьи без активности столько секунд удаляются автоматически (60 дней).
 export const SPACE_TTL = 60 * 86400;
@@ -16,7 +16,8 @@ export const isUniqueViolation = (err) => /UNIQUE constraint failed|SQLITE_CONST
 // кэш проверки схемы 0007 (на изолят); true не перепроверяется, false — раз в минуту
 const SELF = { ok: null, at: 0 };
 const SUBS = { ok: null, at: 0 };   // то же для миграции 0008 (подписки)
-const HYPE = { ok: null, at: 0 };   // то же для миграции 0010 («Жылдам», рейтинг, лидерборды)
+const HYPE = { ok: null, at: 0 };
+const NAMES = { ok: null, at: 0 };   // то же для миграции 0011 (согласие на имя ребёнка)   // то же для миграции 0010 («Жылдам», рейтинг, лидерборды)
 
 // Таблица счётчиков источников (миграция 0009). Если миграцию ещё не применили, /api/src создаёт её сам — тем же SQL.
 export const SRC_TABLE_SQL = `CREATE TABLE IF NOT EXISTS src_stats (
@@ -224,6 +225,12 @@ export function createDb(d1) {
       await d1.batch([
         q('DELETE FROM group_tokens WHERE group_id = ?', id),
         q('DELETE FROM homework WHERE group_id = ?', id),
+        q('DELETE FROM class_stars WHERE group_id = ?', id),
+        q('DELETE FROM class_aul WHERE group_id = ?', id),
+        // дети, добавленные в кабинете группы (без родителя-владельца), удаляются вместе с группой — с именем и прогрессом;
+        // дети родителей только выходят из группы
+        ...['progress', 'puzzle_attempts', 'assessments'].map((t) => q(`DELETE FROM ${t} WHERE child_id IN (SELECT id FROM children WHERE owner_id IS NULL AND group_id = ?)`, id)),
+        q('DELETE FROM children WHERE owner_id IS NULL AND group_id = ?', id),
         q('UPDATE children SET group_id = NULL WHERE group_id = ?', id),
         q('DELETE FROM groups WHERE id = ?', id),
       ]);
@@ -439,6 +446,21 @@ export function createDb(d1) {
     deleteGroupToken: (tokenHash) => run('DELETE FROM group_tokens WHERE token_hash = ?', tokenHash),
 
     // ---------- «Жылдам», рейтинг, серия, лидерборды, челленджи (миграция 0010) ----------
+    // ---------- имена детей: согласие взрослого (миграция 0011) ----------
+    async namesReady() {
+      const now = Date.now();
+      if (NAMES.ok === true || (NAMES.ok === false && now - NAMES.at < 60000)) return NAMES.ok;
+      const r = await one(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'name_consents'`);
+      NAMES.ok = r.n === 1; NAMES.at = now;
+      return NAMES.ok;
+    },
+    hasNameConsent: ({ userId, groupId }) => (userId
+      ? one('SELECT created_at FROM name_consents WHERE user_id = ?', userId)
+      : one('SELECT created_at FROM name_consents WHERE group_id = ?', groupId)),
+    addNameConsent: ({ userId, groupId }, version, now) => run(
+      'INSERT INTO name_consents (id, user_id, group_id, policy_version, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+      newId(), userId || null, userId ? null : groupId, version, now),
+
     async hypeReady() {
       const now = Date.now();
       if (HYPE.ok === true || (HYPE.ok === false && now - HYPE.at < 60000)) return HYPE.ok;

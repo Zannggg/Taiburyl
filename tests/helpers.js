@@ -92,3 +92,17 @@ export function makeAdmin(email) {
     `DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = '${e}'); UPDATE users SET id = '${ADMIN_ID}' WHERE email = '${e}';`],
     { cwd: ROOT, stdio: 'pipe' });
 }
+
+// Прежний кабинет по ключу (группа или семья без аккаунта). Через API такие больше не создаются (POST /api/space → 410),
+// поэтому тесты кладут его прямо в локальную D1 — так же, как он лежит у прежних пользователей. → { key, space }
+export async function seedSpace(type = 'group', name = 'Шахмат клубы', track = 'tales', state = STATE) {
+  const { generateKey, generateCode, normalizeKey } = await import('../functions/_lib/codes.js');
+  const { keyHash } = await import('../functions/_lib/space.js');
+  const key = generateKey(), id = crypto.randomUUID(), join_code = generateCode(6), now = Math.floor(Date.now() / 1000);
+  const h = await keyHash(normalizeKey(key));
+  const esc = (s) => String(s).replace(/'/g, "''");
+  execFileSync('npx', ['wrangler', 'd1', 'execute', 'taiburyl', '--local', '--persist-to', state, '--command',
+    `INSERT INTO groups (id, type, teacher_id, name, join_code, key_hash, created_at, last_active_at, track) VALUES ('${id}', '${type}', NULL, '${esc(name)}', '${join_code}', '${h}', ${now}, ${now}, '${type === 'group' ? track : 'tales'}')`],
+    { cwd: ROOT, stdio: 'pipe' });
+  return { key, space: { id, type, name, join_code, track: type === 'group' ? track : 'tales', created_at: now, last_active_at: now } };
+}

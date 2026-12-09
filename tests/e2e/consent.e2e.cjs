@@ -1,4 +1,4 @@
-/* Политика v6: галочка согласия с трансграничной передачей при регистрации; экран повторного согласия у аккаунта со старой
+/* Политика v7 (имя ребёнка; с v6 — галочка трансграничной передачи): галочка согласия с трансграничной передачей при регистрации; экран повторного согласия у аккаунта со старой
    версией политики; вход ребёнка по коду группы — без экрана согласия (даже если на устройстве вошёл «старый» взрослый);
    /pricing без Kaspi; /admin по email не открывается. SHOTS=<папка> — скриншоты экрана согласия kk/ru 390/1280.
    Нужен бэкенд: sh deploy.sh && npx wrangler d1 migrations apply taiburyl --local --persist-to .e2e-state
@@ -6,6 +6,7 @@
                  node tests/e2e/consent.e2e.cjs     (BASE=https://<preview>.pages.dev — проверка Preview) */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { seedSpace } = require('./seed.cjs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 const SHOTS = process.env.SHOTS || '';
 const PASS = 'correct-horse-9';
@@ -59,18 +60,18 @@ const cleanup = [];   /* { ctx, page } — аккаунты, созданные 
     await p.click('[data-form=register] button[type=submit]'); await p.waitForSelector('[data-form=register] .ax-err');
     await p.check('[name=consent]'); await p.click('[data-form=register] button[type=submit]');
     await p.waitForSelector('[data-act=regNext]');
-    const me = await api(p, 'GET', '/api/auth/me'); assert.equal(me.data.user.consent_version, '2026-11-v6');
+    const me = await api(p, 'GET', '/api/auth/me'); assert.equal(me.data.user.consent_version, '2026-12-v7');
     await p.click('[data-act=regNext]');
     assert.equal(await p.locator('.ax-consent').count(), 0, 'новому аккаунту экран согласия не нужен');
     cleanup.push({ ctx, p });
-    ok('регистрация: галочка с трансграничной передачей обязательна, аккаунт создан с версией 2026-11-v6, экрана повторного согласия нет');
+    ok('регистрация: галочка с трансграничной передачей обязательна, аккаунт создан с версией 2026-12-v7, экрана повторного согласия нет');
   }
 
-  /* ---- 3. старый аккаунт (v5): после входа — экран согласия (kk/ru, 390/1280), кабинет закрыт до «Қабылдау» ---- */
+  /* ---- 3. старый аккаунт (v6): после входа — экран согласия (kk/ru, 390/1280), кабинет закрыт до «Қабылдау» ---- */
   for (const [w, h, lang] of [[390, 844, 'kz'], [1280, 900, 'kz'], [390, 844, 'ru'], [1280, 900, 'ru']]) {
     const [ctx, p, phone] = await mk(w, h, lang);
     const email = `consent-old-${lang}${w}-${run}@example.com`;
-    const r = await api(p, 'POST', '/api/auth/register', { email, password: PASS, role: 'parent', lang: lang === 'ru' ? 'ru' : 'kk', consent_version: '2026-11-v5', adult_confirmed: true });
+    const r = await api(p, 'POST', '/api/auth/register', { email, password: PASS, role: 'parent', lang: lang === 'ru' ? 'ru' : 'kk', consent_version: '2026-11-v6', adult_confirmed: true });
     assert.equal(r.status, 201);
     await api(p, 'POST', '/api/auth/logout', {});
     await p.reload(); await p.waitForSelector('.mapview');
@@ -79,8 +80,8 @@ const cleanup = [];   /* { ctx, page } — аккаунты, созданные 
     await p.click('[data-form=login] button[type=submit]');
     await p.waitForSelector('.ax-consent', { timeout: 8000 }).catch(async (e) => { await p.screenshot({ path: require('path').join(require('os').tmpdir(), 'consent-fail.png') }); console.log((await p.textContent('body')).replace(/\s+/g, ' ').slice(0, 800)); throw e; });
     const t = await p.textContent('.ax-consent');
-    if (lang === 'ru') { assert.match(t, /Политика конфиденциальности обновлена/); assert.match(t, /трансграничную передачу данных/); }
-    else { assert.match(t, /Құпиялылық саясаты жаңартылды/); assert.match(t, /трансшекаралық берілуіне/); }
+    if (lang === 'ru') { assert.match(t, /Политика конфиденциальности обновлена/); assert.match(t, /только имя \(без фамилии\)/); assert.match(t, /трансграничную передачу данных/); }
+    else { assert.match(t, /Құпиялылық саясаты жаңартылды/); assert.match(t, /тек атын \(тегінсіз\)/); assert.match(t, /трансшекаралық берілуіне/); }
     assert.equal(await p.locator('[data-act=addKid], .ax-kids, [data-form=addKid]').count(), 0, 'кабинет закрыт до согласия');
     assert.ok(await p.locator('.ax-consent [data-act=logout]').count(), 'можно выйти');
     await shot(p, `consent-${lang}-${w}`);
@@ -90,13 +91,13 @@ const cleanup = [];   /* { ctx, page } — аккаунты, созданные 
       await p.check('.ax-consent [name=adult]'); await p.check('.ax-consent [name=consent]');
       await p.click('.ax-consent button[type=submit]');
       await p.waitForSelector('[data-act=logout]:not(.ax-consent *)'); await p.waitForFunction(() => !document.querySelector('.ax-consent'));
-      const me = await api(p, 'GET', '/api/auth/me'); assert.equal(me.data.user.consent_version, '2026-11-v6');
+      const me = await api(p, 'GET', '/api/auth/me'); assert.equal(me.data.user.consent_version, '2026-12-v7');
       /* повторно не спрашивает */
       await p.reload(); await p.waitForSelector('.mapview'); await openAdult(p, phone); await p.waitForSelector('[data-act=logout]');
       assert.equal(await p.locator('.ax-consent').count(), 0);
-      ok('старый аккаунт: после согласия — кабинет, версия 2026-11-v6, повторно не спрашивает');
+      ok('старый аккаунт: после согласия — кабинет, версия 2026-12-v7, повторно не спрашивает');
       /* ---- 4. вход ребёнка по коду на этом же устройстве (здесь вошёл взрослый) — без экрана согласия ---- */
-      const sp = await api(p, 'POST', '/api/space', { type: 'group', name: 'Тест ' + run, track: 'tales' });
+      const sp = { status: 201, data: await seedSpace('group', 'Тест ' + run, 'tales') };
       assert.equal(sp.status, 201);
       const ch = await api(p, 'POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, { 'x-space-key': sp.data.key });
       assert.equal(ch.status, 201);
@@ -120,7 +121,7 @@ const cleanup = [];   /* { ctx, page } — аккаунты, созданные 
     if (process.env.ADMIN_EMAIL_CHECK) {
       /* аккаунт с email, который был в старом ADMIN_EMAILS (только на Preview): регистрация → 404 → удаление */
       const [ctx, q] = await mk(1280, 900);
-      const r = await api(q, 'POST', '/api/auth/register', { email: process.env.ADMIN_EMAIL_CHECK, password: PASS, role: 'teacher', lang: 'kk', consent_version: '2026-11-v6', adult_confirmed: true });
+      const r = await api(q, 'POST', '/api/auth/register', { email: process.env.ADMIN_EMAIL_CHECK, password: PASS, role: 'teacher', lang: 'kk', consent_version: '2026-12-v7', adult_confirmed: true });
       if (r.status === 201) {
         assert.equal((await api(q, 'GET', '/api/admin/me')).status, 404);
         cleanup.push({ ctx, p: q });

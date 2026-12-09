@@ -103,10 +103,10 @@ const mock = http.createServer((req, res) => {
   ok('перенос → главная трека с ≈1150; «Менің прогресім» — ≈1150, слабая тема, решено 2, история 1; на сервере задачи и дни серии; трек «Ойнай аламын»');
   await shot(a, 'self-me-1920');
   await a.click('[data-act=exit]'); await a.waitForSelector('#adultBtn:not([hidden])');
-  assert.equal((await a.textContent('#adultBtn')).trim(), 'Менің прогресім');
+  assert.equal((await a.textContent('#adultBtn')).trim(), 'Профиль', 'во взрослой оболочке: «Кіру», после входа — «Профиль»');
   assert.ok(await a.locator('#whoChip').isHidden(), '«Кім ойнайды?» не показывается');
   assert.ok(await a.locator('.pz-dash').count() >= 1 || await a.locator('.mapview').count() >= 1);
-  ok('кнопка «Менің прогресім» вместо «Ересектерге», выбора ребёнка нет');
+  ok('во взрослой оболочке кнопка «Профиль» вместо «Ересектерге», выбора ребёнка нет');
 
   /* ---- 2. устройство Б (360): вход — тот же прогресс; переноса нет (гостевого прогресса нет) ---- */
   const [bctx, b] = await mk(360, 780);

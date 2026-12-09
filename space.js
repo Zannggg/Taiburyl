@@ -34,7 +34,7 @@ kz:{
   linkGo:'Аккаунтпен кіріп, байланыстыру',linkDone:'Аккаунтқа байланыстырылды',accNoKey:'кілт керек емес',createNoAcc:'Тіркелусіз құру (кілтпен)',copyParents:'Ата-аналарға мәтінді көшіру',
   parentText:c=>`Сәлеметсіз бе! Балалар «Тайбурылда» шахмат үйренеді. Үйде ойнау үшін: taiburyl.com → Баптаулар → «Кодпен кіру» → код: ${c}. Бала өз лақап атын таңдап, тоқтаған жерінен жалғастырады.`,
   newCode:'Жаңа код',newCodeAsk:'Жаңа код берейік пе? Ескі код жұмыс істемейді. Жаңа кодты балаларға беріңіз.',
-  kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',nickPick:'Тізімнен лақап ат таңдаңыз. Баланың нақты аты сақталмайды.',
+  kids:'Балалар',nickHint:'Лақап ат жазыңыз. Тегі мен толық атын жазбаңыз.',nick:'Лақап ат (20 таңбаға дейін)',avatar:'Сурет',addKid:'Бала қосу',nickPick:'Тізімнен лақап ат таңдаңыз.',
   kidsLimitG:'Топта 40 баладан артық болмайды',kidsLimitF:'Отбасында 10 баладан артық болмайды',noKids:'Әзірге бала жоқ. Біріншісін қосыңыз.',
   rename1:'Атын өзгерту',auls:n=>`Ауыл: ${n}/12`,stars:n=>`Жұлдыз: ${n}`,last:d=>`Соңғы кіру: ${d}`,never:'Әлі кірмеген',
   trackQ:'Топ кімдерге арналған?',trackTales:'Бастаушылар (ертегілер)',trackPuzzles:'Ойыншылар (есептер)',trackHint:'Кейін кабинетте өзгертуге болады',
@@ -59,7 +59,7 @@ kz:{
   trT:'Қонақтың прогресін көшірейік пе?',trD:(n,k)=>`Бұл құрылғыда бұрыннан прогресс бар (орындалғаны: ${n}). Оны «${k}» баласына көшірейік пе? Құрылғыдағы қонақ прогресі қала береді`,
   trYes:'Көшіру',trNo:'Қазір емес',
   err:{
-    INVALID_GROUP_NAME:'Атау 1 мен 40 таңба аралығында болуы керек.',INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
+    INVALID_GROUP_NAME:'Атау 1 мен 40 таңба аралығында болуы керек.',INVALID_NAME:'Атында тек әріптер, бос орын, нүкте және сызықша болады (1–20 таңба).',BAD_NAME:'Бұл атты қолдануға болмайды.',NAME_CONSENT_REQUIRED:'Ата-ананың / заңды өкілдің келісімін белгілеңіз.',INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
     BAD_REQUEST:'Деректерді өңдеу мүмкін болмады. Бетті жаңартып, қайта байқап көріңіз.',NOT_FOUND:'Табылмады. Мүмкін, ол бұрын өшірілген. Бетті жаңартыңыз.',
     TEACHER_ONLY:'Бұл тек мұғалімге қолжетімді.',PARENT_ONLY:'Бұл тек ата-анаға қолжетімді.',GROUP_TAKEN:'Бұл топ басқа аккаунтқа байланыстырылған.',
     KEY_INVALID:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',GROUP_CODE_INVALID:'Мұндай код табылмады. Тексеріп, қайта енгізіңіз',
@@ -91,7 +91,7 @@ ru:{
   linkGo:'Войти и привязать',linkDone:'Привязано к аккаунту',accNoKey:'ключ не нужен',createNoAcc:'Создать без регистрации (с ключом)',copyParents:'Скопировать текст для родителей',
   parentText:c=>`Здравствуйте! Дети занимаются шахматами в «Тайбурыле». Чтобы играть дома: taiburyl.com → Настройки → «Вход по коду» → код: ${c}. Ребёнок выберет своё прозвище и продолжит с того места, где остановился.`,
   newCode:'Новый код',newCodeAsk:'Выдать новый код? Старый перестанет работать. Дайте новый код детям.',
-  kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',nickPick:'Выберите ник из списка. Настоящее имя не сохраняется.',
+  kids:'Дети',nickHint:'Только прозвище, без фамилии и полного имени.',nick:'Прозвище (до 20 символов)',avatar:'Картинка',addKid:'Добавить ребёнка',nickPick:'Выберите ник из списка.',
   kidsLimitG:'В группе не больше 40 детей',kidsLimitF:'В семье не больше 10 детей',noKids:'Пока нет детей. Добавьте первого.',
   rename1:'Переименовать',auls:n=>`Аулов: ${n}/12`,stars:n=>`Звёзд: ${n}`,last:d=>`Последний вход: ${d}`,never:'Ещё не заходил(а)',
   trackQ:'Для кого группа?',trackTales:'Начинающие (сказки)',trackPuzzles:'Играющие (задачи)',trackHint:'Позже можно изменить в кабинете',
@@ -116,7 +116,7 @@ ru:{
   trT:'Перенести прогресс гостя?',trD:(n,k)=>`На этом устройстве уже есть прогресс (выполнено: ${n}). Перенести его ребёнку «${k}»? Гостевой прогресс на устройстве останется`,
   trYes:'Перенести',trNo:'Не сейчас',
   err:{
-    INVALID_GROUP_NAME:'Название должно быть от 1 до 40 символов.',INVALID_NICKNAME:'Прозвище должно быть от 1 до 20 символов.',INVALID_AVATAR:'Выберите картинку из списка.',
+    INVALID_GROUP_NAME:'Название должно быть от 1 до 40 символов.',INVALID_NAME:'В имени только буквы, пробел, точка и дефис (1–20 символов).',BAD_NAME:'Это имя использовать нельзя.',NAME_CONSENT_REQUIRED:'Отметьте согласие родителя / законного представителя.',INVALID_NICKNAME:'Прозвище должно быть от 1 до 20 символов.',INVALID_AVATAR:'Выберите картинку из списка.',
     BAD_REQUEST:'Не удалось обработать данные. Обновите страницу и попробуйте ещё раз.',NOT_FOUND:'Не найдено. Возможно, это уже удалено. Обновите страницу.',
     TEACHER_ONLY:'Это доступно только учителю.',PARENT_ONLY:'Это доступно только родителю.',GROUP_TAKEN:'Эта группа уже привязана к другому аккаунту.',
     KEY_INVALID:'Такой ключ не найден. Проверьте и введите снова',GROUP_CODE_INVALID:'Такой код не найден. Проверьте и введите снова',
@@ -244,7 +244,7 @@ function kidRow(c,fam,open){
      <div class="sp-kidbtns"><button type="button" class="btn btn-sm" data-act="editKid" data-id="${esc(c.id)}">${esc(T.rename1)}</button>
      <button type="button" class="btn btn-sm" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></div>
     ${editing?`<form class="sp-edit" data-form="editKid" data-id="${esc(c.id)}" autocomplete="off" novalidate>
-      ${nickPicker(String(S.form.enick!=null?S.form.enick:c.nickname).replace(/ \d+$/,''),'enick')}
+      ${nameField(S.form.enick!=null?S.form.enick:c.nickname,'spEN')}
       ${avatarPicker(S.form.eavatar||c.avatar,'eavatar')}
       <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn" data-act="cancelEdit">${esc(T.cancel)}</button></div></form>`:''}
   </li>`;
@@ -292,6 +292,17 @@ function nickPicker(sel,name){
   const L=window.TB_NICKS||[],T=tx();
   return `<p class="note">${esc(T.nickPick)}</p><div class="ax-nicks" role="radiogroup" aria-label="${esc(T.nick)}">${L.map(n=>`<button type="button" role="radio" aria-checked="${n===sel}" class="ax-nick ${n===sel?'on':''}" data-act="nick" data-name="${name}" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
 }
+/* поле «Аты / Имя» (nicks.js → TB_NAME): флажок согласия — пока взрослый его не подтвердил (кабинет: name_consent) */
+const nameField=(v,id)=>window.TB_NAME?TB_NAME.field({lang:app?app.lang():"kz",name:'nick',value:v,id,consent:!(S.cab&&S.cab.name_consent)}):nickPicker(v,'nick');
+/* проверка перед отправкой: → текст ошибки или '' */
+function nameErr(v,f,changed){
+  const N=window.TB_NAME;if(!N)return v?'':tx().err.INVALID_NICKNAME;
+  const e=N.check(v);if(e)return N.text(app?app.lang():"kz",e==='len'?'errLen':'errChars');
+  const box=f&&f.querySelector('[data-nameconsent]');
+  if(changed!==false&&!N.stock(v)&&box&&!box.checked)return N.text(app?app.lang():"kz",'errConsent');
+  return '';
+}
+const consentOf=f=>{const b=f&&f.querySelector('[data-nameconsent]');return !!(b&&b.checked);};
 const nickNext=(base,exceptId)=>window.TB_NICK_NEXT?TB_NICK_NEXT(base,((S.cab&&S.cab.children)||[]).filter(c=>c.id!==exceptId).map(c=>c.nickname)):base;
 function avatarPicker(sel,name){
   return `<div class="ax-avs" role="radiogroup" aria-label="${esc(tx().avatar)}">${AVATARS.map(a=>`<button type="button" role="radio" aria-checked="${a===sel}" class="ax-avb ${a===sel?'on':''}" data-act="av" data-name="${name}" data-av="${a}" aria-label="${esc(avatarName(a))}">${avatarHTML(a)}<small>${esc(avatarName(a))}</small></button>`).join('')}</div>`;
@@ -323,7 +334,7 @@ function cabHTML(){
    ${children.length?`<ul class="sp-kids">${children.map(c=>kidRow(c,fam)).join('')}</ul>`:`<p class="note">${esc(T.noKids)}</p>`}
    ${full?`<p class="note">${esc(fam?T.kidsLimitF:T.kidsLimitG)}</p>`:`<form class="box sp-form" data-form="addKid" autocomplete="off" novalidate>
      <h3>${esc(T.addKid)}</h3>
-     ${nickPicker(S.form.nick||'','nick')}
+     ${nameField(S.form.nick||'','spNN')}
      ${avatarPicker(S.form.avatar||'tulpar','avatar')}
      <button type="submit" class="btn btn-red" ${S.busy?'disabled':''}>${esc(T.add)}</button></form>`}
    <div class="sp-danger"><button type="button" class="btn btn-sm" data-act="delSpace">${esc(fam?T.delFamily:T.delGroup)}</button></div>`;
@@ -458,16 +469,18 @@ function onSubmit(e){
     if(!name){setMsg(T.err.INVALID_GROUP_NAME,true);rerender();return;}
     run(async()=>{const r=await api('PUT','/api/space',{name},cred());S.cab.space.name=r.space.name;LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));S.renaming=false;S.form={};S.msg=null;rerender();});
   }else if(n==='addKid'){
-    const nick=String(S.form.nick||'').trim();
-    if(!nick){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
-    const sent=S.form.nick;
-    run(async()=>{await api('POST','/api/space/children',{nickname:nickNext(nick),avatar:S.form.avatar||'tulpar'},cred());if(S.form.nick===sent)S.form={};S.msg=null;await reloadCab();});
+    const nick=window.TB_NAME?TB_NAME.norm(S.form.nick):String(S.form.nick||'').trim();
+    const er=nameErr(nick,f);if(er){setMsg(er,true);rerender();return;}
+    const sent=S.form.nick,ok=consentOf(f),stock=!window.TB_NAME||TB_NAME.stock(nick);
+    run(async()=>{await api('POST','/api/space/children',{nickname:stock?nickNext(nick):nick,avatar:S.form.avatar||'tulpar',...(ok?{name_consent:true}:{})},cred());if(S.form.nick===sent)S.form={};S.msg=null;await reloadCab();});
   }else if(n==='editKid'){
-    const nick=String(S.form.enick!=null?S.form.enick:'').trim();
     const c=S.cab.children.find(x=>x.id===f.dataset.id);
-    const nn=S.form.enick!=null&&nick!==String(c.nickname).replace(/ \d+$/,'')?nickNext(nick,c.id):c.nickname;
-    if(!nn){setMsg(T.err.INVALID_NICKNAME,true);rerender();return;}
-    run(async()=>{await api('PUT','/api/space/children/'+encodeURIComponent(f.dataset.id),{nickname:nn,avatar:S.form.eavatar||c.avatar},cred());S.edit=null;S.form={};S.msg=null;await reloadCab();});
+    const nick=S.form.enick!=null?(window.TB_NAME?TB_NAME.norm(S.form.enick):String(S.form.enick).trim()):c.nickname;
+    const changed=nick!==c.nickname&&nick!==String(c.nickname).replace(/ \d+$/,'');
+    const nn=!changed?c.nickname:(!window.TB_NAME||TB_NAME.stock(nick))?nickNext(nick,c.id):nick;
+    const er=changed?nameErr(nn,f):'';if(er){setMsg(er,true);rerender();return;}
+    const ok=consentOf(f);
+    run(async()=>{await api('PUT','/api/space/children/'+encodeURIComponent(f.dataset.id),{nickname:nn,avatar:S.form.eavatar||c.avatar,...(ok?{name_consent:true}:{})},cred());S.edit=null;S.form={};S.msg=null;await reloadCab();});
   }else if(n==='hw'){
     hwCreate();
   }else if(n==='join'){

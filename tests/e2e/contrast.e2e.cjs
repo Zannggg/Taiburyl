@@ -4,6 +4,7 @@
    Нужен бэкенд (BASE=http://127.0.0.1:8788, миграции 0001–0006); playwright и axe-core — из devDependencies (npm ci). */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { seedSpace } = require('./seed.cjs');
 const path = require('node:path');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 const AXE = path.join(process.cwd(), 'node_modules/axe-core/axe.min.js');
@@ -13,7 +14,7 @@ const CHARS = /Алдар Көсе|Ер Төстік|Қобыланды|Құрт
 
 (async () => {
   const api = async (method, p, body, headers) => { const r = await fetch(BASE + p, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': rnd(), ...(headers || {}) }, body: body ? JSON.stringify(body) : undefined }); return r.json(); };
-  const sp = await api('POST', '/api/space', { type: 'group', name: 'Контраст', track: 'puzzles' });
+  const sp = await seedSpace('group', 'Контраст', 'puzzles');
   const K = { 'x-space-key': sp.key };
   await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, K);
   const ids = (await (await fetch(BASE + '/puzzles/fork-1.json')).json()).puzzles.slice(0, 5).map((x) => x[0]);
@@ -68,7 +69,7 @@ const CHARS = /Алдар Көсе|Ер Төстік|Қобыланды|Құрт
     const c3 = await browser.newContext({ viewport: { width: w, height: h }, isMobile: ph, hasTouch: ph, colorScheme: th, bypassCSP: true, extraHTTPHeaders: { 'cf-connecting-ip': rnd() } });
     await c3.addInitScript(() => { if (sessionStorage.getItem('s0')) return; sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-intro', '1'); localStorage.setItem('tb-tut', '1'); localStorage.setItem('tb-track', 'puzzles'); });
     const t = await c3.newPage(); await t.goto(BASE + '/'); await t.waitForSelector('.pz-dash');
-    await t.click(ph ? '#sndBtnM' : '#sndBtnS'); await t.click('#sndp [data-space=teacher]'); await t.click('[data-act=toKey]'); await t.fill('#spKeyIn', sp.key); await t.press('#spKeyIn', 'Enter');
+    await t.goto(BASE + '/?k=1#key'); await t.waitForSelector('#spKeyIn'); await t.fill('#spKeyIn', sp.key); await t.press('#spKeyIn', 'Enter');
     await t.waitForSelector('.sp-kid'); await check(t, `${tag} кабинет тренера`);
     await c3.close();
     ok(`${tag}: контраст текста по WCAG AA на всех экранах трека, без сказочных персонажей`);

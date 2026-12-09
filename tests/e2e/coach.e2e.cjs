@@ -4,6 +4,7 @@
    Нужен бэкенд с миграциями 0001–0006 (BASE=http://127.0.0.1:8788). 1920×1080 и 360 px. */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { seedSpace } = require('./seed.cjs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
@@ -13,7 +14,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': rnd(), ...(headers || {}) }, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, data: await r.json() };
   };
-  const sp = (await api('POST', '/api/space', { type: 'group', name: 'Шахмат клубы', track: 'puzzles' })).data;
+  const sp = await seedSpace('group', 'Шахмат клубы', 'puzzles');
   const K = { 'x-space-key': sp.key };
   const a = (await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, K)).data.child;
   const b = (await api('POST', '/api/space/children', { nickname: 'Аққу', avatar: 'tura' }, K)).data.child;
@@ -35,8 +36,8 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/cloudflareinsights|ERR_TUNNEL|Failed to load resource/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
     await p.goto(BASE + '/'); await p.waitForSelector('.mapview');
-    await p.click(phone ? '#sndBtnM' : '#sndBtn'); await p.click('#sndp [data-space=teacher]'); await p.waitForSelector('[data-act=toKey]');
-    await p.click('[data-act=toKey]'); await p.fill('#spKeyIn', sp.key); await p.press('#spKeyIn', 'Enter'); await p.waitForSelector('.sp-kid');
+    /* прежний кабинет по ключу — только по прямой ссылке /#key */
+    await p.goto(BASE + '/?k=1#key'); await p.waitForSelector('#spKeyIn'); await p.fill('#spKeyIn', sp.key); await p.press('#spKeyIn', 'Enter'); await p.waitForSelector('.sp-kid');
     return [ctx, p];
   };
   const noHScroll = async (p, what) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(o <= 1, `${what}: горизонтальная прокрутка ${o}`); };

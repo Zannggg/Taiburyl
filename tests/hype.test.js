@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { startServer, stopServer, client, register, makeAdmin, uniqueEmail, PASSWORD, ROOT, STATE, BASE } from './helpers.js';
+import { startServer, stopServer, client, register, makeAdmin, uniqueEmail, seedSpace, PASSWORD, ROOT, STATE, BASE } from './helpers.js';
 import { rushSequence, scoreOf, checkRun, isBadNick, parseNick, genNick, NICK_WORDS, weekStart, dailyId, RUSH_POOL, MODES, nickKey, retention } from '../functions/_lib/hype.js';
 
 before(startServer);
@@ -119,7 +119,7 @@ test('взрослый: рекорд, место в недельной табл�
   await a.c.put('/api/hype/me', { lb_hidden: false });
   // ребёнок группы играет, но в недельную таблицу не попадает
   const g = client();
-  const sp = await g.post('/api/space', { type: 'group', name: 'Ойыншылар', track: 'puzzles' });
+  const sp = { data: await seedSpace('group', 'Ойыншылар', 'puzzles') };
   const key = { 'x-space-key': sp.data.key };
   const kid = (await g.post('/api/space/children', { nickname: 'Құлан', avatar: 'at' }, key)).data.child;
   const j = await client().post('/api/group/join', { code: sp.data.space.join_code });

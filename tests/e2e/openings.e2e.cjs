@@ -89,7 +89,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 
   /* ---- 5. телефон 360 ---- */
   const [c2, p2] = await mk(360, 740);
-  assert.deepEqual(await p2.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'test']);
+  assert.deepEqual(await p2.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'rush', 'puzzles', 'openings', 'test']);
   await p2.click('#bnav [data-v=openings]'); await p2.waitForSelector('.pz-op'); await noHScroll(p2, 'дебюты 360');
   await p2.click('.pz-op[data-op=london]'); await p2.waitForSelector('.op-tabs'); await noHScroll(p2, 'дебют 360');
   const bx = await p2.evaluate(() => document.querySelector('#scene svg').getBoundingClientRect().width); assert.ok(bx >= 320, 'доска во всю ширину: ' + bx);

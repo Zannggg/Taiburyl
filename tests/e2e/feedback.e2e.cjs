@@ -43,18 +43,22 @@ assert.ok(appJs.includes('window.__complete'), 'тестовая подстан�
     const q = phone ? '#qSndM' : '#qSndBtn', l0 = await p.getAttribute(q, 'aria-label'); await p.click(q); await p.waitForTimeout(150);
     assert.notEqual(await p.getAttribute(q, 'aria-label'), l0); assert.equal(await p.evaluate(() => localStorage.getItem('tb-sound')), '1'); ok(`${name}px: быстрая кнопка звука переключает звук и подпись`);
     /* отзыв: без примера для взрослых (P4) — сразу окно с WhatsApp и почтой */
-    const open = phone ? '#fbBtnM' : '#cardFb [data-fb]';
-    assert.ok(await p.isVisible(open)); ok(`${name}px: кнопка отзыва видна на production-хосте (${new URL(BASE).host})`);
-    const sizes = await p.evaluate((ids) => ids.map((i) => { const r = document.querySelector(i).getBoundingClientRect(); return [i, Math.round(r.width), Math.round(r.height)]; }), phone ? ['#fbBtnM', '#qSndM', '#sndBtnM'] : ['#qSndBtn', '#sndBtn', '#fbBtnS']);
+    /* телефон: в шапке место под «Балалар | Ересектер» — отзыв открывается из «Баптаулар» (строка «Пікір»); компьютер — карточка */
+    const openFb = async () => { if (phone) { await p.click(setBtn); await p.click('#sndp .lnk-fb'); } else await p.click('#cardFb [data-fb]'); };
+    if (phone) assert.ok(await p.isHidden('#fbBtnM'), 'на телефоне иконки отзыва в шапке нет');
+    else assert.ok(await p.isVisible('#cardFb [data-fb]'));
+    await p.click(setBtn); assert.ok(await p.isVisible('#sndp .lnk-fb')); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    ok(`${name}px: отзыв доступен на production-хосте (${new URL(BASE).host})`);
+    const sizes = await p.evaluate((ids) => ids.map((i) => { const r = document.querySelector(i).getBoundingClientRect(); return [i, Math.round(r.width), Math.round(r.height)]; }), phone ? ['#qSndM', '#sndBtnM'] : ['#qSndBtn', '#sndBtn', '#fbBtnS']);
     sizes.forEach(([i, ww, hh]) => assert.ok(ww >= 44 && hh >= 44, `${i} ${ww}x${hh}`)); ok(`${name}px: кнопки шапки не меньше 44 px`);
-    await p.click(open); await p.waitForSelector('#fbov #fbWa');
+    await openFb(); await p.waitForSelector('#fbov #fbWa');
     assert.equal(await p.locator('#fbAns, #axAns, .fb-sum, .ax-sum').count(), 0, 'примера для взрослых нет'); ok(`${name}px: окно отзыва открывается сразу, без примера`);
     const wa = new URL(await p.getAttribute('#fbWa', 'href')), ml = await p.getAttribute('#fbMail', 'href');
     assert.equal(wa.origin + wa.pathname, 'https://wa.me/77067037054'); assert.equal(wa.searchParams.get('text'), WA_KK);
     assert.equal(ml, 'mailto:hello@taiburyl.com?subject=' + encodeURIComponent('Тайбурыл — пікір')); ok(`${name}px: WhatsApp и почта ведут на нужный номер и адрес, текст и тема по языку (kk)`);
     await p.keyboard.press('Escape'); assert.equal(await p.locator('#fbov').count(), 0);
     await p.click(setBtn); await p.click('#sndp [data-lg=ru]'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-    await p.click(phone ? '#fbBtnM' : '#cardFb [data-fb]'); await p.waitForSelector('#fbWa');
+    await openFb(); await p.waitForSelector('#fbWa');
     assert.equal(new URL(await p.getAttribute('#fbWa', 'href')).searchParams.get('text'), WA_RU); assert.equal(await p.getAttribute('#fbMail', 'href'), 'mailto:hello@taiburyl.com?subject=' + encodeURIComponent('Тайбурыл — отзыв')); ok(`${name}px: на русском текст и тема русские`);
     assert.deepEqual(reqs.filter((u) => /\/api\//.test(u) || (!u.startsWith(BASE) && !/cloudflareinsights|^data:|^blob:/.test(u))), []); ok(`${name}px: ни запросов к /api, ни внешних запросов`);
     await ctx.close();

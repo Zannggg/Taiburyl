@@ -489,6 +489,11 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
 .modesw button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .mtop .modesw{margin-left:auto;margin-right:2px}
 .mtop .modesw button{min-height:36px;padding:0 10px;font-size:.8rem}
+/* телефон: в шапке место под переключатель режима — серия и счётчик тумаров только на странице (карточки «күн» / «тұмар», цель дня) */
+@media (max-width:759px){#mtop #streakM,#mtop #mtc,#mtop #rateM{display:none!important}
+  .shell.v2-pz .mtop:has(#whoChip:not([hidden])) .mbrand b{display:none}}
+/* узкие телефоны (360 px): переключатель и счётчик тумаров компактнее, чтобы «Баптаулар» не уезжал за край */
+@media (max-width:389px){.mtop{gap:3px}.mtop .modesw{padding:2px}.mtop .modesw button{padding:0 7px;font-size:.74rem}.mtop #mtc{padding-left:6px;padding-right:6px}}
 .shell[data-track="tales"] .mtop .modesw{border:0;box-shadow:0 2px 0 rgba(42,33,23,.12);background:#fff}
 .shell[data-track="tales"] .modesw button{color:#6B5B45}
 .shell[data-track="tales"] .modesw button[aria-pressed="true"]{background:#2A2117;color:#fff}
@@ -505,3 +510,16 @@ html.trk-pz .btn-red,html.trk-pz .btn-gold,html.trk-pz .btn-danger,html.trk-pz .
   .shell.v2-pz .snav-foot .modesw button{min-height:36px;padding:0 12px}
   .shell.v2-pz .snav-foot #langS{display:none}
 }
+
+/* поле «Аты / Имя» ребёнка (nicks.js → TB_NAME) */
+.nm-f{display:flex;flex-direction:column;gap:4px}
+.nm-f .note{margin:2px 0 0}
+.nm-warn{margin:0;min-height:0;font:600 .88rem var(--font);color:var(--gold-t)}
+.nm-warn:empty{display:none}
+.nm-q{margin-top:8px!important}
+.nm-chips .ax-nick{min-height:36px}
+.nm-consent{align-items:flex-start;margin-top:12px;font-size:1rem;font-weight:400}
+.nm-consent input{flex:none;margin-top:2px}
+.nm-consent span{display:flex;flex-direction:column;gap:4px}
+.nm-consent b{font-weight:700}
+.nm-consent small{font:400 .86rem/1.45 var(--font);color:var(--muted)}

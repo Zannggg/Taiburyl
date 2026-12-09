@@ -2,13 +2,13 @@
 // хранится не больше 20 отчётов, проверка полей, чужой ребёнок, удаление ребёнка и группы убирает отчёты.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, stopServer, client } from './helpers.js';
+import { startServer, stopServer, client, seedSpace } from './helpers.js';
 
 before(startServer);
 after(stopServer);
 
 const withKey = (c, key) => ({ get: (p) => c.get(p, { 'x-space-key': key }), post: (p, b) => c.post(p, b, { 'x-space-key': key }), del: (p) => c.del(p, undefined, { 'x-space-key': key }) });
-async function make(body) { const c = client(); const r = await c.post('/api/space', body); assert.equal(r.status, 201); return { key: r.data.key, space: r.data.space, api: withKey(c, r.data.key) }; }
+async function make(body) { const c = client(); const r = await seedSpace(body.type, body.name, body.track); return { key: r.key, space: r.space, api: withKey(c, r.key) }; }
 
 test('отчёт теста: тренер видит уровень, темы и историю; 20 последних; проверка полей и прав', async () => {
   const g = await make({ type: 'group', name: 'Ойыншылар', track: 'puzzles' });

@@ -1,5 +1,6 @@
 // Константы и проверка входных данных. Список аватаров расширяется добавлением id в AVATARS.
 import { ApiError } from './http.js';
+import { isBadName } from './hype.js';
 
 export const AVATARS = ['tulpar', 'samuryk', 'burkit', 'at', 'tura', 'uazir', 'pil', 'patsha'];
 export const ROLES = ['parent', 'teacher'];
@@ -53,6 +54,21 @@ export function childNickname(v, current) {
   const m = NICK_RE.exec(n);
   if (!m || !NICKS.includes(m[1])) throw new ApiError(400, 'INVALID_NICKNAME', { field: 'nickname' });
   return n;
+}
+
+// Имя ребёнка (v7): «Әли» или «Әли Б.» — 1–20 символов: буквы (кириллица с казахскими, латиница), пробел, точка, дефис.
+// Готовые ники из списка («Барыс 2») тоже подходят. Мат и оскорбления — тем же списком, что ники Жылдам (hype.isBadName).
+// → { name, stock }: stock — ник из списка (не имя; согласие родителя для него не нужно). current — нынешнее имя: без изменений проходит как есть.
+const NAME_RE = /^[\p{Script=Cyrillic}\p{Script=Latin}](?:[\p{Script=Cyrillic}\p{Script=Latin} .-]*[\p{Script=Cyrillic}\p{Script=Latin}.])?$/u;
+export const isStockNick = (n) => { const m = NICK_RE.exec(n); return !!(m && NICKS.includes(m[1])); };
+export function childName(v, current) {
+  const n = typeof v === 'string' ? v.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+  if (current !== undefined && n === current) return { name: n, stock: true, same: true };
+  if (isStockNick(n)) return { name: n, stock: true };
+  const len = [...n].length;
+  if (len < 1 || len > 20 || !NAME_RE.test(n) || /[.-]{2}|[ ][.-]|-[ ]/.test(n)) throw new ApiError(400, 'INVALID_NAME', { field: 'nickname' });
+  if (isBadName(n)) throw new ApiError(400, 'BAD_NAME', { field: 'nickname' });
+  return { name: n, stock: false };
 }
 
 export function nickname(v) {
