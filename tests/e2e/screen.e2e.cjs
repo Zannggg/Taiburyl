@@ -1,7 +1,7 @@
 /* Реклама /?src=<метка> (экран в Нархозе): сразу задача «мат в 1 ход» без регистрации и без приложения, kk/ru по языку браузера,
    переключатель языка, неверный ход → «Қайта көріңіз», подсказки, верный ход Re8# → «Керемет!» и кнопки в тренажёр (#puzzles)
    и на лендинг (#about); учёт POST /api/src (open, solve); блок «Источники» в /admin/stats; скорость на телефоне. 390 и 1280 px.
-   Запуск (бэкенд как в docs/HANDOFF.md, «Тесты v2»): sh deploy.sh; npx wrangler pages dev deploy --port 8790 --persist-to .e2e-state …
+   Запуск (бэкенд как в README.md, «Тесты»): sh deploy.sh; npx wrangler pages dev deploy --port 8790 --persist-to .e2e-state …
    BASE=http://127.0.0.1:8790 node tests/e2e/screen.e2e.cjs     Preview: BASE=https://<ветка>.taiburyl-app.pages.dev node tests/e2e/screen.e2e.cjs */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
