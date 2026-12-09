@@ -144,11 +144,29 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
     assert.equal(await s.evaluate(() => document.querySelectorAll('audio').length), 0, 'без звука');
     assert.ok(await s.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), '1920×1080 без прокрутки');
     ok('экран ?screen=1 на 1920×1080: тёмный, топ-10, QR на /c/<slug>, без звука и прокрутки');
+    /* заголовок: «Жылдам · <название>», но без дубля, если «Жылдам» уже есть в названии */
+    const evTitle = await s.evaluate(() => window.TBCScreen.debug().last.event.title);
+    if (!/жылдам/i.test(evTitle)) assert.equal((await s.textContent('#csTitle')).trim(), `Жылдам · ${evTitle}`);
+    await s.route(`**/api/hype/event/${EVENT}*`, async (r) => { const res = await r.fetch(); const j = await res.json(); j.event.title = 'Нархоз Жылдам челленджі'; await r.fulfill({ response: res, json: j }); });
+    await s.reload(); await s.waitForSelector('#csTitle');
+    assert.equal((await s.textContent('#csTitle')).trim(), 'Нархоз Жылдам челленджі', 'без дубля «Жылдам»');
+    await s.unroute(`**/api/hype/event/${EVENT}*`); await s.reload(); await s.waitForSelector('#csRows li');
+    ok('заголовок экрана: «Жылдам · …», а если «Жылдам» уже в названии — без префикса');
     if (ADMIN_TOKEN) {
       const btn = s.locator(`#csRows li[data-nick="${sug}"] .cs-hide`);
       await btn.click(); assert.equal(await s.locator(`#csRows li[data-nick="${sug}"]`).count(), 0, 'строка пропала сразу');
       await s.waitForTimeout(1200); assert.equal(await s.locator(`#csRows li[data-nick="${sug}"]`).count(), 0, 'и не вернулась после обновления');
       ok('админ: «Жасыру» на экране — строка пропадает мгновенно');
+      /* поле «Сілтеме» в админке: pattern рабочий (браузер не выбрасывает его как неверное регулярное выражение) */
+      const a = await sctx.newPage(); const patErr = [];
+      a.on('console', (m) => { if (/Pattern attribute/i.test(m.text())) patErr.push(m.text()); });
+      await a.goto(`${BASE}/admin`); await a.waitForSelector('#evSlug');
+      const v = await a.evaluate(() => { const i = document.getElementById('evSlug');
+        return Object.fromEntries(['narxoz', 'Narxoz', 'demo-day-14', 'x', '-ab', 'ab-', 'a b', 'нархоз', 'a.b'].map((s) => { i.value = s; return [s, i.validity.valid]; })); });
+      assert.deepEqual(v, { narxoz: true, Narxoz: true, 'demo-day-14': true, x: false, '-ab': false, 'ab-': false, 'a b': false, 'нархоз': false, 'a.b': false }, JSON.stringify(v));
+      assert.deepEqual(patErr, [], 'нет ошибки pattern в консоли');
+      await a.close();
+      ok('админ: поле «Сілтеме» проверяет ссылку в браузере (латиница, цифры, дефис не по краям), ошибки pattern нет');
     } else {
       assert.equal(await s.locator('.cs-hide').count(), 0, 'без админа кнопок «Жасыру» нет');
       ok('без прав админа кнопок «Жасыру» на экране нет');
