@@ -187,7 +187,7 @@ function evBlock(){
     ${open?`<div class="ad-evb">${A.evBoard?boardRows(A.evBoard,'event'):'<p class="v-muted">…</p>'}</div>`:''}</li>`;}).join('')}</ul>`:`<p class="v-muted">${esc(t.none)}</p>`;
   return `<section class="v-card" id="adEv"><h2>${esc(t.title)}</h2><p class="v-muted">${esc(t.lead)}</p>
     <form class="ad-form" id="adEvForm"><div class="ad-fields">
-      <label class="v-field"><span>${esc(t.slug)}</span><input id="evSlug" required maxlength="32" pattern="[a-z0-9][a-z0-9\-]{0,30}[a-z0-9]" placeholder="narxoz" autocomplete="off"></label>
+      <label class="v-field"><span>${esc(t.slug)}</span><input id="evSlug" required maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9\\-]{0,30}[a-zA-Z0-9]" placeholder="narxoz" autocomplete="off"></label>
       <label class="v-field"><span>${esc(t.titleL)}</span><input id="evTitle" required maxlength="60" placeholder="Narxoz Demo Day"></label>
       <label class="v-field"><span>${esc(t.starts)}</span><input id="evStarts" type="datetime-local" required value="${esc(d0)}"></label>
       <label class="v-field"><span>${esc(t.ends)}</span><input id="evEnds" type="datetime-local" required value="${esc(d1)}"></label>

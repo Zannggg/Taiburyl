@@ -20,10 +20,10 @@ try{qr=window.TBQR?TBQR.svg(url,{label:short}):'';}catch(e){qr='';}
 
 function render(d){
   const ev=d.event,st=ev.state==='soon'?T.soon(fmt(ev.starts_at)):ev.state==='over'?T.over:T.live(fmt(ev.ends_at));
-  const rows=d.board.slice(0,10);
+  const rows=d.board.slice(0,10);   /* «Жылдам · » — только если его нет в названии челленджа */
   $('cs').innerHTML=`<section class="cs-main">
       <div class="cs-head"><span class="cs-brand">${esc(T.brand)}</span><span class="cs-state">${esc(st)}</span></div>
-      <h1 id="csTitle">${esc(T.title)} · ${esc(ev.title)}</h1><p class="cs-sub">${esc(T.sub(ev.mode))}</p>
+      <h1 id="csTitle">${/жылдам/i.test(ev.title)?'':esc(T.title)+' · '}${esc(ev.title)}</h1><p class="cs-sub">${esc(T.sub(ev.mode))}</p>
       ${rows.length?`<ol class="cs-rows" id="csRows">${rows.map(r=>{const was=prev.get(r.nick);return `<li class="${was!==undefined&&was!==r.score||was===undefined&&prev.size?'new':''}" data-nick="${esc(r.nick)}">
         <span class="cs-rk">${r.rank}</span><span class="cs-nk">${esc(r.nick)}</span><span class="cs-sc">${r.score}</span>${d.admin&&r.id?`<button type="button" class="cs-hide" data-id="${esc(r.id)}">${esc(T.hide)}</button>`:'<span></span>'}</li>`;}).join('')}</ol>`
         :`<p class="cs-empty">${esc(T.empty)}</p>`}
