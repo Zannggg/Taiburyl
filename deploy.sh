@@ -11,6 +11,8 @@ cp index.html _headers app.js clock.js auth.js space.js trainer.js openings.js a
 cp ui.css v2.css v2.js nicks.js landing.js plans.json pricing.html pages.js favicon.svg favicon-32.png apple-touch-icon.png icon-192.png icon-512.png manifest.webmanifest og-image.png og-image-ru.png robots.txt deploy/
 # реклама /?src=…: лёгкая страница с одной задачей (functions/index.js отдаёт её вместо приложения)
 cp screen.html screen.js deploy/
+# «Жылдам»: блиц-задачи, рейтинг, челленджи; экран челленджа /c/<slug>?screen=1 (cscreen.html, cscreen.js, qr.js)
+cp hype.js hype.css rating.js cscreen.html cscreen.js qr.js deploy/
 cp -R fonts audio assets puzzles openings admin deploy/
 rm -rf deploy/assets/src
 if [ -d vendor ] && [ -n "$(ls vendor | head -1)" ]; then cp -R vendor deploy/; fi

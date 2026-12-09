@@ -1380,5 +1380,8 @@ function openRegister(role){
   if(S.user){openAccount();return;}
   S.form=role?{role,step:2}:{step:1};setMsg('');S.screen='register';app.go('adult');
 }
-window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,openRegister,user:()=>S.user||null,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
+/* «Жылдам» (hype.js): кто играет. Взрослый — сессия (сервер сам возьмёт «свой профиль»); выбран ребёнок родителя — kidlocal:
+   ребёнок без серверной личности, в таблицы не попадает, запросы без cookie */
+function hypeWho(){if(!S.user)return null;if(S.ctx&&!S.ctx.self)return {kind:'kidlocal'};return {kind:'adult',name:S.user.name||''};}
+window.TBAuth={init,render,chrome,mountHome,entryVisible,openAccount,openRegister,hypeWho,user:()=>S.user||null,text:k=>tx()[k],onProd:ON_PROD,enabled:REGISTRATION_ENABLED,consentVersion:CONSENT_VERSION,AT};
 })();

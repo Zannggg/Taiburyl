@@ -24,6 +24,14 @@
   Cache-Control: no-cache
 /assess.js
   Cache-Control: no-cache
+/hype.*
+  Cache-Control: no-cache
+/rating.js
+  Cache-Control: no-cache
+/cscreen*
+  Cache-Control: no-cache
+/qr.js
+  Cache-Control: no-cache
 /space.js
   Cache-Control: no-cache
 /puzzles/*

@@ -121,3 +121,15 @@
 - `POST /api/src` `{ src, ev: 'open' | 'solve' }` → `{ ok: true, counted }`. Без входа, без cookie, IP не сохраняется. Хранится только `src_stats(day, src, opens, solves)` — сутки по Алматы и метка (в нижнем регистре). Новых меток за сутки — не больше 200 (`SRC_DAY_CAP`), дальше `counted: false`; уже заведённые считаются всегда. Ошибки: 400 `BAD_REQUEST` (`field: 'src' | 'ev'`), 415 без JSON, 403 чужой Origin.
 - Если миграцию 0009 не применили, `/api/src` сам создаёт таблицу тем же SQL (`SRC_TABLE_SQL` в `functions/_lib/db.js`), а статистика до первого учёта отдаёт пусто.
 - `GET /api/admin/stats` → `sources: { totals: [{ src, today|d7|d30: { opens, solves } }] (по убыванию открытий за 30 дней), by_day: [{ date, src, opens, solves }] (30 дней) }`.
+
+## Жылдам, рейтинг, задача дня, таблицы, челленджи (миграция 0010)
+Без миграции все `/api/hype/*` и `/api/admin/events*` отвечают 503 `NOT_AVAILABLE` (фронт работает локально). Игрок: взрослый по сессии («свой профиль»), ребёнок группы — `Authorization: Bearer <токен устройства>` + `child_id`, гость — только `device` (случайная строка 16–64 символа; сервер хранит `sha256(RATE_SALT + 'dev:' + device)`).
+- `POST /api/hype/rush/start` `{ mode: 3|5, device, event?, child_id? }` → `{ run_id, ids, sec, started_at, best }`. Ошибки: `EVENT_CLOSED`, `EVENT_JOIN_FIRST`, 429 `RATE_LIMITED`.
+- `POST /api/hype/rush/finish` `{ run_id, device, results: [0|1…] }` → `{ score, solved, errors, best, record, rank }`. Ошибки: `RUN_EXPIRED` (позже mode+15 с), `TOO_FAST` (< 1,2 с на задачу), `BAD_REQUEST` (не префикс выданных задач, > 3 ошибок, повтор).
+- `GET /api/hype/board?scope=week|group&mode=3|5` → `{ rows: [{ rank, nick, score, me }] }` (неделя — только взрослые с ником; `id` — только админу). `scope=group` — только участникам группы/семьи.
+- `GET|PUT /api/hype/me` — статистика (рейтинг, серия, цель, рекорды), `nick`, `lb_hidden` (только взрослый: `ADULT_ONLY`; `INVALID_NICK`, `BAD_NICK`, 409 `NICK_TAKEN`); без ника — `suggest`.
+- `GET /api/hype/daily` → `{ day, id, n, solved_pct }`; `POST` `{ device, solved, ms }` → `{ n, solved_pct, faster_pct, solved }` (первый ответ дня остаётся).
+- `POST /api/hype/share` `{ how: 'button'|'share'|'download'|'copy' }` — счётчики по дням (`metric_days`), без id.
+- `GET /api/hype/event/<slug>` (заголовок `X-Device`) → `{ event: {…, state: soon|live|over}, board, counts, me, admin, suggest }`; `POST` `{ device, nick, adult: true }` — вступить (`ADULT_REQUIRED`, `BAD_NICK`, 409 `NICK_TAKEN`, `EVENT_CLOSED`).
+- Админ: `GET|POST /api/admin/events` (`{ slug, title, starts, ends: 'YYYY-MM-DDTHH:MM' Алматы, mode }`, 409 `SLUG_TAKEN`), `GET|PUT|DELETE /api/admin/events/<id>`, `POST /api/admin/hide` `{ kind: 'event'|'week', id, hidden }`. `GET /api/admin/stats` → `hype: { today|d7|d30: { games, avg, players, events }, retention: { d1, d7: { cohort, returned, pct } }, shares: { clicks, opens } }`.
+- `GET /c/<slug>` → 302 `/?c=<slug>`; `?screen=1` — экран челленджа.

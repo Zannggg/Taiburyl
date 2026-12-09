@@ -84,6 +84,10 @@ function mvfx(kind){
   else if(kind==='check'){knock(0,900);tone(880,.03,.16,'sine',.6);}
   else if(kind==='err')tone(196,0,.22,'triangle',.9);
   else if(kind==='solve'){tone(523,0,.14,'sine',.7);tone(659,.09,.14,'sine',.7);tone(784,.18,.22,'sine',.7);}
+  /* «Жылдам» (hype.js): комбо ×2 / ×3 и новый рекорд */
+  else if(kind==='combo2'){tone(659,0,.1,'square',.35);tone(988,.07,.16,'sine',.7);}
+  else if(kind==='combo3'){tone(659,0,.08,'square',.35);tone(880,.06,.08,'square',.35);tone(1319,.12,.2,'sine',.8);}
+  else if(kind==='record'){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.22,'sine',.75));}
 }
 function fx(kind){
   if(!SND.on||!SND.ctx||SND.vol.f===0)return;

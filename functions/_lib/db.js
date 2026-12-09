@@ -3,7 +3,8 @@
 // Диалект: обычный SQL; специфика D1 ограничена API prepare/bind/batch (см. docs/MIGRATION.md).
 import { newId } from './crypto.js';
 
-export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments', 'plans', 'subscriptions', 'src_stats'];
+export const TABLES = ['users', 'sessions', 'groups', 'children', 'progress', 'access_codes', 'rate_limits', 'group_tokens', 'class_aul', 'class_stars', 'homework', 'puzzle_attempts', 'assessments', 'plans', 'subscriptions', 'src_stats',
+  'player_stats', 'rating_points', 'events', 'event_players', 'rush_runs', 'daily_solves', 'metric_days'];
 
 // Группы и семьи без активности столько секунд удаляются автоматически (60 дней).
 export const SPACE_TTL = 60 * 86400;
@@ -15,6 +16,7 @@ export const isUniqueViolation = (err) => /UNIQUE constraint failed|SQLITE_CONST
 // кэш проверки схемы 0007 (на изолят); true не перепроверяется, false — раз в минуту
 const SELF = { ok: null, at: 0 };
 const SUBS = { ok: null, at: 0 };   // то же для миграции 0008 (подписки)
+const HYPE = { ok: null, at: 0 };   // то же для миграции 0010 («Жылдам», рейтинг, лидерборды)
 
 // Таблица счётчиков источников (миграция 0009). Если миграцию ещё не применили, /api/src создаёт её сам — тем же SQL.
 export const SRC_TABLE_SQL = `CREATE TABLE IF NOT EXISTS src_stats (
@@ -435,6 +437,106 @@ export function createDb(d1) {
     getGroupToken: (tokenHash, now) => one(
       'SELECT group_id, expires_at FROM group_tokens WHERE token_hash = ? AND expires_at > ?', tokenHash, now),
     deleteGroupToken: (tokenHash) => run('DELETE FROM group_tokens WHERE token_hash = ?', tokenHash),
+
+    // ---------- «Жылдам», рейтинг, серия, лидерборды, челленджи (миграция 0010) ----------
+    async hypeReady() {
+      const now = Date.now();
+      if (HYPE.ok === true || (HYPE.ok === false && now - HYPE.at < 60000)) return HYPE.ok;
+      const r = await one(`SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('player_stats','rush_runs','events','event_players','daily_solves','metric_days','rating_points'))
+        + (SELECT COUNT(*) FROM pragma_table_info('users') WHERE name IN ('nick','nick_key','lb_hidden')) AS n`);
+      HYPE.ok = r.n === 10; HYPE.at = now;
+      return HYPE.ok;
+    },
+    // игрок по id профиля: владелец, группа, «свой профиль» ли это, ник и скрытие владельца-взрослого
+    hypePlayer: (childId) => one(
+      `SELECT c.id, c.owner_id, c.group_id, c.nickname, c.avatar, c.is_self, u.nick, u.lb_hidden
+       FROM children c LEFT JOIN users u ON u.id = c.owner_id WHERE c.id = ?`, childId),
+    getStats: (childId) => one('SELECT * FROM player_stats WHERE child_id = ?', childId),
+    async putStats(childId, s, now) {
+      await run(
+        `INSERT INTO player_stats (child_id, rating, rd, vol, rated_n, streak, streak_best, last_day, freeze_week, goal, day, day_count, rush3_best, rush5_best, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+         ON CONFLICT (child_id) DO UPDATE SET rating = ?2, rd = ?3, vol = ?4, rated_n = ?5, streak = ?6, streak_best = MAX(streak_best, ?7), last_day = ?8,
+           freeze_week = ?9, goal = ?10, day = ?11, day_count = ?12, rush3_best = MAX(rush3_best, ?13), rush5_best = MAX(rush5_best, ?14), updated_at = ?15`,
+        childId, s.rating, s.rd, s.vol, s.rated_n, s.streak, s.streak_best, s.last_day, s.freeze_week, s.goal, s.day, s.day_count, s.rush3_best, s.rush5_best, now);
+    },
+    putRatingPoint: (childId, day, rating) => run(
+      'INSERT INTO rating_points (child_id, day, rating) VALUES (?, ?, ?) ON CONFLICT (child_id, day) DO UPDATE SET rating = excluded.rating', childId, day, rating),
+    ratingPoints: (childId, fromDay) => all('SELECT day, rating FROM rating_points WHERE child_id = ? AND day >= ? ORDER BY day', childId, fromDay),
+    bumpRushBest: (childId, mode, score, now) => run(
+      `INSERT INTO player_stats (child_id, rush3_best, rush5_best, updated_at) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (child_id) DO UPDATE SET rush3_best = MAX(rush3_best, ?2), rush5_best = MAX(rush5_best, ?3), updated_at = ?4`,
+      childId, mode === 3 ? score : 0, mode === 5 ? score : 0, now),
+
+    // ники взрослых
+    setUserNick: (userId, nick, key) => run('UPDATE users SET nick = ?, nick_key = ? WHERE id = ?', nick, key, userId),
+    nickTaken: async (key, exceptUserId) => !!(await one('SELECT 1 AS x FROM users WHERE nick_key = ? AND id <> ?', key, exceptUserId || '')),
+    setLbHidden: (userId, v) => run('UPDATE users SET lb_hidden = ? WHERE id = ? AND (lb_hidden < 2 OR ? = 2 OR ? = 0)', v, userId, v, v),
+    setLbHiddenByAdmin: (userId, v) => run('UPDATE users SET lb_hidden = ? WHERE id = ?', v, userId),
+
+    // партии
+    createRun: (r) => run(
+      `INSERT INTO rush_runs (id, child_id, player_id, event_id, device_hash, mode, seed, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      r.id, r.child_id || null, r.player_id || null, r.event_id || null, r.device_hash, r.mode, r.seed, r.started_at),
+    getRun: (id) => one('SELECT * FROM rush_runs WHERE id = ?', id),
+    finishRun: (id, x, now) => run(
+      'UPDATE rush_runs SET finished_at = ?, score = ?, solved = ?, errors = ? WHERE id = ? AND finished_at IS NULL', now, x.score, x.solved, x.errors, id),
+    countRunsSince: async (deviceHash, from) => (await one('SELECT COUNT(*) AS n FROM rush_runs WHERE device_hash = ? AND started_at >= ?', deviceHash, from)).n,
+
+    // недельный общий лидерборд: только «свои профили» взрослых, не скрытые, лучший счёт за неделю
+    weekBoard: (from, mode, limit) => all(
+      `SELECT c.id AS child_id, u.nick AS nick, MAX(r.score) AS score
+       FROM rush_runs r JOIN children c ON c.id = r.child_id JOIN users u ON u.id = c.owner_id
+       WHERE r.started_at >= ? AND r.mode = ? AND r.finished_at IS NOT NULL AND r.event_id IS NULL
+         AND c.is_self = 1 AND u.lb_hidden = 0 AND u.nick IS NOT NULL
+       GROUP BY c.id ORDER BY score DESC, MIN(r.finished_at) ASC LIMIT ?`, from, mode, limit),
+    // лидерборд группы или семьи: дети и «свои профили», привязанные к группе; ники детей — из списка ников (не имена)
+    groupBoard: (groupId, from, mode) => all(
+      `SELECT c.id AS child_id, c.nickname AS nick, c.avatar AS avatar, MAX(r.score) AS score
+       FROM rush_runs r JOIN children c ON c.id = r.child_id
+       WHERE c.group_id = ? AND r.started_at >= ? AND r.mode = ? AND r.finished_at IS NOT NULL AND r.event_id IS NULL
+       GROUP BY c.id ORDER BY score DESC LIMIT 40`, groupId, from, mode),
+
+    // челленджи
+    createEvent: (e) => run('INSERT INTO events (id, slug, title, starts_at, ends_at, mode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      e.id, e.slug, e.title, e.starts_at, e.ends_at, e.mode, e.created_at),
+    updateEvent: (id, e) => run('UPDATE events SET title = ?, starts_at = ?, ends_at = ?, mode = ? WHERE id = ?', e.title, e.starts_at, e.ends_at, e.mode, id),
+    deleteEvent: (id) => run('DELETE FROM events WHERE id = ?', id),
+    getEventBySlug: (slug) => one('SELECT * FROM events WHERE slug = ?', slug),
+    getEvent: (id) => one('SELECT * FROM events WHERE id = ?', id),
+    listEvents: () => all(`SELECT e.*, (SELECT COUNT(*) FROM event_players p WHERE p.event_id = e.id) AS players,
+      (SELECT COUNT(*) FROM rush_runs r WHERE r.event_id = e.id AND r.finished_at IS NOT NULL) AS runs FROM events e ORDER BY e.starts_at DESC LIMIT 100`),
+    eventPlayerByDevice: (eventId, deviceHash) => one('SELECT * FROM event_players WHERE event_id = ? AND device_hash = ?', eventId, deviceHash),
+    getEventPlayer: (id) => one('SELECT * FROM event_players WHERE id = ?', id),
+    eventNickTaken: async (eventId, key) => !!(await one('SELECT 1 AS x FROM event_players WHERE event_id = ? AND nick_key = ?', eventId, key)),
+    createEventPlayer: (p) => run(
+      'INSERT INTO event_players (id, event_id, nick, nick_key, device_hash, child_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      p.id, p.event_id, p.nick, p.nick_key, p.device_hash, p.child_id || null, p.created_at),
+    setEventPlayerHidden: (id, v) => run('UPDATE event_players SET hidden = ? WHERE id = ?', v, id),
+    eventBoard: (eventId, limit, withHidden) => all(
+      `SELECT p.id AS player_id, p.nick AS nick, p.hidden AS hidden, MAX(r.score) AS score, COUNT(r.id) AS runs
+       FROM event_players p JOIN rush_runs r ON r.player_id = p.id AND r.finished_at IS NOT NULL
+       WHERE p.event_id = ? ${withHidden ? '' : 'AND p.hidden = 0'}
+       GROUP BY p.id ORDER BY score DESC, MIN(r.finished_at) ASC LIMIT ?`, eventId, limit),
+    eventCounts: (eventId) => one(`SELECT (SELECT COUNT(*) FROM event_players WHERE event_id = ?1) AS players,
+      (SELECT COUNT(*) FROM rush_runs WHERE event_id = ?1 AND finished_at IS NOT NULL) AS runs`, eventId),
+
+    // задача дня
+    putDaily: (day, solver, solved, ms, now) => run(
+      'INSERT OR IGNORE INTO daily_solves (day, solver, solved, ms, created_at) VALUES (?, ?, ?, ?, ?)', day, solver, solved, ms, now),
+    dailyStats: (day, ms) => one(
+      `SELECT COUNT(*) AS n, COALESCE(SUM(solved), 0) AS solved,
+        COALESCE(SUM(CASE WHEN solved = 1 AND ms > ? THEN 1 ELSE 0 END), 0) AS slower FROM daily_solves WHERE day = ?`, ms, day),
+    getDaily: (day, solver) => one('SELECT solved, ms FROM daily_solves WHERE day = ? AND solver = ?', day, solver),
+
+    // счётчики и метрики /admin/stats
+    metricHit: (day, key) => run('INSERT INTO metric_days (day, key, n) VALUES (?, ?, 1) ON CONFLICT (day, key) DO UPDATE SET n = n + 1', day, key),
+    async hypeStatsRaw(from30, fromDay) {
+      const runs = await all(`SELECT started_at, finished_at, score, device_hash, event_id, mode FROM rush_runs WHERE started_at >= ? ORDER BY started_at LIMIT 50000`, from30);
+      const metrics = await all('SELECT day, key, n FROM metric_days WHERE day >= ? ORDER BY day DESC LIMIT 2000', fromDay);
+      const firsts = await all(`SELECT device_hash, MIN(started_at) AS first FROM rush_runs GROUP BY device_hash HAVING first >= ?`, from30);
+      return { runs, metrics, firsts };
+    },
 
     // ---------- rate limits ----------
     // Увеличивает счётчик окна и возвращает { count, reset_at }. Одно атомарное выражение.
