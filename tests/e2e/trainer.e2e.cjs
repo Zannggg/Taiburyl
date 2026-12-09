@@ -54,11 +54,12 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   /* ---------- 1а. главный экран трека: взрослый стиль, новичку — карточка теста ---------- */
   assert.equal(await p1.evaluate(() => document.documentElement.classList.contains('trk-pz')), true);
   assert.ok(['dark', 'light'].includes(await p1.evaluate(() => document.documentElement.dataset.pz)));
-  /* v2: главная — «следующая задача» с мини-доской, цель дня (5 сегментов), план по темам, плитки Талдау · Дебюттер · Ойын */
+  /* v2: главная — «следующая задача» с мини-доской, цель дня (кольцо «Жылдам», по умолчанию 10), план по темам, плитки Талдау · Дебюттер · Ойын */
   assert.deepEqual(await p1.$$eval('.hm-tile', (a) => a.map((e) => e.dataset.tile)), ['test', 'openings', 'play']);
   assert.equal(await p1.locator('.hm-next [data-next]').count(), 1, 'карточка следующей задачи с кнопкой «Шешу»');
   await p1.waitForSelector('#pzNextB .v-board');
-  assert.equal(await p1.locator('.hm-goal .v-segs i').count(), 5, 'цель дня — 5 сегментов');
+  assert.equal(await p1.locator('.hm-goal .hy-ring').count(), 1, 'цель дня — кольцо');
+  assert.match(await p1.textContent('.hm-goal .hy-ring text'), /^0\/10$/, 'цель по умолчанию — 10 задач');
   assert.ok(await p1.locator('.hm-pl .hm-pi').count() >= 3, 'план — несколько тем');
   assert.equal(await p1.evaluate(() => getComputedStyle(document.querySelector('.hm-h1')).fontFamily.includes('Inter')), true, 'Inter');
   assert.equal(await p1.locator('.pz-page img, .pz-page .chr').count(), 0, 'без маскотов');
@@ -178,7 +179,7 @@ let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
   const nSolved = await p1.evaluate(() => Object.values(JSON.parse(localStorage.getItem('tb-pt'))).reduce((a, o) => a + Object.keys(o).length, 0));
   assert.ok(nSolved >= 3);
   assert.ok(await p1.evaluate(() => JSON.parse(localStorage.getItem('tb-pday')).n) >= 3, 'цель дня считает решённые сегодня');
-  assert.ok(await p1.locator('.hm-goal .v-segs i.on').count() >= 3, 'сегменты цели закрашены');
+  assert.ok(+(await p1.textContent('.hm-goal .hy-ring text')).split('/')[0] >= 3, 'кольцо цели считает решённые');
   assert.ok(await p1.locator('.hm-pl .v-st--part, .hm-pl .v-st--done').count() >= 1, 'в плане есть начатая тема');
   await noHScroll(p1, 'главный экран с прогрессом 360');
   await p1.click('#bnav [data-v=puzzles]'); await p1.waitForSelector('.pt-home');

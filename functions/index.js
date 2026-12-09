@@ -6,7 +6,9 @@ import { normSrc } from './_lib/src.js';
 export async function onRequest({ request, env, next }) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return next();
   const url = new URL(request.url);
-  if (!normSrc(url.searchParams.get('src'))) return next();
+  const src = normSrc(url.searchParams.get('src'));
+  // ?src=share — ссылка из карточки результата «Жылдам»: сразу приложение (оно само откроет Жылдам и учтёт открытие)
+  if (!src || src === 'share') return next();
   const page = await env.ASSETS.fetch(new URL('/screen', url), { method: request.method });
   if (!page.ok) return next();
   const res = new Response(page.body, page);
