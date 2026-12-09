@@ -19,7 +19,7 @@ const run = Date.now().toString(36);
   const errors = [];
   const mk = async (w, lang) => {
     const phone = w < 760;
-    const ctx = await browser.newContext({ viewport: { width: w, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, colorScheme: 'dark', extraHTTPHeaders: { 'cf-connecting-ip': rnd() } });
+    const ctx = await browser.newContext({ viewport: { width: w, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, colorScheme: 'dark', ...(/^http:\/\/127\./.test(BASE) ? { extraHTTPHeaders: { 'cf-connecting-ip': rnd() } } : {}) });
     await ctx.addInitScript((lg) => { if (sessionStorage.getItem('s0')) return; sessionStorage.setItem('s0', '1'); localStorage.setItem('tb-lang', lg); }, lang);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('PAGEERR ' + e.message));

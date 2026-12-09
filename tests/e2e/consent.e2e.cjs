@@ -6,7 +6,6 @@
                  node tests/e2e/consent.e2e.cjs     (BASE=https://<preview>.pages.dev — проверка Preview) */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const { seedSpace } = require('./seed.cjs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 const SHOTS = process.env.SHOTS || '';
 const PASS = 'correct-horse-9';
@@ -97,17 +96,20 @@ const cleanup = [];   /* { ctx, page } — аккаунты, созданные 
       assert.equal(await p.locator('.ax-consent').count(), 0);
       ok('старый аккаунт: после согласия — кабинет, версия 2026-12-v7, повторно не спрашивает');
       /* ---- 4. вход ребёнка по коду на этом же устройстве (здесь вошёл взрослый) — без экрана согласия ---- */
-      const sp = { status: 201, data: await seedSpace('group', 'Тест ' + run, 'tales') };
-      assert.equal(sp.status, 201);
-      const ch = await api(p, 'POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, { 'x-space-key': sp.data.key });
+      /* группа учителя-аккаунта (кабинеты по ключу больше не создаются; так работает и на Preview) */
+      const [tctx, tp] = await mk(1280, 900);
+      assert.equal((await api(tp, 'POST', '/api/auth/register', { email: `consent-t-${run}@example.com`, password: PASS, role: 'teacher', lang: 'kk', consent_version: await tp.evaluate(() => TBAuth.consentVersion), adult_confirmed: true })).status, 201);
+      const grp = (await api(tp, 'POST', '/api/groups', { name: 'Тест ' + run })).data.group;
+      const ch = await api(tp, 'POST', '/api/children', { nickname: 'Тұлпар', avatar: 'at', group_id: grp.id });
       assert.equal(ch.status, 201);
+      cleanup.push({ ctx: tctx, p: tp });
+      const sp = { data: { space: { join_code: grp.join_code } } };
       const [kctx, k, kphone] = await mk(390, 844);
       await k.click(kphone ? '#sndBtnM' : '#sndBtn'); await k.waitForSelector('#sndp [data-space=join]');
       await k.click('#sndp [data-space=join]'); await k.fill('input[name=code]', sp.data.space.join_code); await k.press('input[name=code]', 'Enter');
       await k.waitForSelector('.ax-tile'); assert.equal(await k.locator('.ax-consent').count(), 0);
       await k.click('.ax-tile'); await k.waitForTimeout(800); assert.equal(await k.locator('.ax-consent').count(), 0, 'ребёнок по коду — без экрана согласия');
       await kctx.close();
-      await api(p, 'DELETE', '/api/space', undefined, { 'x-space-key': sp.data.key });
       ok('ребёнок входит по коду группы без экрана согласия');
     }
     cleanup.push({ ctx, p });
