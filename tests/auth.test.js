@@ -123,8 +123,8 @@ test('ребёнок: создание, лимиты, валидация', async
   const p = client();
   await register(p, 'parent');
   assert.equal((await p.post('/api/children', { nickname: 'Алтай', avatar: 'robot' })).data.error.code, 'INVALID_AVATAR');
-  assert.equal((await p.post('/api/children', { nickname: '', avatar: 'at' })).data.error.code, 'INVALID_NICKNAME');
-  assert.equal((await p.post('/api/children', { nickname: 'Барыс 4'.repeat(21), avatar: 'at' })).data.error.code, 'INVALID_NICKNAME');
+  assert.equal((await p.post('/api/children', { nickname: '', avatar: 'at' })).data.error.code, 'INVALID_NAME');
+  assert.equal((await p.post('/api/children', { nickname: 'Барыс 4'.repeat(21), avatar: 'at' })).data.error.code, 'INVALID_NAME');
   const r = await p.post('/api/children', { nickname: 'Алтай', avatar: 'tulpar', name: 'Иван', age: 6 });
   assert.equal(r.status, 201);
   assert.deepEqual(Object.keys(r.data.child).sort(), ['avatar', 'created_at', 'group_id', 'id', 'nickname', 'owned']);
@@ -393,7 +393,7 @@ test('экспорт: все таблицы, данные на месте, де�
   const dump = JSON.parse(readFileSync(file, 'utf8'));
   assert.equal(dump.format, 'taiburyl-export');
   assert.deepEqual(Object.keys(dump.tables).sort(),
-    ['access_codes', 'assessments', 'children', 'class_aul', 'class_stars', 'daily_solves', 'event_players', 'events', 'group_tokens', 'groups', 'homework', 'metric_days', 'plans', 'player_stats', 'progress', 'puzzle_attempts', 'rate_limits', 'rating_points', 'rush_runs', 'sessions', 'src_stats', 'subscriptions', 'users']);
+    ['access_codes', 'assessments', 'children', 'class_aul', 'class_stars', 'daily_solves', 'event_players', 'events', 'group_tokens', 'groups', 'homework', 'metric_days', 'name_consents', 'plans', 'player_stats', 'progress', 'puzzle_attempts', 'rate_limits', 'rating_points', 'rush_runs', 'sessions', 'src_stats', 'subscriptions', 'users']);
   const u = dump.tables.users.find((x) => x.email === email);
   assert.match(u.password_hash, /^pbkdf2-sha256\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
   assert.deepEqual(Object.keys(dump.tables.children[0]).sort(), ['avatar', 'created_at', 'group_id', 'id', 'is_self', 'last_place', 'last_seen_at', 'nickname', 'owner_id']);

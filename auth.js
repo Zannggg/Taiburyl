@@ -9,7 +9,7 @@
    Кабинеты по ключу (space.js) работают как раньше; группу по ключу можно привязать к аккаунту учителя. Выключить: REGISTRATION_OVERRIDE=false. */
 const REGISTRATION_OVERRIDE=true;
 const PROD_HOSTS=['taiburyl.com','www.taiburyl.com','taiburyl-app.pages.dev'];
-const CONSENT_VERSION='2026-11-v6';   /* = версия privacy.html (v6). У кого в аккаунте другая версия — экран повторного согласия (renderConsent) */
+const CONSENT_VERSION='2026-12-v7';   /* = версия privacy.html (v7: имя ребёнка). У кого в аккаунте другая версия — экран повторного согласия (renderConsent) */
 const AVATARS=['tulpar','samuryk','burkit','at','tura','uazir','pil','patsha']; /* как AVATARS в functions/_lib/validate.js */
 const MAX_CHILDREN=10, MAX_GROUPS=30, MIN_PASS=8;
 
@@ -33,7 +33,7 @@ ru:{
   goalTour:'Готовиться к турниру',goalTourD:'Тактика, дебюты и регулярная практика.',
   testT:'Тест уровня, 10 минут',testD:'12 задач. Тест определит уровень и слабые темы и соберёт план.',testGo:'Начать тест',later:'Позже',
   basicsT:'Курс «Основы»',basicsSoon:'Курс скоро откроется. А пока начните с задач для начинающих.',basicsGo:'Начать задачи',soonTag:'Скоро',
-  nickPick:'Выберите ник из списка. Настоящее имя не сохраняется.',nickTaken:'Этот ник уже есть, добавим номер.',
+  nickPick:'Выберите ник из списка.',nickTaken:'Этот ник уже есть, добавим номер.',
   planN:{personal:'Личный',family:'Семья',coach:'Группа'},subRemind:(p,d)=>`Тариф «${p}» заканчивается ${d}. Чтобы продлить, напишите нам в WhatsApp.`,
   subExpired:(p,d)=>`Тариф «${p}» закончился ${d}. Аккаунт перешёл на бесплатный уровень, все данные сохранены.`,subPrices:'Цены',subRenew:'Продлить',
   profT:'Профиль',stLevel:'Уровень',stSolved:'Решено',stAcc:'Точность',stStreak:'Подряд',stDays:n=>`${n} дн.`,
@@ -46,7 +46,9 @@ accMyGroups:'Мои группы',accLink:'Привязать группу по 
   accLinkLead:'Введите ключ группы. Группа появится в аккаунте, ключ продолжит работать',accLinkGo:'Привязать',
   accLinkDone:'Привязано к аккаунту',accLinkTaken:'Эта группа уже привязана к другому аккаунту',keyLabel:'Ключ',
 
-  adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',whoNone:'Кто играет?',whoGuest:'Гость',
+  adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',
+  adultBtnK:'Родителям и учителям',adultBtnKT:'Вход или регистрация взрослого: прогресс ребёнка сохранится',shLogin:'Войти',shProfile:'Профиль',
+  loginLeadSelf:'Войдите, чтобы сохранять свой прогресс — задачи, рейтинг, Жылдам и тест уровня — и продолжать на другом устройстве. Решать можно и без входа.',whoNone:'Кто играет?',whoGuest:'Гость',
   homeGroup:'Вход для группы',homeGroupD:'Для занятий в центре',
   gateBack:'Вернуться к игре',
   /* общее */
@@ -60,16 +62,16 @@ accMyGroups:'Мои группы',accLink:'Привязать группу по 
   regT:'Регистрация',regLead:'Регистрация только для взрослых. О детях мы храним лишь ник, картинку и прогресс.',
   role:'Кто вы',roleParent:'Родитель',roleTeacher:'Учитель',roleSelf:'Для себя',roleSelfD:'Учусь играть в шахматы: задачи, дебюты, тест.',meProg:'Мой прогресс',lang:'Язык',langKz:'Қазақша',langRu:'Русский',
   adultChk:'Мне есть 18 лет',privChk:'Согласен(на) с',privLink:'политикой конфиденциальности',privX:', в том числе на трансграничную передачу данных (они хранятся на серверах Cloudflare за пределами Казахстана)',
-  consT:'Политика конфиденциальности обновлена',consLead:'Чтобы продолжить пользоваться аккаунтом, подтвердите согласие с новой версией политики (2026-11-v6).',
-  consWhat:'Что изменилось: все аккаунты — только с 18 лет; онлайн-оплаты на сайте нет; отдельно описаны трансграничная передача данных, сроки хранения и ваши права.',
+  consT:'Политика конфиденциальности обновлена',consLead:'Чтобы продолжить пользоваться аккаунтом, подтвердите согласие с новой версией политики (2026-12-v7).',
+  consWhat:'Что изменилось: для ребёнка можно указать только имя (без фамилии) — оно видно лишь в вашей группе или семье, не публикуется и удаляется вместе с ребёнком; указывая имя, вы подтверждаете согласие родителя или законного представителя. У детей по-прежнему нет аккаунтов, email и паролей.',
   consGo:'Принять и продолжить',consNo:'Если не согласны, можно выйти или удалить аккаунт.',regGo:'Зарегистрироваться',
   chkNeed:'Отметьте обе галочки, чтобы продолжить.',
   /* кабинет */
   cabParT:'Кабинет родителя',cabTeaT:'Кабинет учителя',signedAs:'Вы вошли как',guestKept:'Прогресс гостя на этом устройстве не меняется.',
   kids:'Дети',kidsLead:`Выберите, кто играет: прогресс сохранится у этого ребёнка. Можно добавить до ${MAX_CHILDREN} детей.`,
-  noKids:'Пока нет ни одного ребёнка. Добавьте первого: нужны только ник и картинка.',
+  noKids:'Пока нет ни одного ребёнка. Добавьте первого: нужны только имя (или ник) и картинка.',
   guestHas:n=>`На этом устройстве есть прогресс гостя (выполнено: ${n}). Когда добавите ребёнка, предложим перенести его.`,
-  addKid:'Добавить ребёнка',nick:'Ник (до 20 символов)',nickHint:'Настоящее имя и фамилию не пишите.',avatar:'Картинка',
+  addKid:'Добавить ребёнка',nick:'Ник (до 20 символов)',nickHint:'Только имя или имя и первая буква фамилии (Әли Б.)',avatar:'Картинка',
   playNow:'Сейчас играет',play:'Играть',kidLimit:`Добавлено ${MAX_CHILDREN} детей: это предел.`,
   unsent:n=>`Не отправлено на сервер: ${n}. Отправится, когда появится связь.`,
   delKidT:n=>`Удалить ребёнка «${n}»?`,delKidD:'Профиль и весь прогресс этого ребёнка будут удалены. Это нельзя отменить.',
@@ -118,7 +120,7 @@ accMyGroups:'Мои группы',accLink:'Привязать группу по 
     INVALID_ROLE:'Выберите, кто вы: родитель или учитель.',INVALID_LANG:'Выберите язык.',
     CONSENT_REQUIRED:'Нужно согласиться с политикой конфиденциальности.',
     ADULT_REQUIRED:'Регистрация только для взрослых: подтвердите, что вам есть 18 лет.',
-    INVALID_NICKNAME:'Ник должен быть от 1 до 20 символов.',INVALID_AVATAR:'Выберите картинку из списка.',
+    INVALID_NICKNAME:'Ник должен быть от 1 до 20 символов.',INVALID_NAME:'В имени только буквы, пробел, точка и дефис (1–20 символов).',BAD_NAME:'Это имя использовать нельзя.',NAME_CONSENT_REQUIRED:'Отметьте согласие родителя / законного представителя.',INVALID_AVATAR:'Выберите картинку из списка.',
     INVALID_GROUP_NAME:'Название группы должно быть от 1 до 40 символов.',
     BAD_REQUEST:'Не удалось обработать данные. Обновите страницу и попробуйте ещё раз.',
     KEY_INVALID:'Такой ключ не найден. Проверьте и введите снова',GROUP_TAKEN:'Эта группа уже привязана к другому аккаунту',UNAUTHORIZED:'Нужно войти в аккаунт.',BAD_CREDENTIALS:'Неверная почта или пароль.',WRONG_PASSWORD:'Неверный текущий пароль.',
@@ -148,7 +150,7 @@ kz:{
   goalTour:'Турнирге дайындалу',goalTourD:'Тактика, дебюттер және тұрақты жаттығу.',
   testT:'Деңгей тесті, 10 минут',testD:'12 есеп. Тест деңгейіңізді, әлсіз тақырыптарыңызды анықтап, жоспар құрады.',testGo:'Тестті бастау',later:'Кейін',
   basicsT:'«Негіздер» курсы',basicsSoon:'Курс жақында ашылады. Әзірге бастаушыларға арналған есептерден бастаңыз.',basicsGo:'Есептерді бастау',soonTag:'Жақында',
-  nickPick:'Тізімнен лақап ат таңдаңыз. Баланың нақты аты сақталмайды.',nickTaken:'Бұл лақап ат бар, соңына нөмір қосамыз.',
+  nickPick:'Тізімнен лақап ат таңдаңыз.',nickTaken:'Бұл лақап ат бар, соңына нөмір қосамыз.',
   planN:{personal:'Жеке',family:'Отбасы',coach:'Топ'},subRemind:(p,d)=>`«${p}» тарифі ${d} аяқталады. Ұзарту үшін бізге WhatsApp-қа жазыңыз.`,
   subExpired:(p,d)=>`«${p}» тарифі ${d} аяқталды. Аккаунт тегін деңгейге ауысты, барлық деректер сақталды.`,subPrices:'Бағасы',subRenew:'Ұзарту',
   profT:'Профиль',stLevel:'Деңгей',stSolved:'Шешілді',stAcc:'Дәлдік',stStreak:'Қатарынан',stDays:n=>`${n} күн`,
@@ -161,7 +163,9 @@ accMyGroups:'Менің топтарым',accLink:'Топты кілтпен а�
   accLinkLead:'Топ кілтін енгізіңіз. Топ аккаунтыңызда пайда болады, кілт бұрынғыдай жұмыс істей береді',accLinkGo:'Байланыстыру',
   accLinkDone:'Аккаунтқа байланыстырылды',accLinkTaken:'Бұл топ басқа аккаунтқа байланыстырылған',keyLabel:'Кілт',
 
-  adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
+  adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',
+  adultBtnK:'Ата-ана / мұғалім',adultBtnKT:'Ересектің кіруі не тіркелуі: баланың прогресі сақталады',shLogin:'Кіру',shProfile:'Профиль',
+  loginLeadSelf:'Өз прогресіңізді — есептер, рейтинг, Жылдам және деңгей тесті — сақтап, басқа құрылғыда жалғастыру үшін кіріңіз. Кірмей де шеше беруге болады.',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
   homeGroup:'Топқа кіру',homeGroupD:'Орталықтағы сабақ үшін',
   gateBack:'Ойынға оралу',
   loading:'Жүктелуде…',back:'Артқа',cancel:'Бас тарту',save:'Сақтау',add:'Қосу',edit:'Өзгерту',del:'Өшіру',open:'Ашу',
@@ -173,15 +177,15 @@ accMyGroups:'Менің топтарым',accLink:'Топты кілтпен а�
   regT:'Тіркелу',regLead:'Тіркелу тек ересектерге арналған. Балалар туралы тек лақап ат, сурет және прогресс сақталады.',
   role:'Сіз кімсіз',roleParent:'Ата-ана',roleTeacher:'Мұғалім',roleSelf:'Өзім үшін',roleSelfD:'Шахматты өзім үйренемін: есептер, дебюттер, тест.',meProg:'Менің прогресім',lang:'Тіл',langKz:'Қазақша',langRu:'Русский',
   adultChk:'Мен 18 жаста немесе одан үлкенмін',privChk:'',privLink:'Құпиялылық саясатымен',privX:' келісемін, соның ішінде деректердің трансшекаралық берілуіне де (олар Қазақстаннан тыс Cloudflare серверлерінде сақталады)',
-  consT:'Құпиялылық саясаты жаңартылды',consLead:'Аккаунтты пайдалана беру үшін саясаттың жаңа нұсқасымен (2026-11-v6) келісіміңізді растаңыз.',
-  consWhat:'Не өзгерді: барлық аккаунт тек 18 жастан; сайтта онлайн төлем жоқ; деректердің трансшекаралық берілуі, сақтау мерзімдері және сіздің құқықтарыңыз бөлек сипатталды.',
+  consT:'Құпиялылық саясаты жаңартылды',consLead:'Аккаунтты пайдалана беру үшін саясаттың жаңа нұсқасымен (2026-12-v7) келісіміңізді растаңыз.',
+  consWhat:'Не өзгерді: балаға тек атын (тегінсіз) көрсетуге болады — ол тек сіздің тобыңызда не отбасыңызда көрінеді, жарияланбайды және баламен бірге өшіріледі; атын көрсеткенде ата-ананың не заңды өкілдің келісімін растайсыз. Балаларда бұрынғыдай аккаунт, email және құпия сөз жоқ.',
   consGo:'Қабылдап, жалғастыру',consNo:'Келіспесеңіз, шығуға немесе аккаунтты жоюға болады.',regGo:'Тіркелу',
   chkNeed:'Жалғастыру үшін екі белгіні де қойыңыз.',
   cabParT:'Ата-ана кабинеті',cabTeaT:'Мұғалім кабинеті',signedAs:'Сіз мына поштамен кірдіңіз',guestKept:'Осы құрылғыдағы қонақ прогресі өзгермейді.',
   kids:'Балалар',kidsLead:`Кім ойнайтынын таңдаңыз: прогресс сол баланың атында сақталады. ${MAX_CHILDREN} балаға дейін қосуға болады.`,
-  noKids:'Әзірге бала жоқ. Біріншісін қосыңыз: тек лақап ат пен сурет керек.',
+  noKids:'Әзірге бала жоқ. Біріншісін қосыңыз: тек аты (не лақап ат) пен сурет керек.',
   guestHas:n=>`Бұл құрылғыда қонақтың прогресі бар (орындалғаны: ${n}). Бала қосқанда, оны көшіруді ұсынамыз.`,
-  addKid:'Бала қосу',nick:'Лақап ат (20 таңбаға дейін)',nickHint:'Нақты аты-жөнін жазбаңыз.',avatar:'Сурет',
+  addKid:'Бала қосу',nick:'Лақап ат (20 таңбаға дейін)',nickHint:'Тек атын немесе аты мен тегінің бірінші әрпін жазыңыз (Әли Б.)',avatar:'Сурет',
   playNow:'Қазір ойнап жатыр',play:'Ойнау',kidLimit:`${MAX_CHILDREN} бала қосылды: бұл ең көбі.`,
   unsent:n=>`Серверге жіберілмегені: ${n}. Байланыс пайда болғанда жіберіледі.`,
   delKidT:n=>`«${n}» баласын өшіру керек пе?`,delKidD:'Осы баланың профилі мен бүкіл прогресі өшіріледі. Мұны қайтару мүмкін емес.',
@@ -225,7 +229,7 @@ accMyGroups:'Менің топтарым',accLink:'Топты кілтпен а�
     INVALID_ROLE:'Сіз кім екеніңізді таңдаңыз: ата-ана немесе мұғалім.',INVALID_LANG:'Тілді таңдаңыз.',
     CONSENT_REQUIRED:'Құпиялылық саясатымен келісу керек.',
     ADULT_REQUIRED:'Тіркелу тек ересектерге арналған: 18 жаста екеніңізді растаңыз.',
-    INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
+    INVALID_NICKNAME:'Лақап ат 1 мен 20 таңба аралығында болуы керек.',INVALID_NAME:'Атында тек әріптер, бос орын, нүкте және сызықша болады (1–20 таңба).',BAD_NAME:'Бұл атты қолдануға болмайды.',NAME_CONSENT_REQUIRED:'Ата-ананың / заңды өкілдің келісімін белгілеңіз.',INVALID_AVATAR:'Тізімнен суретті таңдаңыз.',
     INVALID_GROUP_NAME:'Топ атауы 1 мен 40 таңба аралығында болуы керек.',
     BAD_REQUEST:'Деректерді өңдеу мүмкін болмады. Бетті жаңартып, қайта байқап көріңіз.',
     KEY_INVALID:'Мұндай кілт табылмады. Тексеріп, қайта енгізіңіз',GROUP_TAKEN:'Бұл топ басқа аккаунтқа қосылған',UNAUTHORIZED:'Аккаунтқа кіру керек.',BAD_CREDENTIALS:'Пошта немесе құпия сөз дұрыс емес.',WRONG_PASSWORD:'Қазіргі құпия сөз дұрыс емес.',
@@ -544,7 +548,12 @@ function chrome(){
   const T=tx(),v=app.view(),inAx=v==='adult'||v==='group';
   const ab=$('#adultBtn');
   const me=isSelf();
-  if(ab){ab.hidden=!entryVisible()||inAx;ab.textContent=me?T.meProg:T.adultBtn;ab.title=me?T.meProg:T.adultBtnT;ab.setAttribute('aria-label',me?T.meProg:T.adultBtnT);}
+  /* шапка: во взрослом режиме — «Кіру», после входа — «Профиль» (аккаунт); в детском — «Ата-ана / мұғалім» (вход взрослого) */
+  const pz=app.track&&app.track()==='puzzles';
+  if(ab){
+    const lbl=pz?(S.user?T.shProfile:T.shLogin):me?T.meProg:T.adultBtnK,ttl=pz?lbl:me?T.meProg:T.adultBtnKT;
+    ab.hidden=!entryVisible()||inAx;ab.textContent=lbl;ab.title=ttl;ab.setAttribute('aria-label',ttl);ab.dataset.k=pz?(S.user?'profile':'login'):'parents';
+  }
   const wc=$('#whoChip');
   if(wc){
     const show=!inAx&&!(S.child&&S.child.self)&&(S.child||S.grp||(S.user&&S.user.role==='parent'));
@@ -563,7 +572,8 @@ function mountHome(el){
   $('#axHomeGroup',el).onclick=()=>openGroupEntry();
 }
 function openAdult(){
-  S.screen='login';S.msg=null;S.form={};   /* без примера на умножение (P4): сразу вход или кабинет */
+  if(app.track&&app.track()==='puzzles'){openAccount();return;}   /* взрослый режим: «Кіру» / «Профиль» */
+  S.screen=S.user?'cab':'login';S.msg=null;S.form={};   /* без примера на умножение (P4): сразу вход или кабинет */
   app.go('adult');
 }
 function openGroupEntry(){
@@ -703,7 +713,7 @@ function avatarPicker(sel,name){
 /* --- вход --- */
 function renderLogin(root){
   const T=tx();
-  root.innerHTML=`<div class="sheet paper ax">${topBar()}<h1>${esc(T.loginT)}</h1><p class="lead">${esc(T.loginLead)}</p>
+  root.innerHTML=`<div class="sheet paper ax">${topBar()}<h1>${esc(T.loginT)}</h1><p class="lead">${esc(app.track&&app.track()==='puzzles'?T.loginLeadSelf:T.loginLead)}</p>
     <form class="box ax-form" data-form="login" novalidate>${msgHTML('form')}
       <label class="ax-f"><span>${esc(T.email)}</span><input type="email" name="email" id="axEmail" autocomplete="email" inputmode="email" autocapitalize="off" value="${val('email')}"></label>
       ${passField('password',T.password,'axPass')}
@@ -822,7 +832,7 @@ function editPanel(c){
   if(f.enick==null){f.enick=c.nickname;f.eav=c.avatar;}
   const guestN=app.guestRecords().length;
   return `<form class="box ax-form ax-edit" data-form="editKid" data-id="${esc(c.id)}" novalidate>${msgHTML('kid')}
-    ${nickPicker(String(f.enick||'').replace(/ \d+$/,''),'enick')}
+    ${nameField(f.enick,'enick','axEN')}
     ${avatarPicker(f.eav,'eav')}
     <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn btn-sm" data-act="cancelEdit">${esc(T.cancel)}</button></div>
     ${guestN?`<button type="button" class="btn btn-sm" data-act="transfer" data-id="${esc(c.id)}">${esc(T.trBtn(guestN))}</button>`:''}
@@ -831,11 +841,22 @@ function editPanel(c){
       :`<p class="note">${esc(T.grpLinkD)}</p><div class="ax-inline"><input name="gcode" class="ax-code-in" maxlength="10" autocomplete="off" autocapitalize="characters" placeholder="${esc(T.grpCode)}" value="${val('gcode')}" aria-label="${esc(T.grpCode)}"><button type="button" class="btn" data-act="link" data-id="${esc(c.id)}">${esc(T.grpLinkGo)}</button></div>`}
     <div class="ax-sep"></div><button type="button" class="btn btn-sm ax-danger" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></form>`;
 }
+/* поле «Аты / Имя» (nicks.js → TB_NAME); флажок согласия — пока взрослый его не подтвердил (/api/auth/me → name_consent) */
+function nameField(v,name,id){return window.TB_NAME?TB_NAME.field({lang:app.lang(),name,value:v||'',id,consent:!(S.user&&S.user.name_consent)}):nickPicker(v,name);}
+/* → текст ошибки или '' */
+function nameErr(v){
+  const N=window.TB_NAME;if(!N)return String(v||'').trim()?'':tx().err.INVALID_NICKNAME;
+  const e=N.check(v);if(e)return N.text(app.lang(),e==='len'?'errLen':'errChars');
+  if(!N.stock(v)&&!(S.user&&S.user.name_consent)&&!S.form.nameConsent)return N.text(app.lang(),'errConsent');
+  return '';
+}
+const nameBody=(v,list,exceptId)=>{const N=window.TB_NAME,n=N?N.norm(v):String(v||'').trim();
+  return {nickname:!N||N.stock(n)?nickFor(n,list,exceptId):n,...(S.form.nameConsent?{name_consent:true}:{})};};
 function addKidForm(){
   const T=tx(),f=S.form;
   if(f.av==null)f.av=AVATARS[0];
   return `<form class="box ax-form" data-form="addKid" novalidate><h3>${esc(T.addKid)}</h3>${msgHTML('add')}
-    ${nickPicker(f.nick,'nick')}
+    ${nameField(f.nick,'nick','axNN')}
     ${avatarPicker(f.av,'av')}
     <div class="row"><button type="submit" class="btn btn-red ax-big">${esc(T.add)}</button>${S.children.length?`<button type="button" class="btn btn-sm" data-act="cancelAdd">${esc(T.cancel)}</button>`:''}</div></form>`;
 }
@@ -930,7 +951,7 @@ function renderCab(root){
       ${S.linking?`<form class="box ax-form ax-link" data-form="linkKey" novalidate><p class="note">${esc(T.accLinkLead)}</p>${msgHTML('link')}
         <label class="ax-f"><span>${esc(T.keyLabel)}</span><input name="lkey" placeholder="TAY-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${val('lkey')}"></label>
         <div class="row"><button type="submit" class="btn btn-red">${esc(T.accLinkGo)}</button><button type="button" class="btn btn-sm" data-act="cancelLink">${esc(T.cancel)}</button></div></form>`
-        :`${msgHTML('link')}<button type="button" class="btn" data-act="toLink">${esc(T.accLink)}</button>`}
+        :msgHTML('link')}
       ${S.groups.length>=MAX_GROUPS?'':`<form class="ax-inline" data-form="addGroup" novalidate><input name="gname" maxlength="40" autocomplete="off" placeholder="${esc(T.groupName)}" aria-label="${esc(T.groupName)}" value="${val('gname')}"><button type="submit" class="btn btn-red">${esc(T.addGroup)}</button></form>`}
       ${msgHTML('groups')}</div>`;
   }
@@ -974,7 +995,7 @@ function renderGroupDetail(root){
     ${msgHTML('top')}
     <div class="box"><h2 style="font-size:1.4rem">${esc(T.kidsInGroup)}</h2><p class="note">${esc(T.summary)}</p>${kids}</div>
     <form class="box ax-form" data-form="addKidGroup" novalidate><h3>${esc(T.addKidGroup)}</h3>${msgHTML('add')}
-      ${nickPicker(f.nick,'nick')}${avatarPicker(f.av,'av')}
+      ${nameField(f.nick,'nick','axNN')}${avatarPicker(f.av,'av')}
       <button type="submit" class="btn btn-red ax-big">${esc(T.add)}</button></form>
     <div class="box ax-form"><h3>${esc(T.rename)}</h3>${msgHTML('rename')}<form class="ax-inline" data-form="renameGroup" novalidate><input name="gname2" maxlength="40" autocomplete="off" aria-label="${esc(T.groupName)}" value="${esc(f.gname2==null?g.name:f.gname2)}"><button type="submit" class="btn">${esc(T.save)}</button></form>
       <div class="row"><button type="button" class="btn btn-sm" data-act="newCode">${esc(T.newCode)}</button><button type="button" class="btn btn-sm ax-danger" data-act="delGroup">${esc(T.del)}</button></div></div></div>`;
@@ -983,7 +1004,7 @@ function editPanelGroup(c){
   const T=tx(),f=S.form;
   if(f.enick==null){f.enick=c.nickname;f.eav=c.avatar;}
   return `<form class="box ax-form ax-edit" data-form="editKid" data-id="${esc(c.id)}" novalidate>${msgHTML('kid')}
-    ${nickPicker(String(f.enick||'').replace(/ \d+$/,''),'enick')}${avatarPicker(f.eav,'eav')}
+    ${nameField(f.enick,'enick','axEN')}${avatarPicker(f.eav,'eav')}
     <div class="row"><button type="submit" class="btn btn-red">${esc(T.save)}</button><button type="button" class="btn btn-sm" data-act="cancelEdit">${esc(T.cancel)}</button><button type="button" class="btn btn-sm ax-danger" data-act="delKid" data-id="${esc(c.id)}">${esc(T.del)}</button></div></form>`;
 }
 
@@ -1091,28 +1112,31 @@ const FORMS={
     S.regJust=true;await afterLogin(r.user);S.screen='regdone';
   },
   async addKid(){
-    const f=S.form,T=tx();
-    if(!String(f.nick||'').trim()){setMsg(T.err.INVALID_NICKNAME,true);return;}
+    const f=S.form;
+    const er=nameErr(f.nick);if(er){setMsg(er,true);return;}
     const first=!S.children.length;
-    const r=await api('POST','/api/children',{nickname:nickFor(String(f.nick).trim(),S.children),avatar:f.av||AVATARS[0]});
+    const r=await api('POST','/api/children',{...nameBody(f.nick,S.children),avatar:f.av||AVATARS[0]});
+    if(f.nameConsent)S.user.name_consent=true;
     S.form={};setMsg('');S.adding=false;
     await loadChildren();
     const n=app.guestRecords().length;
     if(first&&n>0)offerTransfer(r.child,n);
   },
   async addKidGroup(){
-    const f=S.form,T=tx();
-    if(!String(f.nick||'').trim()){setMsg(T.err.INVALID_NICKNAME,true);return;}
-    await api('POST','/api/children',{nickname:nickFor(String(f.nick).trim(),S.gd.children||[]),avatar:f.av||AVATARS[0],group_id:S.gd.id});
+    const f=S.form;
+    const er=nameErr(f.nick);if(er){setMsg(er,true);return;}
+    await api('POST','/api/children',{...nameBody(f.nick,S.gd.children||[]),avatar:f.av||AVATARS[0],group_id:S.gd.id});
+    if(f.nameConsent)S.user.name_consent=true;
     S.form={};setMsg('');
     await openGroupQuiet();
   },
   async editKid(){
     const f=S.form,id=S.edit;
-    if(!String(f.enick||'').trim()){setMsg(tx().err.INVALID_NICKNAME,true);return;}
     const list=S.screen==='group'&&S.gd?S.gd.children:S.children,cur=(list.find(c=>c.id===id)||{}).nickname;
-    const nn=String(f.enick).trim(),nickname=nn===cur||nn===String(cur||'').replace(/ \d+$/,'')?cur:nickFor(nn,list,id);
-    const r=await api('PUT','/api/children/'+encodeURIComponent(id),{nickname,avatar:f.eav});
+    const nn=window.TB_NAME?TB_NAME.norm(f.enick):String(f.enick||'').trim(),same=nn===cur||nn===String(cur||'').replace(/ \d+$/,'');
+    const er=same?'':nameErr(nn);if(er){setMsg(er,true);return;}
+    const r=await api('PUT','/api/children/'+encodeURIComponent(id),{...(same?{nickname:cur}:nameBody(nn,list,id)),avatar:f.eav});
+    if(f.nameConsent)S.user.name_consent=true;
     if(S.child&&S.child.id===id){S.child.nickname=r.child.nickname;S.child.avatar=r.child.avatar;persistActive();}
     S.edit=null;S.form={};setMsg('');
     if(S.screen==='group')await openGroupQuiet();else await loadChildren();
@@ -1374,7 +1398,10 @@ function init(bridge){
   if(LOCAL.get('tb-acct')==='1'||S.child)loadUser(); /* гость не дёргает /api при загрузке страницы */
 }
 /* вход в аккаунт из «Мұғалімдерге» (родительская проверка там уже пройдена) */
-function openAccount(){S.form={};setMsg('');S.screen=S.user?'cab':'login';app.go('adult');}
+function openAccount(){S.form={};setMsg('');S.screen=S.user?'cab':'login';app.go('adult');
+  /* список групп мог измениться вне кабинета (привязка прежнего кабинета по ссылке /#key) — подтянуть заново */
+  if(S.user&&S.user.role!=='self'){const was=JSON.stringify(S.groups||[]);   /* перерисовать, только если список изменился: не стирать то, что уже вводят */
+    loadGroups().then(()=>{if(JSON.stringify(S.groups||[])!==was&&app.view()==='adult'&&S.screen==='cab')rerender();}).catch(()=>{});}}
 /* v2: «Тегін бастау» / «Мен мұғаліммін» с лендинга: регистрация, шаг 1 (или сразу 2, если роль уже выбрана) */
 function openRegister(role){
   if(S.user){openAccount();return;}

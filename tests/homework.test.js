@@ -2,7 +2,7 @@
 // попытки ребёнка (решено, ошибки, подсказки) видны в кабинете по заданию и по темам, лимиты и права.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, stopServer, client } from './helpers.js';
+import { startServer, stopServer, client, seedSpace } from './helpers.js';
 
 before(startServer);
 after(stopServer);
@@ -15,9 +15,8 @@ const withKey = (c, key) => ({
 });
 async function make(body) {
   const c = client();
-  const r = await c.post('/api/space', body);
-  assert.equal(r.status, 201, JSON.stringify(r.data));
-  return { key: r.data.key, space: r.data.space, api: withKey(c, r.data.key) };
+  const r = await seedSpace(body.type, body.name, body.track);   // прежний кабинет по ключу (через API больше не создаётся)
+  return { key: r.key, space: r.space, api: withKey(c, r.key) };
 }
 const now = () => Math.floor(Date.now() / 1000);
 const IDS = (n, p = 'p') => Array.from({ length: n }, (_, i) => `${p}${i}`);
@@ -27,7 +26,6 @@ test('трек: по умолчанию «сказки», группа выби�
   assert.equal(t.space.track, 'tales');
   const p = await make({ type: 'group', name: 'Ойыншылар', track: 'puzzles' });
   assert.equal(p.space.track, 'puzzles');
-  assert.equal((await client().post('/api/space', { type: 'group', name: 'x', track: 'chess' })).data.error.code, 'BAD_REQUEST');
   const f = await make({ type: 'family', name: 'Отбасы', track: 'puzzles' });
   assert.equal(f.space.track, 'tales', 'семья всегда в треке «сказки»');
   assert.equal((await f.api.put('/api/space', { track: 'puzzles' })).data.error.code, 'GROUP_ONLY');
@@ -35,6 +33,7 @@ test('трек: по умолчанию «сказки», группа выби�
   assert.equal(r.status, 200); assert.equal(r.data.space.track, 'puzzles'); assert.equal(r.data.space.name, 'Бастаушылар');
   assert.equal((await t.api.get('/api/space')).data.space.track, 'puzzles');
   assert.equal((await t.api.put('/api/space', { name: 'Жаңа' })).data.space.track, 'puzzles', 'смена названия не трогает трек');
+  assert.equal((await t.api.put('/api/space', { track: 'chess' })).data.error.code, 'BAD_REQUEST');
 });
 
 test('домашнее задание: создание, проверка полей, лимит 5 текущих, удаление', async () => {

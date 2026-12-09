@@ -8,6 +8,7 @@
      node tests/e2e/accounts.e2e.cjs     (BASE=http://127.0.0.1:8788) */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { seedSpace } = require('./seed.cjs');
 const http = require('node:http');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 const MOCK = 8796;
@@ -59,7 +60,7 @@ const mock = http.createServer((req, res) => {
     const r = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': rnd(), ...(headers || {}) }, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, data: await r.json() };
   };
-  const sp = (await api('POST', '/api/space', { type: 'group', name: 'Шахмат клубы', track: 'puzzles' })).data;
+  const sp = await seedSpace('group', 'Шахмат клубы', 'puzzles');
   await api('POST', '/api/space/children', { nickname: 'Тұлпар', avatar: 'at' }, { 'x-space-key': sp.key });
   const ids = (await (await fetch(BASE + '/puzzles/fork-1.json')).json()).puzzles.slice(0, 5).map((x) => x[0]);
   await api('POST', '/api/space/homework', { theme: 'fork', level: 1, puzzle_ids: ids, due_at: Math.floor(Date.now() / 1000) + 86400 }, { 'x-space-key': sp.key });
@@ -74,14 +75,18 @@ const mock = http.createServer((req, res) => {
   await t.click('[data-form=register] button[type=submit]'); await t.click('[data-act=regNext]'); await t.waitForSelector('.ax-mygroups');
   assert.equal(await t.textContent('.ax-mygroups h2'), 'Менің топтарым');
   ok('учитель зарегистрировался по email: кабинет с «Менің топтарым»');
-  await t.click('[data-act=toLink]'); await t.waitForSelector('[data-form=linkKey]');
-  assert.match(await t.textContent('[data-form=linkKey]'), /Топ кілтін енгізіңіз/);
-  await t.fill('[name=lkey]', 'TAY-AAAA-BBBB-CCCC'); await t.click('[data-form=linkKey] button[type=submit]');
-  await t.waitForSelector('.ax-err'); assert.match(await t.textContent('.ax-err'), /кілт табылмады/);
-  await t.fill('[name=lkey]', sp.key.toLowerCase()); await t.click('[data-form=linkKey] button[type=submit]');
-  await t.waitForSelector(`.ax-kid[data-gid="${sp.space.id}"]`);
-  assert.match(await t.textContent('.ax-mygroups'), /Аккаунтқа байланыстырылды/);
-  ok('привязка по ключу: неверный ключ — сообщение; верный — группа в «Менің топтарым»');
+  /* прежний кабинет по ключу: вход только по прямой ссылке /#key; «Аккаунтқа байланыстыру» — внутри кабинета */
+  assert.equal(await t.locator('[data-act=toLink]').count(), 0, 'в аккаунте нет «Кілтпен байланыстыру»');
+  await t.goto(BASE + '/?k=1#key'); await t.waitForSelector('#spKeyIn');
+  assert.equal(await t.evaluate(() => location.hash), '', 'хеш убран из адреса');
+  await t.fill('#spKeyIn', 'TAY-AAAA-BBBB-CCCC'); await t.press('#spKeyIn', 'Enter');
+  await t.waitForSelector('.sp-msg.err');
+  await t.fill('#spKeyIn', sp.key.toLowerCase()); await t.press('#spKeyIn', 'Enter'); await t.waitForSelector('[data-act=linkAcc]');
+  assert.equal((await t.textContent('[data-act=linkAcc]')).trim(), 'Аккаунтқа байланыстыру');
+  await t.click('[data-act=linkAcc]');
+  await t.waitForFunction(() => /Аккаунтқа байланыстырылды/.test(document.querySelector('.sp').textContent));
+  await t.click('.sp-top [data-act=back]'); await t.waitForSelector(`.ax-kid[data-gid="${sp.space.id}"]`);
+  ok('прежний кабинет по ссылке /#key: неверный ключ — сообщение; верный — кабинет → «Аккаунтқа байланыстыру» → группа в «Менің топтарым»');
   await t.click(`.ax-kid[data-gid="${sp.space.id}"] [data-act=openKeyGroup]`); await t.waitForSelector('.sp-hwbox');
   assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), null, 'ключ на устройство не записан');
   assert.match(await t.textContent('.sp-hw .sp-hwh b'), /Айыр \(қос шабуыл\), 1-деңгей/);
@@ -92,16 +97,16 @@ const mock = http.createServer((req, res) => {
   await t.click('[data-act=logout]'); await t.waitForSelector('[data-form=login]');
   await tctx.close();
 
-  /* ---- 2. «Мұғалімдерге» → «Аккаунтпен кіру» (телефон 360) ---- */
+  /* ---- 2. «Мұғалімдерге» (Баптаулар) → регистрация учителя; «Кіру» → вход по email (телефон 360) ---- */
   const [c2, p2] = await mk(360, 740);
   await p2.click('#sndBtnM'); await p2.click('#sndp [data-space=teacher]');
-  await p2.waitForSelector('[data-act=toAccount]'); assert.match((await p2.textContent('[data-act=toAccount]')).trim(), /^Аккаунтпен кіру\s*кілт керек емес$/, 'первой кнопкой — аккаунт, «кілт керек емес»');
-  await p2.click('[data-act=toAccount]'); await p2.waitForSelector('[data-form=login]');
+  await p2.waitForSelector('[data-form=register]'); assert.equal(await p2.locator('[data-act=toKey], [data-act=toCreateT]').count(), 0, 'кабинета по ключу на выбор нет');
+  await p2.click('[data-act=toLogin]'); await p2.waitForSelector('[data-form=login]');
   assert.equal(await p2.locator('#fbAns, #axAns, .ax-sum').count(), 0, 'примера для взрослых нет');
   await p2.fill('[name=email]', email); await p2.fill('[name=password]', 'correct-horse-9'); await p2.click('[data-form=login] button[type=submit]');
   await p2.waitForSelector(`.ax-kid[data-gid="${sp.space.id}"]`);
   await noHScroll(p2, 'кабинет учителя 360');
-  ok('«Мұғалімдерге» → «Аккаунтпен кіру» без примера, вход по email, группа на месте (360 px)');
+  ok('«Мұғалімдерге» → регистрация учителя (без кабинета по ключу), «Кіру» → вход по email, группа на месте (360 px)');
   await c2.close();
 
   /* ---- 3. Google: новый пользователь ---- */
@@ -134,13 +139,10 @@ const mock = http.createServer((req, res) => {
   ok('отказ на странице Google: «Google арқылы кіру сәтсіз аяқталды»');
   await c3.close();
 
-  /* ---- 4. семья по ключу → «Аккаунтқа байланыстыру» → регистрация родителя → семья в «Менің отбасым» (P5) ---- */
-  const fam = (await api('POST', '/api/space', { type: 'family', name: 'Сейітовтер' })).data;
+  /* ---- 4. семья по ключу (прямая ссылка /#key) → «Аккаунтқа байланыстыру» → регистрация родителя → семья в «Менің отбасым» (P5) ---- */
+  const fam = await seedSpace('family', 'Сейітовтер');
   const [c4, p4] = await mk(360, 740);
-  await p4.click('#sndBtnM'); await p4.click('#sndp [data-space=parent]'); await p4.waitForSelector('[data-act=toKey]');
-  assert.equal(await p4.locator('.sp-choices [data-act=toAccount]').count(), 1, 'и у родителей первой кнопкой — аккаунт');
-  assert.match(await p4.textContent('[data-act=toCreateF]'), /Тіркелусіз құру \(кілтпен\)/);
-  await p4.click('[data-act=toKey]'); await p4.fill('#spKeyIn', fam.key); await p4.press('#spKeyIn', 'Enter'); await p4.waitForSelector('[data-act=linkAcc]');
+  await p4.goto(BASE + '/?k=1#key'); await p4.waitForSelector('#spKeyIn'); await p4.fill('#spKeyIn', fam.key); await p4.press('#spKeyIn', 'Enter'); await p4.waitForSelector('[data-act=linkAcc]');
   assert.equal((await p4.textContent('[data-act=linkAcc]')).trim(), 'Аккаунтпен кіріп, байланыстыру');
   assert.match(await p4.textContent('.sp-linkbox'), /отбасы кабинетіне аккаунт арқылы кіресіз/);
   await p4.click('[data-act=linkAcc]'); await p4.waitForSelector('[data-form=login]');

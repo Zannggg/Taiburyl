@@ -51,7 +51,7 @@ async function visible(p, label) {
       const sections = phone ? ['play', 'tales'] : ['play', 'tasks', 'tales', 'tumars', 'aldar'];
       for (const k of sections) { await nav(k); await visible(p, `${k}, ${tag}`); ok(`раздел ${k} сразу с содержимым, ${tag}`); }
       if (phone) { /* тұмары — из шапки; есептер и Алдар Көсе — внутри «Ойын» */
-        await p.click('#mtc'); await visible(p, `tumars, ${tag}`); ok(`раздел tumars (из шапки), ${tag}`);
+        await nav('path'); await p.click('#tumAll'); await visible(p, `tumars, ${tag}`); ok(`раздел tumars (кнопка «тұмар» на карте; в шапке — переключатель режима), ${tag}`);
         for (const g of ['tasks', 'aldar']) { await nav('play'); await p.click(`#altLinks [data-go=${g}]`); await visible(p, `${g}, ${tag}`); ok(`раздел ${g} (из «Ойын»), ${tag}`); }
       }
       await toMap(); await visible(p, `карта, ${tag}`); ok(`карта, ${tag}`);

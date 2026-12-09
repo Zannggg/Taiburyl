@@ -6,6 +6,7 @@
                  node tests/e2e/homework.e2e.cjs     (BASE=http://127.0.0.1:8788) */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { seedSpace } = require('./seed.cjs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
@@ -25,7 +26,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   };
   const gate = async (p) => { await p.waitForTimeout(50); assert.equal(await p.locator('#fbAns, .fb-sum').count(), 0, 'примера для взрослых нет'); };   /* P4: пример убран — проверяем, что его нет */
   const settings = async (p, phone) => { await p.click(phone ? '#sndBtnM' : '#sndBtn'); await p.waitForSelector('#sndp [data-space]'); };
-  const addKid = async (p, nick, av) => { await p.click(`form[data-form=addKid] [data-act=nick][data-v="${nick}"]`); await p.click(`form[data-form=addKid] [data-av=${av}]`); await p.click('form[data-form=addKid] button[type=submit]'); await p.waitForFunction((x) => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === x), nick); };
+  const addKid = async (p, nick, av) => { await p.click(`form[data-form=addKid] [data-namefill="${nick}"]`); await p.click(`form[data-form=addKid] [data-av=${av}]`); await p.click('form[data-form=addKid] button[type=submit]'); await p.waitForFunction((x) => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === x), nick); };
   const dbg = (p) => p.evaluate(() => window.TBTrainer.debug());
   const phase = (p, ph) => p.waitForFunction((x) => { const d = window.TBTrainer.debug(); return d && d.phase === x; }, ph, { timeout: 20000 });
   const tap = async (p, sq) => { const d = await dbg(p); let c = sq.charCodeAt(0) - 97, r = 8 - +sq[1]; if (d.flip) { c = 7 - c; r = 7 - r; } await p.click(`#scene .gc[data-c="${c}"][data-r="${r}"]`, { force: true }); };
@@ -41,13 +42,11 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
 
   /* ---- 1. учитель (1920×1080): группа «Ойыншылар» ---- */
   const [tctx, t] = await mk(1920, 1080);
-  await settings(t, false); await t.click('#sndp [data-space=teacher]'); await gate(t); await t.waitForSelector('.sp-choices');
-  await t.click('[data-act=toCreateG]'); await t.waitForSelector('[data-act=track]');
-  assert.deepEqual(await t.$$eval('[data-act=track]', (a) => a.map((e) => e.textContent)), ['Бастаушылар (ертегілер)', 'Ойыншылар (есептер)']);
-  assert.equal(await t.getAttribute('[data-act=track][data-track=tales]', 'aria-checked'), 'true', 'по умолчанию «Бастаушылар»');
-  await t.fill('input[name=name]', 'Шахмат клубы'); await t.click('[data-act=track][data-track=puzzles]'); await t.click('form[data-form=create] button[type=submit]');
-  await t.waitForSelector('#spKey'); const code = (await t.textContent('#spCode')).trim();
-  await t.check('#spSaved'); await t.click('[data-act=keyNext]'); await t.waitForSelector('.sp-hwbox');
+  /* прежняя группа по ключу с треком «Ойыншылар» (новые по ключу не создаются) — вход по прямой ссылке /#key */
+  const sp = await seedSpace('group', 'Шахмат клубы', 'puzzles'); const code = sp.space.join_code;
+  await t.goto(BASE + '/?k=1#key'); await t.waitForSelector('#spKeyIn'); await gate(t);
+  await t.fill('#spKeyIn', sp.key); await t.press('#spKeyIn', 'Enter'); await t.waitForSelector('.sp-hwbox');
+  assert.deepEqual(await t.$$eval('.sp-trackbox [data-act=track]', (a) => a.map((e) => e.textContent)), ['Бастаушылар (ертегілер)', 'Ойыншылар (есептер)']);
   assert.equal(await t.getAttribute('.sp-trackbox [data-track=puzzles]', 'aria-checked'), 'true');
   for (const [nick, av] of [['Тұлпар', 'at'], ['Аққу', 'tura']]) await addKid(t, nick, av);
   ok('группа создана с треком «Ойыншылар»: в кабинете блок «Тапсырма»');
@@ -69,7 +68,7 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   await d.waitForSelector('.ax-tile'); await d.click('.ax-tile:has(b:text-is("Тұлпар"))');
   await d.waitForSelector('.pt-hw');
   assert.equal(await d.locator('.mapview').count(), 0);
-  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'puzzles', 'openings', 'test'], 'в меню тренажёр, дебюты и «Талдау», без игры');
+  assert.deepEqual(await d.$$eval('#bnav [data-v]', (a) => a.map((e) => e.dataset.v)), ['trainer', 'rush', 'puzzles', 'openings', 'test'], 'в меню тренажёр, дебюты и «Талдау», без игры');
   await settings(d, true); assert.equal(await d.locator('#sndp [data-trk]').count(), 0, 'трек в настройках не меняется'); await d.click('#sndBtnM');
   await d.evaluate(() => { location.hash = ''; }); await d.goto(BASE + '/#tasks'); await d.waitForSelector('.pz-dash');
   assert.equal(await d.locator('.mapview').count(), 0, 'прямая ссылка на задачник ведёт в тренажёр');

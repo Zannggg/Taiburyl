@@ -2,6 +2,7 @@ import { json, readJson, route } from '../../_lib/http.js';
 import { loadChild, publicChild, requireUser } from '../../_lib/auth.js';
 import { resolveGroupId } from '../../_lib/groupref.js';
 import * as v from '../../_lib/validate.js';
+import { checkChildName } from '../../_lib/childname.js';
 
 export const onRequest = route({
   async GET(ctx) {
@@ -15,7 +16,7 @@ export const onRequest = route({
     const user = await requireUser(ctx);
     const child = await loadChild(ctx, user, ctx.params.id, { write: true });
     const body = await readJson(ctx.request);
-    const nickname = body.nickname === undefined ? child.nickname : v.childNickname(body.nickname, child.nickname);
+    const nickname = body.nickname === undefined ? child.nickname : await checkChildName(ctx, body, { userId: user.id }, child.nickname);
     const avatar = body.avatar === undefined ? child.avatar : v.oneOf(body.avatar, v.AVATARS, 'INVALID_AVATAR', 'avatar');
     const groupId = await resolveGroupId(ctx, user, body, child.group_id);
     await ctx.db.updateChild(child.id, nickname, avatar, groupId);

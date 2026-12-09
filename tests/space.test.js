@@ -1,8 +1,9 @@
-// Группы и семьи по ключу: создание, ключ, дети, вход устройства по коду, режим класса, лимиты, автоудаление.
+// Прежние группы и семьи по ключу: создание закрыто (410), вход по ключу, дети, вход устройства по коду, режим класса, автоудаление.
+// Кабинеты по ключу кладутся прямо в базу (helpers.seedSpace) — так же, как они лежат у прежних пользователей.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { startServer, stopServer, client, STATE, ROOT } from './helpers.js';
+import { startServer, stopServer, client, seedSpace, STATE, ROOT } from './helpers.js';
 
 before(startServer);
 after(stopServer);
@@ -20,31 +21,23 @@ const withKey = (c, key) => ({
 });
 async function make(type = 'group', name = 'Шахмат клубы') {
   const c = client();
-  const r = await c.post('/api/space', { type, name });
-  assert.equal(r.status, 201, JSON.stringify(r.data));
-  return { c, key: r.data.key, space: r.data.space, api: withKey(c, r.data.key) };
+  const { key, space } = await seedSpace(type, name);
+  return { c, key, space, api: withKey(c, key) };
 }
 
-test('создание группы и семьи: ключ TAY-XXXX-XXXX-XXXX, код 6 знаков, в базе только хеш', async () => {
+test('создание кабинетов по ключу закрыто: POST /api/space → 410, в базе ничего не появляется; ключ хранится только хешем', async () => {
+  const before = sql('SELECT COUNT(*) AS n FROM groups')[0].n;
+  const c = client();
+  for (const body of [{ type: 'group', name: 'Клуб' }, { type: 'family', name: 'Отбасы' }, {}]) {
+    const r = await c.post('/api/space', body);
+    assert.equal(r.status, 410); assert.equal(r.data.error.code, 'GONE');
+  }
+  assert.equal(sql('SELECT COUNT(*) AS n FROM groups')[0].n, before);
   const g = await make('group');
   assert.match(g.key, KEY_RE);
-  assert.match(g.space.join_code, /^[2-9A-HJ-KM-NP-Z]{6}$/);
-  assert.equal(g.space.type, 'group');
-  const f = await make('family', 'Біздің отбасы');
-  assert.equal(f.space.type, 'family');
-  const row = sql(`SELECT key_hash, teacher_id, plan, plan_expires_at, last_active_at FROM groups WHERE id = '${g.space.id}'`)[0];
-  assert.match(row.key_hash, /^[0-9a-f]{64}$/);
-  assert.equal(row.teacher_id, null);
-  assert.equal(row.plan, null);
-  assert.ok(row.last_active_at > 0);
+  const row = sql(`SELECT key_hash, teacher_id FROM groups WHERE id = '${g.space.id}'`)[0];
+  assert.match(row.key_hash, /^[0-9a-f]{64}$/); assert.equal(row.teacher_id, null);
   assert.ok(!JSON.stringify(sql('SELECT * FROM groups')).includes(g.key.replace(/-/g, '')), 'ключ в базе в открытом виде');
-});
-
-test('создание: название обязательно, до 40 символов; тип только group или family', async () => {
-  const c = client();
-  assert.equal((await c.post('/api/space', { type: 'group', name: '   ' })).data.error.code, 'INVALID_GROUP_NAME');
-  assert.equal((await c.post('/api/space', { type: 'group', name: 'я'.repeat(41) })).data.error.code, 'INVALID_GROUP_NAME');
-  assert.equal((await c.post('/api/space', { type: 'teacher', name: 'x' })).data.error.code, 'BAD_REQUEST');
 });
 
 test('вход по ключу: верный (в любом написании), неверный, без ключа', async () => {
@@ -68,13 +61,6 @@ test('перебор ключей: после 10 неудач с одного IP
   assert.equal(r.status, 429); assert.equal(r.data.error.code, 'RATE_LIMITED');
 });
 
-test('не больше 3 новых групп и семей в сутки с одного IP', async () => {
-  const c = client({ ip: '10.8.8.8' });
-  for (let i = 0; i < 3; i++) assert.equal((await c.post('/api/space', { type: i % 2 ? 'family' : 'group', name: 'N' + i })).status, 201);
-  const r = await c.post('/api/space', { type: 'group', name: 'N4' });
-  assert.equal(r.status, 429); assert.equal(r.data.error.code, 'CREATE_LIMIT');
-});
-
 test('дети: добавить, переименовать, удалить; лимит 10 в семье; чужая группа недоступна', async () => {
   const f = await make('family');
   for (let i = 0; i < 10; i++) assert.equal((await f.api.post('/api/space/children', { nickname: i ? `Елік ${i + 1}` : 'Елік', avatar: 'tulpar' })).status, 201);
@@ -84,7 +70,7 @@ test('дети: добавить, переименовать, удалить; л
   assert.equal(list.length, 10);
   const id = list[0].id;
   assert.equal((await f.api.put('/api/space/children/' + id, { nickname: 'Арлан', avatar: 'at' })).data.child.nickname, 'Арлан');
-  assert.equal((await f.api.post('/api/space/children', { nickname: '', avatar: 'at' })).data.error.code, 'INVALID_NICKNAME');
+  assert.equal((await f.api.put('/api/space/children/' + id, { nickname: '' })).data.error.code, 'INVALID_NAME');
   assert.equal((await f.api.post('/api/space/children', { nickname: 'Барыс 5', avatar: 'zzz' })).data.error.code, 'INVALID_AVATAR');
   const other = await make('group');
   assert.equal((await other.api.put('/api/space/children/' + id, { nickname: 'Бөрі' })).status, 404);
@@ -174,11 +160,14 @@ test('удаление группы: дети, прогресс, звёзды, �
   assert.equal((await g.api.get('/api/space')).data.error.code, 'KEY_INVALID');
 });
 
-test('автоудаление: группа без входов 60 дней удаляется при создании новой', async () => {
+test('автоудаление: группа по ключу без входов 60 дней удаляется (изредка, при входе по коду)', async () => {
   const old = await make('group');
   const fresh = await make('family');
   sql(`UPDATE groups SET last_active_at = ${Math.floor(Date.now() / 1000) - 61 * 86400} WHERE id = '${old.space.id}'`);
-  await make('group');
+  // чистка идёт с вероятностью 10% на вход по коду / регистрацию / вход аккаунта (auth.maybePurge)
+  for (let i = 0; i < 120 && sql(`SELECT COUNT(*) AS n FROM groups WHERE id = '${old.space.id}'`)[0].n; i++) {
+    for (let k = 0; k < 10; k++) await client().post('/api/group/join', { code: 'XXXXXX' });
+  }
   assert.equal(sql(`SELECT COUNT(*) AS n FROM groups WHERE id = '${old.space.id}'`)[0].n, 0);
   assert.equal(sql(`SELECT COUNT(*) AS n FROM groups WHERE id = '${fresh.space.id}'`)[0].n, 1);
 });

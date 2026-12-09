@@ -1,10 +1,11 @@
-/* Группы и семьи по ключу (без аккаунта): создание → сохранение ключа → вход по ключу → дети → режим класса (проход аула, звёздочка, аул отмечен для группы)
+/* Прежние группы и семьи по ключу (без аккаунта; новые не создаются): вход по ссылке /#key → дети → режим класса (проход аула, звёздочка, аул отмечен для группы)
    → вход устройства по коду → «Кім ойнайды?» → прогресс виден в кабинете (центр/дом) → перенос гостевого прогресса.
    Нужен бэкенд: sh deploy.sh && npx wrangler d1 migrations apply taiburyl --local --persist-to .e2e-state
                  npx wrangler pages dev deploy --port 8788 --persist-to .e2e-state --ip 127.0.0.1   (в другом окне)
                  node tests/e2e/space.e2e.cjs     (BASE=http://127.0.0.1:8788) */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { seedSpace } = require('./seed.cjs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788';
 let n = 0; const ok = (m) => console.log(`ok ${++n} - ${m}`);
 const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
@@ -27,17 +28,14 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   const settings = async (p, phone) => { await p.click(phone ? '#sndBtnM' : '#sndBtn'); await p.waitForSelector('#sndp [data-space]'); };
   const entry = async (p, phone, kind) => { await settings(p, phone); await p.click(`#sndp [data-space=${kind}]`); };
   const kids = (p) => p.evaluate(() => [...document.querySelectorAll('.sp-kid')].map((e) => ({ nick: e.querySelector('b').textContent, text: e.querySelector('.sp-kidtx span').textContent + ' | ' + ((e.querySelector('.chip') || {}).textContent || '') })));
-  const addKid = async (p, nick, av) => { await p.click(`form[data-form=addKid] [data-act=nick][data-v="${nick}"]`); await p.click(`form[data-form=addKid] [data-av=${av}]`); await p.click('form[data-form=addKid] button[type=submit]'); await p.waitForFunction((x) => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === x), nick); };
+  const addKid = async (p, nick, av) => { await p.click(`form[data-form=addKid] [data-namefill="${nick}"]`); await p.click(`form[data-form=addKid] [data-av=${av}]`); await p.click('form[data-form=addKid] button[type=submit]'); await p.waitForFunction((x) => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === x), nick); };
+  /* новые кабинеты по ключу не создаются (POST /api/space → 410): прежний кабинет кладём в базу и входим по прямой ссылке /#key */
   const createSpace = async (p, phone, kind, name) => {
-    await entry(p, phone, kind); await gate(p); await p.waitForSelector('.sp-choices');
-    await p.click(kind === 'teacher' ? '[data-act=toCreateG]' : '[data-act=toCreateF]'); await p.fill('input[name=name]', name); await p.press('input[name=name]', 'Enter');
-    await p.waitForSelector('#spKey');
-    const key = (await p.textContent('#spKey')).trim(), code = (await p.textContent('#spCode')).trim();
-    assert.match(key, /^TAY-[2-9A-HJ-KM-NP-Z]{4}-[2-9A-HJ-KM-NP-Z]{4}-[2-9A-HJ-KM-NP-Z]{4}$/); assert.match(code, /^[2-9A-HJ-KM-NP-Z]{6}$/);
-    assert.equal(await p.isDisabled('[data-act=keyNext]'), true, 'без отметки «Сақтадым» дальше не пускает');
-    const wa = new URL(await p.getAttribute('#spWa', 'href')); assert.equal(wa.origin + wa.pathname, 'https://wa.me/'); assert.ok(wa.searchParams.get('text').includes(key));
-    await p.check('#spSaved'); await p.click('[data-act=keyNext]'); await p.waitForSelector('.sp-name');
-    return { key, code };
+    const { key, space } = await seedSpace(kind === 'teacher' ? 'group' : 'family', name);
+    await p.goto(BASE + '/?k=1#key'); await p.waitForSelector('#spKeyIn'); await gate(p);
+    await p.fill('#spKeyIn', key); await p.press('#spKeyIn', 'Enter'); await p.waitForSelector('.sp-name');
+    assert.match(key, /^TAY-[2-9A-HJ-KM-NP-Z]{4}-[2-9A-HJ-KM-NP-Z]{4}-[2-9A-HJ-KM-NP-Z]{4}$/); assert.equal((await p.textContent('.sp-code')).trim(), space.join_code);
+    return { key, code: space.join_code };
   };
 
   /* ---- 0. гость без группы и семьи не делает ни одного запроса к /api ---- */
@@ -46,18 +44,18 @@ const rnd = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.rando
   /* ---- 1. учитель (проектор/компьютер): создание, ключ, дети ---- */
   const [tctx, t] = await mk(1920, 1080);   /* проектор: 1920×1080 */
   await entry(t, false, 'teacher');
-  await t.waitForSelector('.sp-choices'); assert.equal(await t.locator('#fbov, #fbAns, .fb-sum').count(), 0, 'примера для взрослых нет');
-  await t.click('[data-act=back]'); await t.waitForSelector('.mapview');
-  ok('«Мұғалімдерге» открывается сразу, без примера (P4)');
+  await t.waitForSelector('[data-form=register]'); assert.equal(await t.locator('#fbov, #fbAns, .fb-sum, .sp-choices, [data-act=toCreateG]').count(), 0, 'без примера и без кабинета по ключу');
+  await t.goto(BASE + '/'); await t.waitForSelector('.mapview');
+  ok('«Мұғалімдерге» без ключа на устройстве — регистрация учителя, без примера и без создания кабинета по ключу');
   const G = await createSpace(t, false, 'teacher', 'Шахмат клубы, 3-сынып');
-  ok(`группа создана: ключ ${G.key.slice(0, 8)}…, код ${G.code}; «Сақтадым» обязательна; WhatsApp-ссылка без номера`);
+  ok(`прежняя группа по ключу открыта по ссылке /#key: ключ ${G.key.slice(0, 8)}…, код ${G.code}`);
   assert.equal(await t.evaluate(() => localStorage.getItem('tb-space-key')), G.key);
   await t.reload(); await t.waitForSelector('.mapview');
   await entry(t, false, 'teacher'); await gate(t); await t.waitForSelector('.sp-name'); assert.equal((await t.textContent('.sp-code')).trim(), G.code);
   ok('ключ запомнен на устройстве: после перезагрузки сразу кабинет (после проверки взрослого)');
   for (const [nick, av] of [['Аққу', 'samuryk'], ['Шолпан', 'burkit'], ['Барыс', 'tulpar']]) await addKid(t, nick, av);
   assert.deepEqual((await kids(t)).map((k) => k.nick), ['Аққу', 'Шолпан', 'Барыс']);
-  await t.click('[data-kid]:has(b:text-is("Барыс")) [data-act=editKid]'); await t.click('form[data-form=editKid] [data-act=nick][data-v="Бөрі"]'); await t.click('form[data-form=editKid] button[type=submit]');
+  await t.click('[data-kid]:has(b:text-is("Барыс")) [data-act=editKid]'); await t.click('form[data-form=editKid] [data-namefill="Бөрі"]'); await t.click('form[data-form=editKid] button[type=submit]');
   await t.waitForFunction(() => [...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === 'Бөрі'));
   await addKid(t, 'Құлан', 'at'); await t.click('[data-kid]:has(b:text-is("Құлан")) [data-act=delKid]'); await t.click('.sp-ov [data-x=yes]');
   await t.waitForFunction(() => ![...document.querySelectorAll('.sp-kid b')].some((e) => e.textContent === 'Құлан'));

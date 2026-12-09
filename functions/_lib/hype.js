@@ -135,6 +135,9 @@ export const isBadNick = (s) => {
   const forms = [a, b, hx(a), hx(b)];
   return BAD.some((w) => forms.some((f) => f.includes(w)));
 };
+// имя ребёнка (validate.childName): тот же список, но без замены h → x — иначе «Арсен», «Сексен», «Есенжол» (…сен → «cex») считаются матом.
+// В имени только буквы, пробел, точка и дефис, поэтому подмен цифрами и знаками там нет.
+export const isBadName = (s) => { const a = nickSkeleton(s), b = nickSkeleton(s, false); return BAD.some((w) => a.includes(w) || b.includes(w)); };
 export const nickKey = (s) => nickSkeleton(s);
 
 // проверка ника: 3–20 символов, только буквы, цифры, дефис (не в начале и не в конце), без мата
