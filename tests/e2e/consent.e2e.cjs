@@ -77,7 +77,7 @@ const cleanup = [];   /* { ctx, page } — аккаунты, созданные 
     await openAdult(p, phone); await p.waitForSelector('[data-form=login]');
     await p.fill('[name=email]', email); await p.fill('[name=password]', PASS);
     await p.click('[data-form=login] button[type=submit]');
-    await p.waitForSelector('.ax-consent', { timeout: 8000 }).catch(async (e) => { await p.screenshot({ path: '/private/tmp/claude-501/-Users-zangar--claude-spares-spare-d0nx7m/f7a251b0-321b-478c-b271-4bc8149164ea/scratchpad/fail.png' }); console.log((await p.textContent('body')).replace(/\s+/g, ' ').slice(0, 800)); throw e; });
+    await p.waitForSelector('.ax-consent', { timeout: 8000 }).catch(async (e) => { await p.screenshot({ path: require('path').join(require('os').tmpdir(), 'consent-fail.png') }); console.log((await p.textContent('body')).replace(/\s+/g, ' ').slice(0, 800)); throw e; });
     const t = await p.textContent('.ax-consent');
     if (lang === 'ru') { assert.match(t, /Политика конфиденциальности обновлена/); assert.match(t, /трансграничную передачу данных/); }
     else { assert.match(t, /Құпиялылық саясаты жаңартылды/); assert.match(t, /трансшекаралық берілуіне/); }

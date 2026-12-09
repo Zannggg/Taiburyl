@@ -1,0 +1,64 @@
+Copyright (c) 2026 Заңғар Қамытбек. All rights reserved.
+
+This repository is published for viewing and evaluation only (for example,
+by competition judges and reviewers). No license is granted to use, copy,
+modify, merge, publish, distribute, sublicense, sell, host or create
+derivative works of the source code, texts, illustrations, characters,
+lesson content or other materials of the Taiburyl project ("Тайбурыл",
+taiburyl.com), in whole or in part, without prior written permission from
+the copyright holder. Viewing the code on GitHub and forking it within
+GitHub as permitted by the GitHub Terms of Service does not grant any
+further rights.
+
+Contact for permissions: hello@taiburyl.com
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+Third-party components
+-------------------------------------------------------------------------------
+
+The reservation above does NOT apply to the third-party components listed
+below. Each of them remains under its own license, and nothing in this file
+restricts the rights those licenses grant. The same list is published at
+https://taiburyl.com/licenses.html (licenses.html in this repository).
+
+- Stockfish (chess engine), via Stockfish.js 19 (WebAssembly) and
+  Stockfish.js 10 (asm.js fallback) — GNU General Public License v3.0.
+  Unmodified. Files: vendor/stockfish/, vendor/stockfish-asm/.
+  License text: vendor/stockfish/LICENSE.txt; source: vendor/stockfish/SOURCE.txt,
+  https://github.com/nmrugg/stockfish.js, https://github.com/official-stockfish/Stockfish
+
+- chess.js — (c) 2025 Jeff Hlywa — BSD 2-Clause License.
+  Files: vendor/chess.js, license: vendor/chess.js-LICENSE.txt
+
+- Chess pieces (classic set) by Colin M.L. Burnett (Cburnett) — BSD 3-Clause
+  License. Files: vendor/cburnett-pieces.js, license: vendor/cburnett-LICENSE.txt
+
+- Lucide icons — (c) Lucide Contributors 2022, portions (c) Cole Bemis
+  2013–2022 (Feather, MIT) — ISC License.
+  Files: vendor/lucide.js, license: vendor/lucide-LICENSE.txt
+
+- Chess openings: names and moves from lichess-org/chess-openings —
+  CC0 1.0 (public domain). Files: openings/
+
+- Chess puzzles from the Lichess puzzle database (database.lichess.org) —
+  CC0 1.0 (public domain). Files: puzzles/
+
+- Fonts — SIL Open Font License 1.1. Files: fonts/
+    Nunito      (c) 2014 The Nunito Project Authors      fonts/OFL-Nunito.txt
+    Yeseva One  (c) 2012 The Yeseva One Project Authors  fonts/OFL-YesevaOne.txt
+    Inter       (c) 2016 The Inter Project Authors       fonts/OFL-Inter.txt
+    PT Serif    (c) 2010 ParaType Ltd.                   fonts/OFL-PTSerif.txt
+
+- Music — Pixabay Content License (https://pixabay.com/service/license-summary/):
+    "Atlas Kazakhstan" by vadim_makes_sound (Pixabay ID 562527)   audio/atlas.mp3
+    "Cinematic Kazakhstan 05" by vjgalaxy (Pixabay ID 621938)     audio/steppe.mp3
+  These tracks are included only as part of the application and may not be
+  redistributed on a standalone basis.
+
+The illustrations of Taiburyl, Qobylandy and other characters
+(assets/characters/) are original works of the Taiburyl project and are
+covered by the reservation of rights above.

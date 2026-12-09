@@ -1,0 +1,88 @@
+# Тайбурыл · Taiburyl
+
+**[taiburyl.com](https://taiburyl.com)** — шахмат, логика и математика для детей на казахском и русском языках.
+
+| | |
+|---|---|
+| ![Карта для детей](docs/v2-screenshots/kids-kk-1280.png) | ![Задача](docs/v2-screenshots/task-kk-1280.png) |
+| ![Кабинет учителя](docs/v2-screenshots/teacher-ru-1280.png) | ![Тарифы](docs/v2-screenshots/landing-prices-kk-1280.png) |
+
+<p align="center">
+  <img src="docs/v2-screenshots/kz-390-onb-goal.png" width="200" alt="Телефон: выбор цели">
+  <img src="docs/v2-screenshots/dark-task-kk-390.png" width="200" alt="Телефон: задача, тёмная тема">
+  <img src="docs/v2-screenshots/kids-ru-390.png" width="200" alt="Телефон: карта">
+</p>
+
+---
+
+## Қазақша
+
+**Тайбурыл** — 5–9 жастағы балаларға шахматты қазақ ертегілері арқылы үйрететін платформа: Тайбурыл тұлпарымен бірге дала картасы бойынша саяхат, ертегі-сабақтар, тұмарлар. Ойнай алатындарға — Lichess базасындағы есептер, дебюттер, деңгей тесті және Stockfish-пен талдау. Мұғалімдерге — топтар, үй тапсырмасы, сынып режимі; ата-аналарға — отбасы кабинеті.
+
+## Русский
+
+**Тайбурыл** — платформа, которая учит детей 5–9 лет шахматам через казахские сказки: путешествие по карте степи вместе с конём Тайбурылом, уроки-сказки, тумары. Для тех, кто уже играет, — задачи из базы Lichess, дебюты, тест уровня и анализ партий Stockfish. Для учителей — группы, домашние задания, режим класса; для родителей — семейный кабинет.
+
+## English
+
+**Taiburyl** teaches chess to children aged 5–9 through Kazakh folk tales: a journey across a steppe map with the horse Taiburyl, story lessons and collectible amulets. Players get puzzles from the Lichess database, openings, a level test and Stockfish analysis. Teachers get groups, homework and a classroom mode; parents get a family dashboard. Interface in Kazakh and Russian.
+
+---
+
+## Стек · Stack
+
+- **Фронтенд:** ванильный JavaScript, HTML, CSS — без фреймворков и сборщика; PWA-манифест, тёмная тема, вёрстка под телефон и компьютер.
+- **Хостинг:** Cloudflare Pages (статика) + **Pages Functions** (API на Workers runtime).
+- **База:** Cloudflare **D1** (SQLite), миграции в [`migrations/`](migrations).
+- **Шахматы:** **Stockfish 19 WASM** (в браузере, в Web Worker; запасной asm.js), [chess.js](https://github.com/jhlywa/chess.js) для правил.
+- **Контент:** задачи и дебюты Lichess (CC0), собраны скриптами [`scripts/build_*.js`](scripts).
+- **Тесты:** `node:test` (бэкенд на настоящем `workerd` через `wrangler pages dev` + локальная D1) и **Playwright** (сквозные e2e в Chromium) + axe-core (доступность, контраст).
+
+## Архитектура · Architecture
+
+1. **Статический клиент.** `deploy.sh` собирает папку `deploy/` из исходников как есть — без транспиляции. Вся логика игры, карты, сказок и тренажёра работает в браузере; без аккаунта прогресс хранится только в `localStorage`.
+2. **API — Pages Functions.** Файловая маршрутизация в [`functions/api/`](functions/api): `auth`, `groups`, `children`, `space` (кабинеты по ключу), `self`, `admin`. Общий код — в [`functions/_lib/`](functions/_lib).
+3. **Доступ к данным в одном модуле.** Весь SQL — в [`functions/_lib/db.js`](functions/_lib/db.js); обработчики вызывают только его методы, поэтому переезд с D1 на Postgres — это переписка одного файла ([`docs/MIGRATION.md`](docs/MIGRATION.md)).
+4. **Аутентификация.** Сессии в HttpOnly-cookie (в базе — только SHA-256 токена), пароли — PBKDF2-SHA256 (100 000 итераций), вход через Google (OAuth 2.0, `state` в HttpOnly-cookie). Права админа — только по id аккаунта.
+5. **Дети без аккаунтов.** Ребёнок входит по коду группы/семьи и выбирает ник из готового списка; ключи кабинетов хранятся только в виде хеша.
+6. **Защита.** Строгий CSP и заголовки безопасности в [`_headers`](_headers), лимиты запросов (хеш IP с секретной солью), валидация всех входных данных на сервере ([`functions/_lib/validate.js`](functions/_lib/validate.js)).
+7. **Деплой.** Push в `main` → Cloudflare Pages собирает и выкатывает; ветки получают preview-окружение со своей D1. Описание API — [`docs/API.md`](docs/API.md), деплой — [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## Запуск локально · Run locally
+
+Нужны Node.js 22 и npm.
+
+```bash
+npm ci
+npx wrangler d1 migrations apply taiburyl --local
+sh deploy.sh
+npx wrangler pages dev deploy --port 8788
+```
+
+Откройте http://127.0.0.1:8788. Секреты (`GOOGLE_CLIENT_SECRET`, `RATE_SALT` и т.п.) для локального запуска не нужны; при необходимости кладите их в `.dev.vars` (файл в `.gitignore`).
+
+## Тесты · Tests
+
+- **Юнит / интеграционные (бэкенд):** 92 теста в 15 файлах [`tests/*.test.js`](tests) — поднимают настоящий `workerd` с локальной D1:
+  ```bash
+  npm test
+  ```
+- **E2E (Playwright, Chromium):** 21 сценарий в [`tests/e2e/`](tests/e2e) — регистрация, кабинеты, карта, тренажёр, дебюты, часы, вёрстка на телефоне, контраст и доступность (axe-core). Запуск описан в шапке каждого файла, например:
+  ```bash
+  npx playwright install chromium
+  sh deploy.sh && npx wrangler d1 migrations apply taiburyl --local --persist-to .e2e-state
+  npx wrangler pages dev deploy --port 8788 --persist-to .e2e-state --ip 127.0.0.1   # в другом окне
+  node tests/e2e/auth.e2e.cjs
+  ```
+
+## Безопасность и приватность · Security & privacy
+
+- **Данные детей не собираем.** У детей нет аккаунтов, email и паролей; не спрашиваем имя, возраст, фото и контакты. Ник выбирается взрослым из готового списка («Тұлпар», «Барыс»…), аватар — готовая картинка.
+- Аккаунты — только для взрослых (18+), с явным согласием на политику конфиденциальности ([`privacy.html`](privacy.html)).
+- Хранится минимум: email, хеш пароля, роль, язык; аккаунт, детей и группы можно удалить из кабинета в любой момент.
+- Без рекламных трекеров: только Cloudflare Web Analytics без cookie. Stockfish работает локально в браузере — партии никуда не отправляются.
+- Секреты — только в переменных окружения Cloudflare, в репозитории их нет. Об уязвимостях пишите на **hello@taiburyl.com**.
+
+## Лицензия · License
+
+© 2026 Заңғар Қамытбек. Все права защищены — см. [`LICENSE`](LICENSE). Исходный код открыт для ознакомления, но не для использования или копирования. Сторонние компоненты распространяются по своим лицензиям — список в [`LICENSE`](LICENSE) и на странице [taiburyl.com/licenses.html](https://taiburyl.com/licenses.html).

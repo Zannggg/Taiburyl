@@ -16,3 +16,27 @@ tests/.state/
 taiburyl-data/
 *.csv.zst
 *.tsv
+
+# Внутренние заметки, журналы выката, черновики — не для публичного репозитория (лежат локально)
+_private/
+_design_v2/
+promo/
+
+# Секреты и локальные данные — никогда в git
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.sqlite
+*.sqlite3
+*.db
+*.sql.gz
+dump*.sql
+backup*.sql
+
+# Тяжёлые медиа (промо-видео и т.п.)
+*.mov
+*.mp4
+*.webm
+*.mkv
