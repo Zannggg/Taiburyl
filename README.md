@@ -17,15 +17,15 @@
 
 ## Қазақша
 
-**Тайбурыл** — 5–9 жастағы балаларға шахматты қазақ ертегілері арқылы үйрететін платформа: Тайбурыл тұлпарымен бірге дала картасы бойынша саяхат, ертегі-сабақтар, тұмарлар. Ойнай алатындарға — Lichess базасындағы есептер, дебюттер, деңгей тесті және Stockfish-пен талдау. Мұғалімдерге — топтар, үй тапсырмасы, сынып режимі; ата-аналарға — отбасы кабинеті.
+**Тайбурыл** — 5–9 жастағы балаларға шахматты қазақ ертегілері арқылы үйрететін платформа: Тайбурыл тұлпарымен бірге дала картасы бойынша саяхат, ертегі-сабақтар, тұмарлар. Ойнай алатындарға — Lichess базасындағы есептер, дебюттер, деңгей тесті және Stockfish-пен талдау. **«Жылдам»** — 3 немесе 5 минуттық есеп жарысы: комбо, рейтинг, күн сайынғы серия, күн есебі, апта мен топ кестелері. **Челлендж** — сынып не іс-шара үшін ортақ жарыс сілтемесі (`/c/…`), үлкен экранға арналған кесте мен QR-кодпен. Мұғалімдерге — топтар, үй тапсырмасы, сынып режимі; ата-аналарға — отбасы кабинеті.
 
 ## Русский
 
-**Тайбурыл** — платформа, которая учит детей 5–9 лет шахматам через казахские сказки: путешествие по карте степи вместе с конём Тайбурылом, уроки-сказки, тумары. Для тех, кто уже играет, — задачи из базы Lichess, дебюты, тест уровня и анализ партий Stockfish. Для учителей — группы, домашние задания, режим класса; для родителей — семейный кабинет.
+**Тайбурыл** — платформа, которая учит детей 5–9 лет шахматам через казахские сказки: путешествие по карте степи вместе с конём Тайбурылом, уроки-сказки, тумары. Для тех, кто уже играет, — задачи из базы Lichess, дебюты, тест уровня и анализ партий Stockfish. **«Жылдам»** — гонка задач на 3 или 5 минут: комбо, рейтинг, ежедневная серия, задача дня, таблицы недели и группы. **Челлендж** — общее соревнование по ссылке (`/c/…`) для класса или мероприятия, с таблицей и QR-кодом для большого экрана. Для учителей — группы, домашние задания, режим класса; для родителей — семейный кабинет.
 
 ## English
 
-**Taiburyl** teaches chess to children aged 5–9 through Kazakh folk tales: a journey across a steppe map with the horse Taiburyl, story lessons and collectible amulets. Players get puzzles from the Lichess database, openings, a level test and Stockfish analysis. Teachers get groups, homework and a classroom mode; parents get a family dashboard. Interface in Kazakh and Russian.
+**Taiburyl** teaches chess to children aged 5–9 through Kazakh folk tales: a journey across a steppe map with the horse Taiburyl, story lessons and collectible amulets. Players get puzzles from the Lichess database, openings, a level test and Stockfish analysis. **Zhyldam** ("fast") is a 3- or 5-minute puzzle rush with combos, a rating, daily streaks, a puzzle of the day and weekly/group leaderboards. **Challenges** are shared competitions behind a link (`/c/…`) for a class or an event, with a big-screen leaderboard and QR code. Teachers get groups, homework and a classroom mode; parents get a family dashboard. Interface in Kazakh and Russian.
 
 ---
 
@@ -41,7 +41,7 @@
 ## Архитектура · Architecture
 
 1. **Статический клиент.** `deploy.sh` собирает папку `deploy/` из исходников как есть — без транспиляции. Вся логика игры, карты, сказок и тренажёра работает в браузере; без аккаунта прогресс хранится только в `localStorage`.
-2. **API — Pages Functions.** Файловая маршрутизация в [`functions/api/`](functions/api): `auth`, `groups`, `children`, `space` (кабинеты по ключу), `self`, `admin`. Общий код — в [`functions/_lib/`](functions/_lib).
+2. **API — Pages Functions.** Файловая маршрутизация в [`functions/api/`](functions/api): `auth`, `groups`, `children`, `space` (кабинеты по ключу), `self`, `hype` (Жылдам, рейтинг, таблицы, челленджи), `admin`. Общий код — в [`functions/_lib/`](functions/_lib).
 3. **Доступ к данным в одном модуле.** Весь SQL — в [`functions/_lib/db.js`](functions/_lib/db.js); обработчики вызывают только его методы, поэтому переезд с D1 на Postgres — это переписка одного файла ([`docs/MIGRATION.md`](docs/MIGRATION.md)).
 4. **Аутентификация.** Сессии в HttpOnly-cookie (в базе — только SHA-256 токена), пароли — PBKDF2-SHA256 (100 000 итераций), вход через Google (OAuth 2.0, `state` в HttpOnly-cookie). Права админа — только по id аккаунта.
 5. **Дети без аккаунтов.** Ребёнок входит по коду группы/семьи и выбирает ник из готового списка; ключи кабинетов хранятся только в виде хеша.
@@ -63,11 +63,11 @@ npx wrangler pages dev deploy --port 8788
 
 ## Тесты · Tests
 
-- **Юнит / интеграционные (бэкенд):** 84 теста в 14 файлах [`tests/*.test.js`](tests) — поднимают настоящий `workerd` с локальной D1:
+- **Юнит / интеграционные (бэкенд):** 96 тестов в 15 файлах [`tests/*.test.js`](tests) — поднимают настоящий `workerd` с локальной D1:
   ```bash
   npm test
   ```
-- **E2E (Playwright, Chromium):** 21 сценарий в [`tests/e2e/`](tests/e2e) — регистрация, кабинеты, карта, тренажёр, дебюты, часы, вёрстка на телефоне, контраст и доступность (axe-core). Запуск описан в шапке каждого файла, например:
+- **E2E (Playwright, Chromium):** 22 сценария в [`tests/e2e/`](tests/e2e) — регистрация, кабинеты, карта, Жылдам и челлендж, тренажёр, дебюты, часы, вёрстка на телефоне, контраст и доступность (axe-core). Запуск описан в шапке каждого файла, например:
   ```bash
   npx playwright install chromium
   sh deploy.sh && npx wrangler d1 migrations apply taiburyl --local --persist-to .e2e-state
