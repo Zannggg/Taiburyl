@@ -24,3 +24,10 @@
 - 0007 → проверка: users_col 1, children_col 1, self_idx 1, self_n 0, users 1, children 19 — совпало.
 - 0008 → проверка: tables 2, plans_n 3, family_price 1990, subs_n 0, users 1, children 19, groups 9, progress 20 — совпало.
 - Секреты production: `ADMIN_EMAILS` (только владелец), `KASPI_PHONE`. `GOOGLE_*`, `PAYWALL_ENABLED` не заданы.
+
+## 09.12.2026 — Production (`taiburyl`): миграция 0010 («Жылдам»)
+- Перед выкатом: `npm test` 96/96, все 22 набора e2e зелёные (локально, Google — заглушка).
+- Точка отката перед миграцией: `0000006a-00000000-0000513c-42a981fc3216b4cd44860c68866037f7`
+  (`npx wrangler d1 time-travel restore taiburyl --bookmark=0000006a-00000000-0000513c-42a981fc3216b4cd44860c68866037f7`).
+- До миграции: users 7, children 25, groups 9, progress 172, таблиц 18.
+- `migrations/console/0010_puzzle_hype.sql` → `wrangler d1 execute taiburyl --remote --file …`. Проверка: таблиц 25 (новых 7), столбцы users nick/nick_key/lb_hidden 3, индексов 5, events 0, rush_runs 0, users 7, children 25, groups 9, progress 172 — совпало.
