@@ -46,7 +46,9 @@ accMyGroups:'Мои группы',accLink:'Привязать группу по 
   accLinkLead:'Введите ключ группы. Группа появится в аккаунте, ключ продолжит работать',accLinkGo:'Привязать',
   accLinkDone:'Привязано к аккаунту',accLinkTaken:'Эта группа уже привязана к другому аккаунту',keyLabel:'Ключ',
 
-  adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',whoNone:'Кто играет?',whoGuest:'Гость',
+  adultBtn:'Для взрослых',adultBtnT:'Раздел для родителей и учителей',
+  adultBtnK:'Родителям и учителям',adultBtnKT:'Вход или регистрация взрослого: прогресс ребёнка сохранится',shLogin:'Войти',shProfile:'Профиль',
+  loginLeadSelf:'Войдите, чтобы сохранять свой прогресс — задачи, рейтинг, Жылдам и тест уровня — и продолжать на другом устройстве. Решать можно и без входа.',whoNone:'Кто играет?',whoGuest:'Гость',
   homeGroup:'Вход для группы',homeGroupD:'Для занятий в центре',
   gateBack:'Вернуться к игре',
   /* общее */
@@ -161,7 +163,9 @@ accMyGroups:'Менің топтарым',accLink:'Топты кілтпен а�
   accLinkLead:'Топ кілтін енгізіңіз. Топ аккаунтыңызда пайда болады, кілт бұрынғыдай жұмыс істей береді',accLinkGo:'Байланыстыру',
   accLinkDone:'Аккаунтқа байланыстырылды',accLinkTaken:'Бұл топ басқа аккаунтқа байланыстырылған',keyLabel:'Кілт',
 
-  adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
+  adultBtn:'Ересектерге',adultBtnT:'Ата-аналар мен мұғалімдерге арналған бөлім',
+  adultBtnK:'Ата-ана / мұғалім',adultBtnKT:'Ересектің кіруі не тіркелуі: баланың прогресі сақталады',shLogin:'Кіру',shProfile:'Профиль',
+  loginLeadSelf:'Өз прогресіңізді — есептер, рейтинг, Жылдам және деңгей тесті — сақтап, басқа құрылғыда жалғастыру үшін кіріңіз. Кірмей де шеше беруге болады.',whoNone:'Кім ойнайды?',whoGuest:'Қонақ',
   homeGroup:'Топқа кіру',homeGroupD:'Орталықтағы сабақ үшін',
   gateBack:'Ойынға оралу',
   loading:'Жүктелуде…',back:'Артқа',cancel:'Бас тарту',save:'Сақтау',add:'Қосу',edit:'Өзгерту',del:'Өшіру',open:'Ашу',
@@ -544,7 +548,12 @@ function chrome(){
   const T=tx(),v=app.view(),inAx=v==='adult'||v==='group';
   const ab=$('#adultBtn');
   const me=isSelf();
-  if(ab){ab.hidden=!entryVisible()||inAx;ab.textContent=me?T.meProg:T.adultBtn;ab.title=me?T.meProg:T.adultBtnT;ab.setAttribute('aria-label',me?T.meProg:T.adultBtnT);}
+  /* шапка: во взрослом режиме — «Кіру», после входа — «Профиль» (аккаунт); в детском — «Ата-ана / мұғалім» (вход взрослого) */
+  const pz=app.track&&app.track()==='puzzles';
+  if(ab){
+    const lbl=pz?(S.user?T.shProfile:T.shLogin):me?T.meProg:T.adultBtnK,ttl=pz?lbl:me?T.meProg:T.adultBtnKT;
+    ab.hidden=!entryVisible()||inAx;ab.textContent=lbl;ab.title=ttl;ab.setAttribute('aria-label',ttl);ab.dataset.k=pz?(S.user?'profile':'login'):'parents';
+  }
   const wc=$('#whoChip');
   if(wc){
     const show=!inAx&&!(S.child&&S.child.self)&&(S.child||S.grp||(S.user&&S.user.role==='parent'));
@@ -563,7 +572,8 @@ function mountHome(el){
   $('#axHomeGroup',el).onclick=()=>openGroupEntry();
 }
 function openAdult(){
-  S.screen='login';S.msg=null;S.form={};   /* без примера на умножение (P4): сразу вход или кабинет */
+  if(app.track&&app.track()==='puzzles'){openAccount();return;}   /* взрослый режим: «Кіру» / «Профиль» */
+  S.screen=S.user?'cab':'login';S.msg=null;S.form={};   /* без примера на умножение (P4): сразу вход или кабинет */
   app.go('adult');
 }
 function openGroupEntry(){
@@ -703,7 +713,7 @@ function avatarPicker(sel,name){
 /* --- вход --- */
 function renderLogin(root){
   const T=tx();
-  root.innerHTML=`<div class="sheet paper ax">${topBar()}<h1>${esc(T.loginT)}</h1><p class="lead">${esc(T.loginLead)}</p>
+  root.innerHTML=`<div class="sheet paper ax">${topBar()}<h1>${esc(T.loginT)}</h1><p class="lead">${esc(app.track&&app.track()==='puzzles'?T.loginLeadSelf:T.loginLead)}</p>
     <form class="box ax-form" data-form="login" novalidate>${msgHTML('form')}
       <label class="ax-f"><span>${esc(T.email)}</span><input type="email" name="email" id="axEmail" autocomplete="email" inputmode="email" autocapitalize="off" value="${val('email')}"></label>
       ${passField('password',T.password,'axPass')}
@@ -930,7 +940,7 @@ function renderCab(root){
       ${S.linking?`<form class="box ax-form ax-link" data-form="linkKey" novalidate><p class="note">${esc(T.accLinkLead)}</p>${msgHTML('link')}
         <label class="ax-f"><span>${esc(T.keyLabel)}</span><input name="lkey" placeholder="TAY-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${val('lkey')}"></label>
         <div class="row"><button type="submit" class="btn btn-red">${esc(T.accLinkGo)}</button><button type="button" class="btn btn-sm" data-act="cancelLink">${esc(T.cancel)}</button></div></form>`
-        :`${msgHTML('link')}<button type="button" class="btn" data-act="toLink">${esc(T.accLink)}</button>`}
+        :msgHTML('link')}
       ${S.groups.length>=MAX_GROUPS?'':`<form class="ax-inline" data-form="addGroup" novalidate><input name="gname" maxlength="40" autocomplete="off" placeholder="${esc(T.groupName)}" aria-label="${esc(T.groupName)}" value="${val('gname')}"><button type="submit" class="btn btn-red">${esc(T.addGroup)}</button></form>`}
       ${msgHTML('groups')}</div>`;
   }

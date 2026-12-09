@@ -3,7 +3,7 @@
 window.TB_TEXTS={
 kz:{
  'nav.path':'Тайбурылдың жолы','nav.pathM':'Жол','nav.play':'Ойын','nav.tasks':'Есептер','nav.tales':'Ертегілер','nav.tumars':'Тұмарлар',
- 'nav.aldar':'Алдар Көсе','nav.adults':'Ересектерге','nav.intro':'Таныстыру',
+ 'nav.aldar':'Алдар Көсе','nav.adults':'Ересектерге','nav.tasksK':'Есептер жинағы','nav.playK':'Партия ойнау','nav.parents':'Ата-ана / мұғалім','nav.rush':'Жылдам','mode.aria':'Режим','mode.kids':'Балалар','mode.adult':'Ересектер','nav.landing':'Басты бет','nav.intro':'Таныстыру',
  'aria.menu':'Негізгі мәзір','aria.menuBottom':'Төменгі мәзір','aria.close':'Жабу','aria.sound':'Дыбыс',
  'hdr.aul':'{n}-ауыл · {d} / 12 ауыл өтілді','hdr.tumars':'{n} тұмар','hdr.listen':'Ертегіні оқу',
  'map.ribbon':'{n} · {name}','map.start':'Бастау','map.replay':'Қайта өту','map.done':'өтті','map.soon':'Жақында','map.lockedAria':'Алда',
@@ -35,7 +35,7 @@ kz:{
 },
 ru:{
  'nav.path':'Путь Тайбурыла','nav.pathM':'Путь','nav.play':'Игра','nav.tasks':'Задачи','nav.tales':'Сказки','nav.tumars':'Тұмары',
- 'nav.aldar':'Алдар Көсе','nav.adults':'Для взрослых','nav.intro':'Знакомство',
+ 'nav.aldar':'Алдар Көсе','nav.adults':'Для взрослых','nav.tasksK':'Задачник','nav.playK':'Сыграть партию','nav.parents':'Родителям и учителям','nav.rush':'Жылдам','mode.aria':'Режим','mode.kids':'Дети','mode.adult':'Взрослые','nav.landing':'Главная страница','nav.intro':'Знакомство',
  'aria.menu':'Главное меню','aria.menuBottom':'Нижнее меню','aria.close':'Закрыть','aria.sound':'Звук',
  'hdr.aul':'Аул {n} · пройдено {d} / 12','hdr.tumars':'Тұмары: {n}','hdr.listen':'Читать сказку',
  'map.ribbon':'{n} · {name}','map.start':'Начать','map.replay':'Пройти заново','map.done':'пройден','map.soon':'Скоро','map.lockedAria':'Впереди',

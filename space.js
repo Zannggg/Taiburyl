@@ -168,7 +168,7 @@ const avatarHTML=(id,cls)=>`<span class="ax-av ${cls||''}">${app?app.avatar(id):
 const avatarName=id=>tx().avatars[id]||id;
 
 /* ================= состояние ================= */
-const S={screen:'choose',kind:'teacher',form:{},msg:null,busy:false,cab:null,fresh:null,edit:null,renaming:false,adding:false,
+const S={screen:'bykey',kind:'teacher',form:{},msg:null,busy:false,cab:null,edit:null,renaming:false,adding:false,
   dev:null,ctx:null,child:null,class:null};
 const getKey=()=>LOCAL.get(KEY_K)||'';
 /* доступ к кабинету: ключ группы или (группа привязана к аккаунту учителя) сессия + id группы */
@@ -188,10 +188,7 @@ function render(){
   const T=tx();
   const scr=S.screen;
   let h='';
-  if(scr==='choose')h=chooseHTML();
-  else if(scr==='create')h=createHTML();
-  else if(scr==='keysave')h=keysaveHTML();
-  else if(scr==='bykey')h=bykeyHTML();
+  if(scr==='bykey')h=bykeyHTML();
   else if(scr==='cab')h=cabHTML();
   else if(scr==='join')h=joinHTML();
   else if(scr==='who')h=whoHTML();
@@ -200,49 +197,11 @@ function render(){
   root.innerHTML=`<div class="sheet paper sp" data-sp="${esc(scr)}">${h}</div>`;
   if(window.TBR&&TBR.pzCab)TBR.pzCab(scr==='cab'&&S.cab&&S.cab.space&&S.cab.space.type==='group'&&S.cab.space.track==='puzzles');
   if(scr==='cab'&&!S.cab)loadCab();
-  if(scr==='keysave'||scr==='create'||scr==='bykey'||scr==='join'){const f=$('input[data-autofocus]',root);if(f&&!S.msg)setTimeout(()=>{try{f.focus({preventScroll:true});}catch(e){}},50);}
+  if(scr==='bykey'||scr==='join'){const f=$('input[data-autofocus]',root);if(f&&!S.msg)setTimeout(()=>{try{f.focus({preventScroll:true});}catch(e){}},50);}
 }
 const backBtn=(to)=>`<button type="button" class="btn btn-sm" data-act="back" ${to?`data-to="${to}"`:''}>← ${esc(tx().back)}</button>`;
 const titleOf=kind=>kind==='parent'?tx().menuParent:tx().menuTeacher;
 
-function chooseHTML(){
-  const T=tx(),fam=S.kind==='parent';
-  return `<div class="sp-top">${backBtn('map')}</div><h1>${esc(titleOf(S.kind))}</h1>
-   <div class="sp-choices">
-    ${window.TBAuth&&TBAuth.enabled?`<button type="button" class="btn btn-red sp-big sp-acc" data-act="toAccount">${esc(TBAuth.text('accEntry'))}<small>${esc(T.accNoKey)}</small></button>`:''}
-    <button type="button" class="btn sp-big" data-act="${fam?'toCreateF':'toCreateG'}">${esc(T.createNoAcc)}</button>
-    <button type="button" class="btn sp-big" data-act="toKey">${esc(T.byKey)}</button>
-   </div>`;
-}
-function createHTML(){
-  const T=tx(),fam=S.kind==='parent';
-  return `<div class="sp-top">${backBtn('choose')}</div><h1>${esc(fam?T.createFamily:T.createGroup)}</h1>
-   <form class="box sp-form" data-form="create" autocomplete="off" novalidate>
-    ${msgHTML()}
-    <label class="sp-f"><span>${esc(fam?T.nameFamily:T.nameGroup)}</span><input name="name" maxlength="40" data-autofocus value="${esc(S.form.name||'')}"></label>
-    <p class="note">${esc(fam?T.nameHintF:T.nameHintG)}</p>
-    ${fam?'':trackPicker(S.form.track||'tales')+`<p class="note">${esc(T.trackHint)}</p>`}
-    <button type="submit" class="btn btn-red sp-big" ${S.busy?'disabled':''}>${esc(T.create)}</button>
-   </form>`;
-}
-function keysaveHTML(){
-  const T=tx(),f=S.fresh;if(!f)return '';
-  const fam=f.type==='family';
-  const waLink=`${WA_BASE}?text=${encodeURIComponent((fam?T.waTextF:T.waTextG)+' '+f.key)}`;
-  return `<h1>${esc(T.saveTitle)}</h1>
-   <p class="lead sp-warn">${esc(T.saveWarn)}</p>
-   <div class="box sp-keybox">
-    <small>${esc(fam?T.keyF:T.keyG)}</small><b class="sp-key" id="spKey">${esc(f.key)}</b>
-    <small>${esc(T.kidsCode)}</small><b class="sp-code" id="spCode">${esc(f.join_code)}</b>
-   </div>
-   <div class="row sp-keybtns">
-    <button type="button" class="btn" data-act="copyKey">${esc(T.copy)}</button>
-    <a class="btn" id="spWa" href="${esc(waLink)}" target="_blank" rel="noopener noreferrer">${esc(T.wa)}</a>
-    <button type="button" class="btn" data-act="printKey">${esc(T.print)}</button>
-   </div>
-   <label class="sp-check"><input type="checkbox" id="spSaved" ${S.form.saved?'checked':''}><span>${esc(T.saved)}</span></label>
-   <button type="button" class="btn btn-red sp-big" data-act="keyNext" ${S.form.saved?'':'disabled'}>${esc(T.next)}</button>`;
-}
 function trackPicker(sel){
   const T=tx();
   return `<div class="sp-f"><span>${esc(T.trackQ)}</span><div class="sp-trk" role="radiogroup" aria-label="${esc(T.trackQ)}">${[['tales',T.trackTales],['puzzles',T.trackPuzzles]].map(([k,l])=>
@@ -250,7 +209,7 @@ function trackPicker(sel){
 }
 function bykeyHTML(){
   const T=tx();
-  return `<div class="sp-top">${backBtn('choose')}</div><h1>${esc(T.byKey)}</h1>
+  return `<div class="sp-top">${backBtn('map')}</div><h1>${esc(T.byKey)}</h1>
    <form class="box sp-form" data-form="bykey" autocomplete="off" novalidate>
     ${msgHTML()}
     <label class="sp-f"><span>${esc(T.keyLabel)}</span><input name="key" id="spKeyIn" placeholder="TAY-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" data-autofocus value="${esc(S.form.key||'')}"></label>
@@ -261,7 +220,7 @@ function bykeyHTML(){
 /* ---------- кабинет (учитель / семья) ---------- */
 async function loadCab(){
   const key=getKey();
-  if(!key&&!S.sid){go('choose');return;}
+  if(!key&&!S.sid){toAccount();return;}
   try{
     const r=await api('GET','/api/space',undefined,cred());
     S.cab=r;if(!S.sid)LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
@@ -445,14 +404,9 @@ function whoHTML(){
 function onClick(e){
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act;
-  if(a==='back'){const to=el.dataset.to;if(to==='map'){if(S.sid)toAccount();else app.go('map');}else go(to||'choose');return;}
+  if(a==='back'){const to=el.dataset.to;if(to==='map'){if(S.sid)toAccount();else app.go('map');}else go(to||'bykey');return;}
   if(a==='linkAcc'){linkAcc();return;}
   if(a==='toAccount'){if(window.TBAuth&&TBAuth.openAccount)TBAuth.openAccount();return;}
-  if(a==='toCreateG'||a==='toCreateF'){go('create');return;}
-  if(a==='toKey'){go('bykey');return;}
-  if(a==='copyKey'){copyText(S.fresh.key).then(()=>flash(el,tx().copied));return;}
-  if(a==='printKey'){printCard();return;}
-  if(a==='keyNext'){if(S.form.saved)finishKeySave();return;}
   if(a==='copyCode'){copyText(S.cab.space.join_code).then(()=>flash(el,tx().copied));return;}
   if(a==='copyParents'){copyText(tx().parentText(S.cab.space.join_code)).then(()=>flash(el,tx().copied));return;}
   if(a==='rename'){S.renaming=true;S.form.rname=S.cab.space.name;rerender();return;}
@@ -468,7 +422,6 @@ function onClick(e){
   if(a==='nick'){S.form[el.dataset.name]=el.dataset.v;const f=el.closest('form');if(f){f.querySelectorAll('.ax-nick').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
   if(a==='av'){const n=el.dataset.name;S.form[n]=el.dataset.av;const f=el.closest('form');if(f){f.querySelectorAll('.ax-avb').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});}return;}
   if(a==='track'){const k=el.dataset.track;
-    if(S.screen==='create'){S.form.track=k;el.parentNode.querySelectorAll('[data-track]').forEach(b=>b.setAttribute('aria-checked',b===el));return;}
     if(S.cab&&S.cab.space.track!==k)run(async()=>{await api('PUT','/api/space',{track:k},cred());await reloadCab();});return;}
   if(a==='hwNew'){S.hwForm=true;S.form={};S.msg=null;rerender();return;}
   if(a==='hwCancel'){S.hwForm=false;S.form={};S.msg=null;rerender();return;}
@@ -492,16 +445,7 @@ function onSubmit(e){
   e.preventDefault();
   const n=f.dataset.form,T=tx();
   if(S.busy)return;
-  if(n==='create'){
-    const name=String(S.form.name||'').trim();
-    if(!name){setMsg(T.err.INVALID_GROUP_NAME,true);rerender();return;}
-    run(async()=>{
-      const type=S.kind==='parent'?'family':'group';
-      const r=await api('POST','/api/space',type==='group'?{type,name,track:S.form.track||'tales'}:{type,name});
-      LOCAL.set(KEY_K,r.key);LOCAL.set(META_K,JSON.stringify({type:r.space.type,name:r.space.name}));
-      S.fresh={key:r.key,join_code:r.space.join_code,type:r.space.type,name:r.space.name};S.cab=null;S.form={};S.screen='keysave';S.msg=null;rerender();
-    });
-  }else if(n==='bykey'){
+  if(n==='bykey'){
     const key=String(S.form.key||'').trim();
     if(!key){setMsg(T.keyBad,true);rerender();return;}
     run(async()=>{
@@ -545,12 +489,11 @@ let cabSeq=0;
 async function reloadCab(){const my=++cabSeq;const r=await api('GET','/api/space',undefined,cred());if(my!==cabSeq)return;S.cab=r;S.cabErr='';}
 
 /* ---------- кабинет: действия ---------- */
-function finishKeySave(){S.fresh=null;S.screen='cab';S.cab=null;S.form={};S.kind=kindOfType((meta()||{}).type);rerender();}
 async function newCode(){
   try{const r=await api('POST','/api/space/code',{},cred());S.cab.space.join_code=r.join_code;setMsg('',false);}catch(e){setMsg(errText(e),true);}
   rerender();
 }
-function logout(){if(S.sid){toAccount();return;}LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;S.fresh=null;app.go('map');}
+function logout(){if(S.sid){toAccount();return;}LOCAL.del(KEY_K);LOCAL.del(META_K);S.cab=null;app.go('map');}
 async function delSpace(){
   try{await api('DELETE','/api/space',undefined,cred());S.cab=null;if(S.sid){toAccount();return;}LOCAL.del(KEY_K);LOCAL.del(META_K);app.go('map');}
   catch(e){setMsg(errText(e),true);rerender();}
@@ -559,18 +502,6 @@ async function delKid(id){
   try{await api('DELETE','/api/space/children/'+encodeURIComponent(id),undefined,cred());await reloadCab();}catch(e){setMsg(errText(e),true);}
   rerender();
 }
-function printCard(){
-  const T=tx(),f=S.fresh;if(!f)return;
-  const fam=f.type==='family';
-  let box=document.getElementById('spPrint');if(box)box.remove();
-  box=document.createElement('div');box.id='spPrint';
-  box.innerHTML=`<div class="spp-card"><h2>Тайбурыл</h2><p>${esc(f.name)}</p><small>${esc(fam?T.keyF:T.keyG)}</small><b>${esc(f.key)}</b><small>${esc(T.kidsCode)}</small><b>${esc(f.join_code)}</b><p>${esc(T.printHow)}</p><p><i>${esc(T.printSecret)}</i></p></div>`;
-  document.body.appendChild(box);
-  const done=()=>{box.remove();window.removeEventListener('afterprint',done);};
-  window.addEventListener('afterprint',done);
-  setTimeout(()=>{try{window.print();}catch(e){}},50);
-}
-
 /* ---------- диалог подтверждения ---------- */
 let dlg=null;
 function confirmDialog(title,text,yes,onYes,danger){
@@ -997,13 +928,15 @@ function exitClass(){
 /* ================= вход в раздел и запуск ================= */
 function open(kind){
   if(kind==='join'){S.screen=S.dev?'who':'join';S.msg=null;S.form={};app.go('space');if(S.dev)refreshDevice();return;}
-  {   /* без примера для взрослых (P4): кабинет открывается сразу */
-    S.kind=kind;S.sid=null;S.cab=null;S.cabErr='';S.msg=null;S.form={};
-    const m=meta();
-    S.screen=getKey()&&m&&kindOfType(m.type)===kind?'cab':'choose';
-    app.go('space');
-  }
+  /* «Мұғалімдерге» / «Ата-аналарға»: кабинеты по ключу больше не создаются (кабинет — только в аккаунте).
+     На устройстве с сохранённым ключом прежний кабинет открывается как раньше; иначе — регистрация или вход аккаунта */
+  if(kind==='key'){openByKey();return;}
+  const m=meta();
+  if(getKey()&&m&&kindOfType(m.type)===kind){S.kind=kind;S.sid=null;S.cab=null;S.cabErr='';S.msg=null;S.form={};S.screen='cab';app.go('space');return;}
+  if(window.TBAuth&&TBAuth.openRegister)TBAuth.openRegister(kind==='parent'?'parent':'teacher');else app.go('map');
 }
+/* вход по ключу TAY-… для прежних кабинетов — только по прямой ссылке taiburyl.com/#key (в меню пункта нет) */
+function openByKey(){const m=meta();S.kind=m?kindOfType(m.type):'teacher';S.sid=null;S.cab=null;S.cabErr='';S.msg=null;S.form={};S.screen=getKey()&&meta()?'cab':'bykey';app.go('space');}
 let booting=false;
 function wantsWho(){const d=jget(LOCAL,DEV_K,null);return devValid(d)&&!SESS.get(DEV_CH);}
 function init(bridge){
@@ -1013,6 +946,7 @@ function init(bridge){
   root.addEventListener('input',e=>{if(app.view()==='space')onInput(e);});
   root.addEventListener('submit',e=>{if(app.view()==='space')onSubmit(e);});
   const wc=$('#whoChip');if(wc){const prev=oldAuthOn()?wc.onclick:null;wc.onclick=e=>{if(S.dev||!prev)whoChipClick();else prev(e);};}
+  if(location.hash==='#key'){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}setTimeout(openByKey,0);}
   booting=true;
   if(loadDevice()){
     applyClassOpen();
@@ -1038,5 +972,5 @@ function linked(g,key){
 function openAccountGroup(id,type){S.sid=String(id);S.kind=type==='family'?'parent':'teacher';S.cab=null;S.cabErr='';S.msg=null;S.form={};S.hwForm=false;S.screen='cab';app.go('space');}
 /* «Жылдам» (hype.js): ребёнок на устройстве группы или семьи — токен устройства и id ребёнка */
 function hypeWho(){return S.dev&&S.ctx?{kind:'kid',child_id:S.ctx.child.id,token:S.dev.token,group:S.dev.name,gtype:S.dev.type}:null;}
-window.TBSpace={init,render,chrome,open,openAccountGroup,linked,wantsWho,hypeWho,version:1};
+window.TBSpace={init,render,chrome,open,openByKey,openAccountGroup,linked,wantsWho,hypeWho,version:1};
 })();

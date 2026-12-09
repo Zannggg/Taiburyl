@@ -13,6 +13,9 @@ kz:{
   h1a:'Шахматты қазақша үйрен — ',h1b:'өз қарқыныңмен',h1c:'.',
   sub:'2800+ есеп, дебюттер және 10 минуттық деңгей тесті. Балаларға, ересектерге және шахмат мектептеріне.',
   ctaLevel:'Деңгейімді анықтау',ctaTeacher:'Мен мұғаліммін',
+  doorsAria:'Кім үшін?',
+  doors:[['kids','Балаға (5–9 жас)','ертегі жолы','baby'],['self','Өзім үшін','есептер, Жылдам, дебюттер','puzzle'],['teacher','Мұғалімге','тіркелу: топтар, тапсырмалар','school']],
+  codeLink:'Мен оқушымын — кодты енгізу',
   nums:['2800+ есеп','13 тақырып','2 тіл'],
   c1e:'Тактика · Айыр',c1t:'Ақтардың жүрісі. Шах беріп, бірден екі фигураға шабуыл жаса.',c1b:'Шешу',c1a:'Позиция: ақ ат g3-те, қара патша e7-де, қара тура h6-да',
   c2e:'Деңгей тесті',c2w:'Әлсіз тұс: байлау, соңғы қатардағы мат',c2m:'12 есеп · 10 минут',ex:'Мысал',
@@ -35,7 +38,7 @@ kz:{
     ['Төлем қалай жасалады?','Қазір сайтта онлайн төлем қабылданбайды — жақында қосылады. Тариф туралы WhatsApp-қа жазыңыз, тегін деңгей бәріне ашық.'],
     ['Мектепке пилот бар ма?','Иә, 2 апта тегін. WhatsApp-қа жазыңыз, топты бірге ашамыз.']],
   foot:{priv:'Құпиялылық саясаты',lic:'Лицензиялар',wa:'WhatsApp',mail:'Пошта'},
-  loginMenu:[['account','Аккаунтқа кіру','Ересектерге: email немесе Google'],['code','Кодпен кіру','Балаларға: мұғалім берген 6 таңбалы код'],['key','Кілтпен кіру','Мұғалімдерге: TAY-… кілті бар топ']],
+  loginMenu:[['account','Аккаунтқа кіру','Ересектерге: email немесе Google'],['code','Кодпен кіру','Балаларға: мұғалім берген 6 таңбалы код']],
   waText:'Сәлеметсіз бе! Taiburyl туралы сұрағым бар: мектепке 2 апталық пилот.'
 },
 ru:{
@@ -44,6 +47,9 @@ ru:{
   h1a:'Учи шахматы на казахском — ',h1b:'в своём темпе',h1c:'.',
   sub:'2800+ задач, дебюты и 10-минутный тест уровня. Для детей, взрослых и шахматных школ.',
   ctaLevel:'Узнать свой уровень',ctaTeacher:'Я учитель',
+  doorsAria:'Для кого?',
+  doors:[['kids','Ребёнку (5–9 лет)','путь сказок','baby'],['self','Для себя','задачи, Жылдам, дебюты','puzzle'],['teacher','Учителю','регистрация: группы, задания','school']],
+  codeLink:'Я ученик — ввести код',
   nums:['2800+ задач','13 тем','2 языка'],
   c1e:'Тактика · Вилка',c1t:'Ход белых. Объявите шах и атакуйте сразу две фигуры.',c1b:'Решить',c1a:'Позиция: белый конь на g3, чёрный король на e7, чёрная ладья на h6',
   c2e:'Тест уровня',c2w:'Слабое место: связка, мат по последней горизонтали',c2m:'12 задач · 10 минут',ex:'Пример',
@@ -66,7 +72,7 @@ ru:{
     ['Как оплатить?','Сейчас оплата на сайте не принимается — скоро появится. По тарифам пишите в WhatsApp, бесплатный уровень открыт всем.'],
     ['Есть ли пилот для школ?','Да, 2 недели бесплатно. Напишите в WhatsApp, откроем группу вместе.']],
   foot:{priv:'Политика конфиденциальности',lic:'Лицензии',wa:'WhatsApp',mail:'Почта'},
-  loginMenu:[['account','Войти в аккаунт','Для взрослых: email или Google'],['code','Войти по коду','Для детей: 6-значный код от учителя'],['key','Войти по ключу','Для учителей: группа с ключом TAY-…']],
+  loginMenu:[['account','Войти в аккаунт','Для взрослых: email или Google'],['code','Войти по коду','Для детей: 6-значный код от учителя']],
   waText:'Здравствуйте! Вопрос о Taiburyl: 2-недельный пилот для школы.'
 }};
 
@@ -137,7 +143,8 @@ function render(root,bridge){
     <div class="lp-heroL">
       <h1>${esc(t.h1a)}<em class="acc">${esc(t.h1b)}</em>${esc(t.h1c)}</h1>
       <p class="lp-sub">${esc(t.sub)}</p>
-      <div class="lp-ctas"><button type="button" class="v-btn v-btn--primary v-btn--lg" data-lp="level">${esc(t.ctaLevel)}</button><button type="button" class="v-btn v-btn--lg" data-lp="teacher">${esc(t.ctaTeacher)}</button></div>
+      <div class="lp-doors" role="group" aria-label="${esc(t.doorsAria)}">${t.doors.map(([k,a,b,i])=>`<button type="button" class="lp-door v-card" data-lp="${k}">${ic(i,'lp-dico')}<b>${esc(a)}</b><span>${esc(b)}</span>${ic('arrow-right','lp-darr')}</button>`).join('')}</div>
+      <p class="lp-codel"><button type="button" class="v-link" data-lp="code">${esc(t.codeLink)}</button></p>
       <p class="lp-nums">${t.nums.map(esc).join('<span aria-hidden="true"> · </span>')}</p>
     </div>
     <div class="lp-heroR">${heroCards()}</div>
@@ -179,13 +186,13 @@ function act(k){
     case 'teacher':leave();if(A&&A.openRegister)A.openRegister('teacher');return;
     case 'in-account':leave();if(A)A.openAccount();return;
     case 'in-code':case 'code':leave();if(Sp)Sp.open('join');return;
-    case 'in-key':leave();if(Sp)Sp.open('group');return;
     case 'teachers':menuOpen=false;rerender();{const el=document.getElementById('lp-schools');if(el)el.scrollIntoView({behavior:'smooth',block:'center'});}return;
     case 'level':leave();X.startTrack('puzzles',()=>{if(window.TBAssess)TBAssess.open();});return;
     case 'puzzles':leave();X.startTrack('puzzles',()=>{if(window.TBTrainer)TBTrainer.showThemes();});return;
     case 'openings':leave();X.startTrack('puzzles',()=>{if(window.TBOpenings)TBOpenings.open();});return;
     case 'demo':leave();X.startTrack('puzzles',()=>{if(window.TBTrainer)TBTrainer.open(DEMO.set,{startId:DEMO.id});});return;
     case 'kids':leave();X.startTrack('tales');return;
+    case 'self':leave();X.startTrack('puzzles');return;
   }
 }
 let rootRef=null;

@@ -1,27 +1,12 @@
 import { ApiError, json, readJson, route } from '../../_lib/http.js';
-import { limit } from '../../_lib/auth.js';
 import * as v from '../../_lib/validate.js';
-import { NEW_SPACES_PER_DAY, MAX_SPACE_CHILDREN, SPACE_TYPES, TRACKS, createSpace, publicHomework, publicSpace, publicSpaceChild, requireSpace } from '../../_lib/space.js';
+import { MAX_SPACE_CHILDREN, TRACKS, publicHomework, publicSpace, publicSpaceChild, requireSpace } from '../../_lib/space.js';
 
 export const onRequest = route({
-  // Создать группу или семью: только название. Ключ возвращается один раз (в базе остаётся хеш).
-  async POST(ctx) {
-    const body = await readJson(ctx.request);
-    const type = v.oneOf(body.type, SPACE_TYPES, 'BAD_REQUEST', 'type');
-    const name = v.groupName(body.name);
-    // трек выбирает только группа; у семьи всегда «сказки»
-    const track = type === 'group' && body.track !== undefined ? v.oneOf(body.track, TRACKS, 'BAD_REQUEST', 'track') : 'tales';
-    try {
-      await limit(ctx, 'space-new', ctx.ip, NEW_SPACES_PER_DAY, 86400);
-    } catch (e) {
-      if (e instanceof ApiError && e.code === 'RATE_LIMITED') throw new ApiError(429, 'CREATE_LIMIT', e.extra);
-      throw e;
-    }
-    await ctx.db.purgeExpired(ctx.now);
-    await ctx.db.purgeInactiveSpaces(ctx.now);
-    const made = await createSpace(ctx, type, name, track);
-    const space = await ctx.db.getGroup(made.id);
-    return json({ space: publicSpace(space), key: made.key }, 201);
+  // Создание кабинетов по ключу закрыто (12.2026): группы и семьи создаются только в аккаунте (/api/groups).
+  // Прежние кабинеты по ключу работают дальше: вход по ключу (GET/PUT/DELETE ниже), дети, задания, привязка к аккаунту.
+  async POST() {
+    throw new ApiError(410, 'GONE');
   },
 
   // Кабинет: группа/семья, дети с краткой сводкой, аулы, пройденные в режиме класса.

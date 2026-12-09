@@ -827,7 +827,6 @@ function sndPanelHTML(){
     <input type="range" id="vol-${k}" min="0" max="100" step="5" value="${Math.round(SND.vol[k]*100)}" data-vk="${k}" aria-label="${esc(lbl)}">${extra||''}</div>`;
   return `<div class="stitch"><div class="sp-h"><h2>${esc(tr('set.title'))}</h2></div>
    <div class="sl lg"><span class="lgl">${esc(tr('snd.lang'))}</span><div class="lgb lgb-big" role="group" aria-label="${esc(tr('snd.lang'))}"><button type="button" data-lg="kz" aria-pressed="${lang()==='kz'}">${esc(tr('lang.kk'))}</button><button type="button" data-lg="ru" aria-pressed="${lang()==='ru'}">${esc(tr('lang.ru'))}</button></div></div>
-   ${X.trackLocked()?'':`<div class="sl lg sl-trk"><span class="lgl">${esc(tr('set.track'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.track'))}"><button type="button" data-trk="tales" aria-pressed="${X.track()==='tales'}">${esc(tr('set.trackNew'))}</button><button type="button" data-trk="puzzles" aria-pressed="${X.track()==='puzzles'}">${esc(tr('set.trackPlay'))}</button></div></div>`}
    ${X.track()==='puzzles'?`<div class="sl lg sl-pzth"><span class="lgl">${esc(tr('set.pzTheme'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.pzTheme'))}">${['auto','dark','light'].map(k=>`<button type="button" data-pzth="${k}" aria-pressed="${pzTheme()===k}">${esc(tr('set.pz'+k[0].toUpperCase()+k.slice(1)))}</button>`).join('')}</div></div>
    <div class="sl lg sl-mvs"><span class="lgl">${esc(tr('set.mvSound'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.mvSound'))}"><button type="button" data-mvs="1" aria-pressed="${mvOn()}">${esc(tr('set.on'))}</button><button type="button" data-mvs="0" aria-pressed="${!mvOn()}">${esc(tr('set.off'))}</button></div></div>
    <div class="sl lg sl-pcs"><span class="lgl">${esc(tr('set.pieces'))}</span><div class="lgb" role="group" aria-label="${esc(tr('set.pieces'))}">${[['classic','set.piecesClassic'],['tale','set.piecesTale']].map(([k,l])=>`<button type="button" data-pcs="${k}" aria-pressed="${(lget('tb-pcs')==='tale'?'tale':'classic')===k}">${esc(tr(l))}</button>`).join('')}</div></div>`:''}
@@ -935,27 +934,27 @@ function shell(){
   sh.classList.toggle('k2',KMAP_V2());   /* v2: тёмная боковая панель сказок — только с новой картой-степью */
   applyPz();
   let sel=SEL[v]||(pz?'trainer':'path');
-  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'?'trainer':sc==='test'?'test':sc==='openings'?'openings':'puzzles';}
+  if(pz&&v==='ptrain'&&window.TBTrainer&&TBTrainer.screen){const sc=TBTrainer.screen();sel=sc==='home'?'trainer':sc==='test'?'test':sc==='openings'?'openings':sc==='rush'?'rush':'puzzles';}
   const lockPz=pz&&X.trackLocked();
   /* v2: меню трека — Басты · Есептер · Дебюттер · Талдау (+ Ойын в верхнем меню компьютера) */
-  const pzBase=[['trainer',tr('nav.home')],['puzzles',tr('nav.puzzles')],['openings',tr('nav.openings')],['test',tr('nav.test')]];
+  const pzBase=[['trainer',tr('nav.home')]].concat(window.TBHype?[['rush',tr('nav.rush')]]:[],[['puzzles',tr('nav.puzzles')],['openings',tr('nav.openings')],['test',tr('nav.test')]]);
   const pzItems=pzBase.concat(lockPz?[]:[['play',tr('nav.play')]]);
   const items=pz?pzItems
-    :[['path',tr('nav.path')],['play',tr('nav.play')],['tasks',tr('nav.tasks')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
+    :[['path',tr('nav.path')],['play',tr('nav.playK')],['tasks',tr('nav.tasksK')],['tales',tr('nav.tales')],['tumars',tr('nav.tumars')],['aldar',tr('nav.aldar')]];
   const icoOf=k=>pz&&PZI[k]&&window.TBI?TBI(PZI[k]):ICO[k];
   $('nav').innerHTML=items.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${icoOf(k)}<span>${esc(l)}</span></button>`).join('');
   $('nav').setAttribute('aria-label',tr('aria.menu'));
   const adults=adultsOn();
   const meU=window.TBAuth&&TBAuth.user&&TBAuth.user(),me=!!(meU&&meU.role==='self');   /* роль «Өзім үшін»: пункт ведёт на «Менің прогресім» */
-  const b4=adults?['adults',me?TBAuth.text('meProg'):tr('nav.adults')]:['tumars',tr('nav.tumars')];
+  const b4=adults?['adults',me?TBAuth.text('meProg'):tr('nav.parents')]:['tumars',tr('nav.tumars')];
   const bi=pz?pzBase
-    :[['path',tr('nav.pathM')],['play',tr('nav.play')],['tales',tr('nav.tales')],b4];
+    :[['path',tr('nav.pathM')],['play',tr('nav.playK')],['tales',tr('nav.tales')],b4];
   $('bnav').innerHTML=bi.map(([k,l])=>`<button type="button" data-v="${k}" ${sel===k?'aria-current="true"':''}>${icoOf(k)}<span>${esc(l)}</span></button>`).join('');
-  pzHeader(pz);
+  pzHeader(pz);modeSwitch(pz);
   $('bnav').setAttribute('aria-label',tr('aria.menuBottom'));
   /* шапка телефона */
   const done=doneCount();
-  $('mtc').innerHTML=`${ICO.tri}<b>${esc(tr('hdr.tumars',{n:done}))}</b>`;
+  $('mtc').innerHTML=`${ICO.tri}<b>${done}</b>`;   /* в шапке телефона — только число: место для переключателя режима */
   $('mtc').setAttribute('aria-label',tr('nav.tumars')+': '+done);$('mtc').hidden=pz;
   syncSndBtns();
   const sm=$('streakM'),sn=si().n;if(sm){sm.hidden=sn<1;sm.innerHTML=ICO.flame+'<b>'+sn+'</b>';sm.title=tr('streak.label',{n:sn});sm.setAttribute('aria-label',tr('streak.label',{n:sn}));}
@@ -966,7 +965,7 @@ function shell(){
   syncMusic();
 }
 /* v2: иконки Lucide для трека задач */
-const PZI={trainer:'house',puzzles:'puzzle',openings:'book-open',test:'chart-line',play:'swords',adults:'user'};
+const PZI={trainer:'house',rush:'zap',puzzles:'puzzle',openings:'book-open',test:'chart-line',play:'swords',adults:'user'};
 /* v2: шапка трека задач — плашка уровня (последний тест) и круглая аватарка с буквой (вход/профиль) */
 function pzHeader(pz){
   const mt=$('mtop'),sh=$('shell');if(!mt)return;
@@ -982,11 +981,22 @@ function pzHeader(pz){
   av.hidden=!pz;av.innerHTML=letter?`<span>${esc(letter)}</span>`:(window.TBI?TBI('user'):'');
   av.setAttribute('aria-label',u?tr('nav.profile'):tr('nav.login'));
 }
+/* переключатель режима «Балалар | Ересектер»: одно место в обеих оболочках — шапка справа (на телефоне — в шапке, без меню).
+   Выбор хранится в tb-track (app.js → setTrack). Ребёнку группы (трек закреплён) и в режиме класса не показывается */
+function modeSwitch(pz){
+  const w=$('modeSw');if(!w)return;
+  const off=X.trackLocked()||X.view()==='intro';
+  w.hidden=off;if(off)return;
+  w.setAttribute('aria-label',tr('mode.aria'));
+  w.innerHTML=[['kids',tr('mode.kids'),!pz],['adult',tr('mode.adult'),pz]].map(([k,l,on])=>`<button type="button" data-mode="${k}" aria-pressed="${on}">${esc(l)}</button>`).join('');
+  placeChips();
+}
 function navClick(e){
   const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;unlock();
   if(k==='adults'){const ab=$('adultBtn');if(ab)ab.click();return;}
   if(k==='puzzles'&&window.TBTrainer){X.setMode('chess');TBTrainer.showThemes();return;}
   if(k==='trainer'&&window.TBTrainer){TBTrainer.home();return;}
+  if(k==='rush'&&window.TBHype){X.setMode('chess');TBHype.open();return;}
   if(k==='test'&&window.TBAssess){X.setMode('chess');TBAssess.open();return;}
   if(k==='openings'&&window.TBOpenings){X.setMode('chess');TBOpenings.open();return;}
   if(k==='aldar')X.setMode('aldar');else if(GO[k]&&k!=='path'&&k!=='trainer')X.setMode('chess');
@@ -1035,13 +1045,20 @@ function startTutorial(){
   show();
 }
 function placeChips(){const w=$('whoChip');if(!w)return;const mt=$('mtop'),foot=document.querySelector('.snav-foot');
-  if(isMobile()){if(w.parentNode!==mt)mt.insertBefore(w,$('mtc'));}else if(w.parentNode!==foot)foot.insertBefore(w,$('adultBtn'));}
+  if(isMobile()){if(w.parentNode!==mt)mt.insertBefore(w,$('mtc'));}else if(w.parentNode!==foot)foot.insertBefore(w,$('adultBtn'));
+  const ms=$('modeSw');if(!ms)return;
+  const pz=X&&X.track()==='puzzles',to=isMobile()?mt:pz?foot:document.querySelector('.stage');
+  if(ms.parentNode!==to)to.insertBefore(ms,isMobile()?$('mbrand').nextSibling:to.firstChild);}
 function init(ctx){
   X=ctx;
   placeChips();if(window.matchMedia)matchMedia('(max-width:759px)').addEventListener('change',()=>{placeChips();if(X.view()==='map'||X.view()==='path')X.render();});
   $('nav').onclick=navClick;$('bnav').onclick=navClick;
-  $('home').onclick=()=>X.go(X.track()==='puzzles'?'ptrain':'map');
-  $('mbrand').onclick=()=>X.go(X.track()==='puzzles'?'ptrain':'map');
+  /* логотип ведёт на лендинг; ребёнок группы (трек закреплён) — как раньше, на свою главную */
+  const toHome=()=>{if(X.trackLocked())X.go(X.track()==='puzzles'?'ptrain':'map');else{closeSndPanel();X.go('intro');window.scrollTo({top:0});}};
+  $('home').onclick=toHome;$('mbrand').onclick=toHome;
+  $('home').setAttribute('aria-label','Taiburyl — '+tr('nav.landing'));$('mbrand').setAttribute('aria-label','Taiburyl — '+tr('nav.landing'));
+  $('modeSw').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;const k=b.dataset.mode==='adult'?'puzzles':'tales';
+    if(X.trackLocked())return;closeSndPanel();if(k!==X.track()){lset('tb-intro','1');X.setTrack(k);}else X.go(k==='puzzles'?'ptrain':'map');};
   $('mtc').onclick=()=>X.go('tumar');
   $('sndBtnM').onclick=e=>{e.stopPropagation();toggleSndPanel();};
   $('sndBtnS').onclick=e=>{e.stopPropagation();toggleSndPanel();};
